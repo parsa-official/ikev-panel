@@ -1,0 +1,31 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}پنل IKEv2{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vpn/panel.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="{% url 'dashboard' %}">پنل IKEv2{% if panel_server %}<small class="ltr">{{ panel_server }}</small>{% endif %}</a>
+      <nav>
+        <a href="{% url 'dashboard' %}">داشبورد</a>
+        <a href="{% url 'live' %}">اتصال‌های زنده</a>
+        {% if server.psk_on %}<a href="{% url 'psk' %}">کلید مشترک (PSK)</a>{% endif %}
+        <a class="primary" href="{% url 'user_create' %}">+ یوزر جدید</a>
+        <form class="inline" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">خروج</button></form>
+      </nav>
+    </div>
+  </header>
+  {% endif %}
+  <main class="wrap">
+    {% for m in messages %}<div class="msg {% if m.tags == 'error' %}error{% endif %}">{{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

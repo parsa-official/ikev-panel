@@ -1,0 +1,17 @@
+[Unit]
+Description=IKEv2 panel - worker (traffic, expiry, strongSwan sync)
+After=network.target strongswan.service strongswan-starter.service strongswan-swanctl.service
+
+[Service]
+# Root because it runs brooog-ikev2 and talks to strongSwan's control socket.
+User=root
+EnvironmentFile=/etc/ikevpanel.env
+WorkingDirectory=/opt/ikevpanel
+ExecStart=/opt/ikevpanel/venv/bin/python manage.py run_worker
+# Files it creates in /var/lib/ikevpanel stay writable for the web user (group ikevpanel).
+UMask=0007
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+[Unit]
+Description=IKEv2 panel - web
+After=network.target
+
+[Service]
+User=ikevpanel
+Group=ikevpanel
+EnvironmentFile=/etc/ikevpanel.env
+WorkingDirectory=/opt/ikevpanel
+ExecStart=/opt/ikevpanel/venv/bin/gunicorn panel.wsgi:application --bind ${PANEL_BIND} --workers 2 --timeout 60 --access-logfile -
+UMask=0007
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/ikevpanel
+
+[Install]
+WantedBy=multi-user.target

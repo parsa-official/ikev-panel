@@ -1,0 +1,102 @@
+{% extends "vpn/base.html" %}
+{% load vpn_fa %}
+{% block title %}کلید مشترک (PSK) - پنل IKEv2{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>کلید مشترک (PSK)</h1></div>
+
+{% if not enabled %}
+  <div class="banner warn">روش PSK روی سرور خاموشه. برای روشن کردنش روی سرور بزن (روش‌های روشنِ الان رو هم نگه می‌داره): <code>{{ enable_cmd }}</code>
+    <div class="small">این دستور نصب brooog رو دوباره اجرا می‌کنه: strongSwan ری‌استارت می‌شه و اتصال‌ها یه لحظه قطع می‌شن.</div></div>
+{% else %}
+
+<div class="banner bad">
+  <b>حواست باشه:</b> برای PSK هیچ انقضا یا سقف حجمی ممکن نیست. هر کسی که این کلید رو داشته باشه، بدون محدودیت وصل می‌شه و پنل نمی‌تونه محدودش کنه.
+  با ساختن کلید جدید، <b>همه‌ی دستگاه‌هایی که با PSK وصل‌اند قطع می‌شن</b> و همه باید کلید جدید رو وارد کنن.
+  اگه برای هر نفر انقضا و حجم می‌خوای، یوزر «نام کاربری و رمز» یا «گواهی» بساز و PSK رو به کسی نده.
+</div>
+
+{% if psk.last_error %}<div class="banner warn">ساخت کلید جدید خطا داد: <code>{{ psk.last_error }}</code></div>{% endif %}
+{% if psk.regenerate_requested %}<div class="banner warn">⏳ ساخت کلید جدید در صفِ worker است؛ تا یکی دو دقیقه‌ی دیگه این صفحه رو تازه کن.</div>{% endif %}
+
+<div class="layout single">
+  <section class="card panel">
+    <h2>اطلاعات اتصال با PSK</h2>
+    {% if psk.key %}
+    <dl class="info">
+      <dt>کلید مشترک</dt>
+      <dd>
+        <span class="ltr" id="psk-val" data-key="{{ psk.key }}">••••••••••••••••</span>
+        <button class="btn sm" type="button" id="psk-toggle">نمایش</button>
+        <button class="btn sm" type="button" id="psk-copy">کپی</button>
+      </dd>
+      <dt>Remote ID</dt>
+      <dd><span class="ltr">{{ server_address|default:"(آدرس سرور هنوز خونده نشده)" }}</span> <span class="small">(همون آدرس سرور)</span></dd>
+      <dt>Local ID</dt>
+      <dd>هر چیزی، مثلاً اسم خودت</dd>
+      <dt>آخرین تغییر</dt>
+      <dd>{% if psk.changed_at %}{{ psk.changed_at|jdate:True }}{% else %}<span class="small">نامشخص</span>{% endif %}</dd>
+    </dl>
+    {% else %}
+      <p class="small">کلیدی خونده نشد. یا worker هنوز اجرا نشده، یا فایل کلید روی سرور نیست.</p>
+    {% endif %}
+
+    <form method="post" action="{% url 'psk_regenerate' %}" style="margin-top:22px"
+          onsubmit="return confirm('کلید جدید ساخته بشه؟ همه‌ی دستگاه‌هایی که با PSK وصل‌اند قطع می‌شن و باید کلید جدید رو وارد کنن.');">
+      {% csrf_token %}
+      <button class="btn danger" type="submit"{% if psk.regenerate_requested %} disabled{% endif %}>ساختن کلید جدید</button>
+    </form>
+  </section>
+
+  <section class="card panel">
+    <h2>دستگاه‌های PSK که الان وصل‌اند ({{ rows|length|fa }})</h2>
+    {% if rows %}
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>IP عمومی</th><th>IP داخلی</th><th>وصل از</th><th>ترافیک</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="ltr">{{ r.remote_host }}</td><td class="ltr">{{ r.virtual_ip|default:"-" }}</td>
+          <td>{{ r.since|ago }}</td><td>{{ r.bytes|size }}</td>
+          <td>
+            <form class="inline" method="post" action="{% url 'live_disconnect' %}" onsubmit="return confirm('این اتصال قطع بشه؟');">
+              {% csrf_token %}<input type="hidden" name="ike_id" value="{{ r.ike_id }}"><input type="hidden" name="started" value="{{ r.started }}"><input type="hidden" name="next" value="psk">
+              <button class="btn sm danger" type="submit">قطع</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+      <p class="small">الان دستگاه PSK وصل نیست.</p>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+(function () {
+  var val = document.getElementById("psk-val");
+  if (!val) return;
+  var shown = false, mask = val.textContent;
+  document.getElementById("psk-toggle").addEventListener("click", function () {
+    shown = !shown;
+    val.textContent = shown ? val.dataset.key : mask;
+    this.textContent = shown ? "پنهان" : "نمایش";
+  });
+  document.getElementById("psk-copy").addEventListener("click", function () {
+    var btn = this, text = val.dataset.key;
+    function done() { btn.textContent = "کپی شد ✓"; setTimeout(function () { btn.textContent = "کپی"; }, 1500); }
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done); }
+    else {
+      var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); done(); } catch (e) {}
+      document.body.removeChild(t);
+    }
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

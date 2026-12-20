@@ -1,0 +1,22 @@
+{% extends "vpn/base.html" %}
+{% block title %}ورود - پنل IKEv2{% endblock %}
+{% block content %}
+<div class="login card panel">
+  <h1>ورود به پنل</h1>
+  <p>پنل مدیریت یوزرهای IKEv2</p>
+  {% if form.errors %}<div class="msg error">نام کاربری یا رمز اشتباهه.</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_username">نام کاربری</label>
+      <input type="text" name="username" id="id_username" dir="ltr" autocomplete="username" autofocus required>
+    </div>
+    <div class="field">
+      <label for="id_password">رمز</label>
+      <input type="password" name="password" id="id_password" dir="ltr" autocomplete="current-password" required>
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn primary" type="submit" style="width:100%;justify-content:center">ورود</button>
+  </form>
+</div>
+{% endblock %}
