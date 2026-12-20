@@ -1,0 +1,31 @@
+{% load i18n vpn_ui %}
+<div class="field">
+  <label for="id_days">{{ form.days.label }}</label>
+  <div class="chips">
+    {% for d in ps.day_chips %}<button type="button" class="chipbtn" data-chip="#id_days" data-value="{{ d }}">{% blocktrans trimmed count counter=d with n=d|num %}{{ n }} day{% plural %}{{ n }} days{% endblocktrans %}</button>{% endfor %}
+    <button type="button" class="chipbtn" data-chip="#id_days" data-value="">{% trans "No expiry" %}</button>
+  </div>
+  {{ form.days }}
+  {% if form.days.help_text %}<div class="help">{{ form.days.help_text }}</div>{% endif %}
+  {% for e in form.days.errors %}<div class="err">{{ e }}</div>{% endfor %}
+</div>
+<div class="field check"><label>{{ form.first_use }} {{ form.first_use.label }}</label><div class="help">{{ form.first_use.help_text }}</div></div>
+
+<div class="field">
+  <label for="id_traffic_gb">{{ form.traffic_gb.label }}</label>
+  <div class="chips">
+    {% for g in ps.gb_chips %}<button type="button" class="chipbtn" data-chip="#id_traffic_gb" data-value="{{ g }}">{% blocktrans trimmed with n=g|num %}{{ n }} GB{% endblocktrans %}</button>{% endfor %}
+    <button type="button" class="chipbtn" data-chip="#id_traffic_gb" data-value="">{% trans "Unlimited" %}</button>
+  </div>
+  {{ form.traffic_gb }}
+  {% if form.traffic_gb.help_text %}<div class="help">{{ form.traffic_gb.help_text }}</div>{% endif %}
+  {% for e in form.traffic_gb.errors %}<div class="err">{{ e }}</div>{% endfor %}
+</div>
+
+<details class="more" {% if always_open or form.max_devices.errors or form.reset_interval.errors or form.note.errors %}open{% endif %}>
+  <summary>{% trans "More settings (devices, traffic reset, note)" %}</summary>
+  {% include "vpn/_field.html" with field=form.max_devices %}
+  {% include "vpn/_field.html" with field=form.reset_interval %}
+  {% if u.next_reset_at %}<div class="help reset-help">{% blocktrans trimmed with d=u.next_reset_at|jdate:True %}Next reset: {{ d }}{% endblocktrans %}</div>{% endif %}
+  {% include "vpn/_field.html" with field=form.note %}
+</details>

@@ -1,0 +1,6 @@
+{% extends "vpn/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "New user" %} - {% trans "IKEv2 Panel" %}{% endblock %}
+{% block content %}
+<div class="layout single"><div class="card panel">{% include "vpn/_create_sheet.html" %}</div></div>
+{% endblock %}

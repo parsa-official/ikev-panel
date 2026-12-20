@@ -19,14 +19,21 @@ from django.conf import settings
 from django.db.models import F
 from django.utils import timezone
 
+from . import hostctl, prefs, sysstat
 from .backend import KIND_CERT, KIND_EAP, KIND_PSK, BackendError
 from .models import (
-    USERNAME_PATTERN, DisconnectRequest, PSKState, ServerInfo, SessionCounter, UnmanagedLogin, VPNUser, WorkerState,
+    USERNAME_PATTERN, DisconnectRequest, PanelRequest, PanelSettings, PSKState, ServerInfo, SessionCounter, UnmanagedLogin,
+    UsageDaily, VPNUser, WorkerState, next_reset_after,
 )
 
 log = logging.getLogger("vpn.worker")
 S = VPNUser.Status
 NAME_RE = re.compile(USERNAME_PATTERN)
+
+# Slow server commands (certificates, logins) allowed per cycle. A bulk create of 200 customers is spread over
+# several cycles instead of blocking traffic counting for minutes.
+MAX_OPS_PER_CYCLE = 40
+USAGE_KEEP_DAYS = 180
 
 # ike_id -> (bytes, monotonic time) from the previous cycle, only to work out the current speed.
 _speed_prev = {}
@@ -50,25 +57,48 @@ def sync_server_info(backend, now):
 
 
 # ---------------------------------------------------------------- traffic
+def local_date(now):
+    return timezone.localtime(now, prefs.tzinfo()).date()
+
+
+def add_usage(day, user_id, amount):
+    """Add bytes to one day's row (user_id None = the whole VPN)."""
+    if amount <= 0:
+        return
+    rows = UsageDaily.objects.filter(date=day, user_id=user_id)
+    if rows.update(bytes=F("bytes") + amount) == 0:
+        UsageDaily.objects.create(date=day, user_id=user_id, bytes=amount)
+
+
 def count_traffic(backend, now):
     """Read connections, add new bytes to each user, update online counts.
 
-    Returns (all sessions, sessions by username, number of connections not managed by the panel).
-    A session belongs to a panel user only when the way it signed in matches the user's type:
-    a PSK device calling itself "ali" is not the certificate user "ali".
+    Returns (all sessions, sessions by username, number of connections not managed by the panel, and every
+    eap/cert session of a known name whatever its login type, which reconcile needs to cut sessions of a login that
+    was switched off). A session belongs to a panel user when it signed in the way that user has a login for: an eap session to a
+    user with an eap login, a cert session to a user with a cert login. Both kinds add to the same user, so
+    traffic, online count and device limit are shared. A PSK device calling itself "ali" is nobody.
     """
     sessions = backend.list_sessions()
     counters = {c.key: c for c in SessionCounter.objects.all()}
-    managed = dict(VPNUser.objects.values_list("username", "auth_type"))
+    managed = {
+        name: (uid, has_eap, has_cert)
+        for uid, name, has_eap, has_cert in VPNUser.objects.values_list("id", "username", "has_eap", "has_cert")
+    }
 
     deltas = defaultdict(int)
+    vpn_total = 0
     by_user = defaultdict(list)
+    named = defaultdict(list)
     seen = set()
     new_counters = []
     unmanaged = 0
 
     for ike in sessions:
-        mine = ike.kind in (KIND_EAP, KIND_CERT) and managed.get(ike.username) == ike.kind
+        owner = managed.get(ike.username)
+        mine = bool(owner) and ((ike.kind == KIND_EAP and owner[1]) or (ike.kind == KIND_CERT and owner[2]))
+        if owner and ike.kind in (KIND_EAP, KIND_CERT):
+            named[ike.username].append(ike)
         if mine:
             by_user[ike.username].append(ike)
         else:
@@ -79,6 +109,7 @@ def count_traffic(backend, now):
             prev = old.bytes_total if old else 0
             # A counter that went down means a new CHILD_SA reused the key: count it from zero.
             delta = child.bytes_total - prev if child.bytes_total >= prev else child.bytes_total
+            vpn_total += delta
             if mine:
                 deltas[ike.username] += delta
             if old:
@@ -91,17 +122,52 @@ def count_traffic(backend, now):
         SessionCounter.objects.bulk_create(new_counters, ignore_conflicts=True)
     SessionCounter.objects.exclude(key__in=seen).delete()
 
+    day = local_date(now)
+    add_usage(day, None, vpn_total)
     # F() so an edit made in the panel during this cycle (e.g. "reset usage") is not overwritten.
-    for username in managed:
+    for username, (uid, _eap, _cert) in managed.items():
         online = len(by_user.get(username, ()))
         fields = {"online": online}
         if deltas.get(username):
             fields["used_bytes"] = F("used_bytes") + deltas[username]
+            add_usage(day, uid, deltas[username])
         if online:
             fields["last_seen"] = now
-        VPNUser.objects.filter(username=username).update(**fields)
+        VPNUser.objects.filter(pk=uid).update(**fields)
 
-    return sessions, by_user, unmanaged
+    start_first_use(by_user.keys(), now)
+    return sessions, by_user, unmanaged, named
+
+
+def start_first_use(online_names, now):
+    """Start-on-first-use: the clock starts the first time any of the customer's logins is online."""
+    waiting = VPNUser.objects.filter(
+        username__in=list(online_names), expires_at__isnull=True, first_use_days__isnull=False
+    )
+    for user in waiting:
+        VPNUser.objects.filter(pk=user.pk, expires_at__isnull=True).update(
+            expires_at=now + timedelta(days=user.first_use_days), first_use_days=None
+        )
+        log.info("first connection of %s: the %d days start now", user.username, user.first_use_days)
+
+
+def apply_resets(now):
+    """Periodic traffic reset (daily / weekly / monthly). A customer who ran out of traffic is active again."""
+    users = VPNUser.objects.exclude(reset_interval="none").exclude(status=S.DELETING)
+    for user in users:
+        if user.next_reset_at is None:  # interval set but never scheduled
+            VPNUser.objects.filter(pk=user.pk).update(next_reset_at=next_reset_after(now, user.reset_interval))
+            continue
+        if user.next_reset_at > now:
+            continue
+        upcoming = user.next_reset_at
+        while upcoming <= now:  # skip missed periods (worker was stopped)
+            upcoming = next_reset_after(upcoming, user.reset_interval)
+        fields = {"used_bytes": 0, "next_reset_at": upcoming}
+        if user.status == S.QUOTA:
+            fields["status"] = S.ACTIVE
+        VPNUser.objects.filter(pk=user.pk).update(**fields)
+        log.info("traffic of %s reset (%s)", user.username, user.reset_interval)
 
 
 def apply_limits(now):
@@ -114,8 +180,13 @@ def apply_limits(now):
         log.info("limits: %s expired, %s out of traffic", expired, quota)
 
 
+def prune_usage(now):
+    UsageDaily.objects.filter(date__lt=local_date(now) - timedelta(days=USAGE_KEEP_DAYS)).delete()
+
+
 def enforce_device_limits(backend, by_user, killed):
-    """A login with more live connections than max_devices loses the newest ones."""
+    """A customer with more live connections than max_devices loses the newest ones (whatever login they used).
+    Nothing is revoked: the customer can connect again as soon as a device is free."""
     limits = dict(VPNUser.objects.filter(status=S.ACTIVE, max_devices__isnull=False).values_list("username", "max_devices"))
     for username, limit in limits.items():
         live = sorted(by_user.get(username, ()), key=lambda s: s.started)
@@ -133,7 +204,7 @@ def enforce_device_limits(backend, by_user, killed):
 
 
 def process_disconnects(backend, sessions, killed):
-    """«قطع» buttons. A request names one connection by id and start time, so a reused id is never cut by mistake."""
+    """Disconnect buttons. A request names one connection by id and start time, so a reused id is never cut by mistake."""
     for req in DisconnectRequest.objects.all():
         match = next((s for s in sessions if s.ike_id == req.ike_id), None)
         if match and (not req.started or abs(int(match.started) - req.started) <= 5):
@@ -210,7 +281,7 @@ def _copy_shared(src, dest):
 def cert_dir(username):
     """PANEL_DATA_DIR/certs/<username>; refuses anything that is not a plain, valid user name."""
     if not NAME_RE.match(username):
-        raise BackendError("نام کاربری نامعتبر: %r" % username)
+        raise BackendError("invalid user name: %r" % username)
     return settings.CERTS_DIR / username
 
 
@@ -218,7 +289,7 @@ def copy_cert_files(backend, username):
     """Put the device file where the web app can serve it. Raises BackendError if the .p12 is missing."""
     files = backend.cert_files(username)
     if ("%s.p12" % username) not in files:
-        raise BackendError("فایل %s.p12 روی سرور پیدا نشد" % username)
+        raise BackendError("%s.p12 not found on the server" % username)
     target = cert_dir(username)
     _make_dir(settings.CERTS_DIR)
     _make_dir(target)
@@ -253,7 +324,13 @@ def sync_client_files(backend):
 def sync_unmanaged(backend):
     """Remember brooog logins and certificates the panel doesn't know, so the dashboard can offer to import them."""
     on_server = backend.list_server_logins()
-    known = set(VPNUser.objects.values_list("auth_type", "username"))
+    known = set()
+    for name, has_eap, has_cert, eap_prov, cert_prov in VPNUser.objects.values_list(
+            "username", "has_eap", "has_cert", "eap_provisioned", "cert_provisioned"):
+        if has_eap or eap_prov:
+            known.add((KIND_EAP, name))
+        if has_cert or cert_prov:
+            known.add((KIND_CERT, name))
     wanted = {}
     for kind in (KIND_EAP, KIND_CERT):
         for name, password in on_server.get(kind, {}).items():
@@ -282,7 +359,7 @@ def sync_psk(backend, psk_sessions):
             backend.psk_new()
             key = backend.psk_get()
             if not key:
-                raise BackendError("کلید جدید از فایل سرور خوانده نشد")
+                raise BackendError("the new shared key could not be read from the server file")
         except BackendError as exc:
             log.error("psk: %s", exc)
             PSKState.objects.filter(pk=state.pk).update(regenerate_requested=False, last_error=str(exc)[:500])
@@ -308,85 +385,135 @@ def _kick(backend, sessions):
             log.info("disconnected %s (ike %s)", ike.username or ike.kind, ike.ike_id)
         except BackendError as exc:
             log.warning("%s", exc)
-    if cut and sessions[0].kind != KIND_PSK:
-        VPNUser.objects.filter(username=sessions[0].username).update(online=0)
     return cut
 
 
-def _reconcile_eap(backend, user, sessions, killed):
-    if user.status == S.DELETING:
-        if user.provisioned:
-            backend.del_user(user.username)
-        killed.update(_kick(backend, sessions))
-        user.delete()
-        log.info("deleted %s", user.username)
-        return
-
-    if user.status == S.ACTIVE:
-        if user.provisioned and user.synced_password == user.password:
-            if user.last_error:
-                VPNUser.objects.filter(pk=user.pk).update(last_error="")
-            return
-        password_changed = user.provisioned
-        backend.add_user(user.username, user.password)  # adds or overwrites
-        VPNUser.objects.filter(pk=user.pk).update(provisioned=True, synced_password=user.password, last_error="")
-        if password_changed:
-            killed.update(_kick(backend, sessions))  # make devices reconnect with the new password
-        log.info("added %s", user.username)
-    else:
-        # expired / out of traffic / disabled: remove the login first, then cut the connection
-        if user.provisioned:
-            backend.del_user(user.username)
-            VPNUser.objects.filter(pk=user.pk).update(provisioned=False, synced_password="", last_error="")
-            log.info("removed %s (%s)", user.username, user.status)
-        killed.update(_kick(backend, sessions))
+def _sync_eap(backend, user, active, ops):
+    """Make the username + password login match. Returns True when its live connections must be cut."""
+    if active and user.has_eap:
+        if user.eap_provisioned and user.synced_password == user.password:
+            return False
+        password_changed = user.eap_provisioned
+        ops[0] += 1
+        backend.add_user(user.username, user.password)  # adds or overwrites; the same password comes back after a renewal
+        VPNUser.objects.filter(pk=user.pk).update(eap_provisioned=True, synced_password=user.password)
+        log.info("added the password login of %s", user.username)
+        return password_changed  # devices must reconnect with the new password
+    if user.eap_provisioned:
+        ops[0] += 1
+        backend.del_user(user.username)
+        VPNUser.objects.filter(pk=user.pk).update(eap_provisioned=False, synced_password="")
+        log.info("removed the password login of %s (%s)", user.username, user.status)
+        return True
+    return False
 
 
-def _reconcile_cert(backend, user, sessions, killed):
-    if user.status == S.DELETING:
-        if user.provisioned:
-            backend.del_cert(user.username)  # revokes it: the certificate can never connect again
-        killed.update(_kick(backend, sessions))
-        remove_cert_dir(user.username)
-        user.delete()
-        log.info("deleted cert user %s", user.username)
-        return
-
-    if user.status == S.ACTIVE:
-        if user.provisioned and user.files_ready:
-            if user.last_error:
-                VPNUser.objects.filter(pk=user.pk).update(last_error="")
-            return
-        if not user.provisioned:
+def _sync_cert(backend, user, active, ops):
+    """Make the certificate login match. A removed certificate is revoked for good; coming back means a NEW one."""
+    if active and user.has_cert:
+        fresh = False
+        if not user.cert_provisioned:
+            reissue = user.cert_generation > 0  # a certificate existed before: the customer must get the new file
+            ops[0] += 1
             p12_password = backend.add_cert(user.username)
-            # Save at once: if copying fails below, the next cycle retries only the copy.
-            VPNUser.objects.filter(pk=user.pk).update(provisioned=True, files_ready=False, p12_password=p12_password, last_error="")
-            log.info("certificate made for %s", user.username)
-        copy_cert_files(backend, user.username)  # also covers imported certificates
-        VPNUser.objects.filter(pk=user.pk).update(files_ready=True, last_error="")
-    else:
-        # A certificate cannot be paused, only revoked. When the user is active again a NEW certificate
-        # (new .p12 file and password) is made and the device has to import it.
-        if user.provisioned:
-            backend.del_cert(user.username)
-            remove_cert_dir(user.username)
-            VPNUser.objects.filter(pk=user.pk).update(provisioned=False, files_ready=False, p12_password="", last_error="")
-            log.info("revoked %s (%s)", user.username, user.status)
-        killed.update(_kick(backend, sessions))  # revoking does not cut a connection that is already open
+            VPNUser.objects.filter(pk=user.pk).update(
+                cert_provisioned=True, files_ready=False, p12_password=p12_password,
+                cert_generation=F("cert_generation") + 1,
+                android_file_changed=reissue or user.android_file_changed,
+            )
+            log.info("certificate %sissued for %s", "re-" if reissue else "", user.username)
+            fresh = True
+        if fresh or not user.files_ready:
+            copy_cert_files(backend, user.username)  # also covers imported certificates
+            VPNUser.objects.filter(pk=user.pk).update(files_ready=True)
+        return False
+    if user.cert_provisioned:
+        ops[0] += 1
+        backend.del_cert(user.username)  # revokes it: the certificate can never connect again
+        remove_cert_dir(user.username)
+        VPNUser.objects.filter(pk=user.pk).update(cert_provisioned=False, files_ready=False, p12_password="")
+        log.info("revoked the certificate of %s (%s)", user.username, user.status)
+        return True
+    return False
 
 
-def reconcile(backend, by_user, killed):
+def reconcile(backend, named, killed):
     """Add, remove or re-add logins on the server so they match the panel."""
+    ops = [0]
     for user in VPNUser.objects.all():
-        sessions = [s for s in by_user.get(user.username, []) if s.ike_id not in killed]
+        sessions = [s for s in named.get(user.username, []) if s.ike_id not in killed]
+        errors = []
+        if user.status == S.DELETING:
+            try:
+                if user.eap_provisioned:
+                    backend.del_user(user.username)
+                if user.cert_provisioned:
+                    backend.del_cert(user.username)
+                killed.update(_kick(backend, sessions))
+                remove_cert_dir(user.username)
+                user.delete()
+                log.info("deleted %s", user.username)
+            except (BackendError, OSError) as exc:
+                log.error("%s: %s", user.username, exc)
+                VPNUser.objects.filter(pk=user.pk).update(last_error=str(exc)[:500])
+            continue
+
+        if ops[0] >= MAX_OPS_PER_CYCLE and not user.in_sync:
+            continue  # the rest waits for the next cycle
+
+        active = user.status == S.ACTIVE
+        cut_kinds = set()
+        for kind, func in ((KIND_EAP, _sync_eap), (KIND_CERT, _sync_cert)):
+            try:
+                if func(backend, user, active, ops):
+                    cut_kinds.add(kind)
+            except (BackendError, OSError) as exc:
+                log.error("%s (%s): %s", user.username, kind, exc)
+                errors.append(str(exc))
+        wanted = set(user.login_kinds) if active else set()  # an inactive customer is on no device
+        victims = [s for s in sessions if s.kind in cut_kinds or s.kind not in wanted]
+        if victims:
+            killed.update(_kick(backend, victims))
+        message = "; ".join(errors)[:500]
+        if message != user.last_error:
+            VPNUser.objects.filter(pk=user.pk).update(last_error=message)
+
+
+# ---------------------------------------------------------------- the panel itself (settings page requests)
+def process_panel_requests(backend):
+    """Port / address changes asked for on the settings page. The web unit is restarted last."""
+    pending = list(PanelRequest.objects.filter(state=PanelRequest.State.PENDING, kind=PanelRequest.Kind.ACCESS).order_by("id"))
+    restart = False
+    for req in pending:
         try:
-            if user.is_cert:
-                _reconcile_cert(backend, user, sessions, killed)
-            else:
-                _reconcile_eap(backend, user, sessions, killed)
-        except (BackendError, OSError) as exc:
-            log.error("%s: %s", user.username, exc)
-            VPNUser.objects.filter(pk=user.pk).update(last_error=str(exc)[:500])
+            current = hostctl.current_access()
+            hostctl.validate_port(req.port, current["port"], sysstat.listening_ports())
+            hostctl.validate_address(req.address)
+            url = backend.apply_panel_access(req.port, req.address)
+            prefs_obj = PanelSettings.get()
+            if prefs_obj.public_url or req.address:
+                PanelSettings.objects.filter(pk=prefs_obj.pk).update(public_url=url)
+                prefs.invalidate()
+            PanelRequest.objects.filter(pk=req.pk).update(state=PanelRequest.State.DONE, message=url, done_at=timezone.now())
+            log.info("panel access changed: %s", url)
+            restart = True
+        except (BackendError, hostctl.AccessError, OSError) as exc:
+            log.error("panel access change failed: %s", exc)
+            PanelRequest.objects.filter(pk=req.pk).update(state=PanelRequest.State.FAILED, message=str(exc)[:300], done_at=timezone.now())
+    if restart:
+        backend.restart_panel_web()
+    PanelRequest.objects.filter(done_at__lt=timezone.now() - timedelta(days=7)).delete()
+
+
+def sync_ike_limit(backend):
+    """Keep the iptables raw-table rate limit equal to the settings, and report what is true for the settings page."""
+    ps = PanelSettings.get()
+    try:
+        state = backend.ike_limit_sync(ps.ike_limit_enabled, ps.ike_limit_rate, ps.ike_limit_burst)
+        ServerInfo.objects.filter(pk=1).update(ike_limit_state=state, ike_limit_error="")
+    except BackendError as exc:
+        log.error("%s", exc)
+        ServerInfo.objects.filter(pk=1).update(ike_limit_state="error", ike_limit_error=str(exc)[:300])
 
 
 def run_cycle(backend):
@@ -406,19 +533,20 @@ def run_cycle(backend):
 
     sessions = None
     try:
-        sessions, by_user, unmanaged = count_traffic(backend, now)
+        sessions, by_user, unmanaged, named = count_traffic(backend, now)
         state.unmanaged_online = unmanaged
         traffic_error = ""
     except BackendError as exc:
         # Still enforce expiry and edits below; only traffic and disconnects are skipped this time.
         log.error("%s", exc)
-        by_user, traffic_error = {}, str(exc)
+        by_user, named, traffic_error = {}, {}, str(exc)
 
+    apply_resets(now)
     apply_limits(now)
     if sessions is not None:
         step("device_limits", enforce_device_limits, backend, by_user, killed)
         step("disconnects", process_disconnects, backend, sessions, killed)
-    reconcile(backend, by_user, killed)
+    reconcile(backend, named, killed)
 
     step("client_files", sync_client_files, backend)
     cut = step("psk", sync_psk, backend, [s for s in (sessions or []) if s.kind == KIND_PSK])
@@ -428,6 +556,9 @@ def run_cycle(backend):
         live = step("live", write_live, sessions, killed)
         if live is not None:
             ServerInfo.objects.filter(pk=1).update(devices_online=live)
+    step("ike_limit", sync_ike_limit, backend)
+    step("usage_prune", prune_usage, now)
+    step("panel_requests", process_panel_requests, backend)
 
     state.last_error = traffic_error
     if not traffic_error:

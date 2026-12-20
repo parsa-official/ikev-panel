@@ -1,0 +1,24 @@
+{% load i18n vpn_ui %}
+<div id="bulk-table"{% if pending %} hx-get="{% url 'bulk_result' batch %}" hx-trigger="every 5s" hx-target="this" hx-swap="outerHTML"{% endif %}>
+  <div class="stats">
+    <div class="stat"><div class="label">{% trans "Users" %}</div><div class="value">{{ count|num }}</div></div>
+    <div class="stat"><div class="label">{% trans "Still being made on the server" %}</div><div class="value">{{ pending|num }}</div><div class="sub">{% if pending %}{% trans "refreshes by itself" %}{% else %}{% trans "all ready ✓" %}{% endif %}</div></div>
+    {% if has_certs %}<div class="stat"><div class="label">{% trans "Android files ready" %}</div><div class="value">{{ ready_p12|num }}</div></div>{% endif %}
+  </div>
+  <div class="card table-wrap">
+    <table class="plain">
+      <thead><tr><th>{% trans "User" %}</th><th>{% trans "Password" %}</th>{% if has_certs %}<th>{% trans "File password" %}</th>{% endif %}<th>{% trans "Customer link" %}</th><th>{% trans "Status" %}</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><a class="ltr" href="{% url 'user_detail' r.u.pk %}">{{ r.u.username }}</a> <span class="logins">{% if r.u.has_eap %}📱{% endif %}{% if r.u.has_cert %}🤖{% endif %}</span></td>
+          <td class="ltr">{{ r.u.password|default:"-" }}</td>
+          {% if has_certs %}<td class="ltr">{% if r.u.has_cert %}{{ r.u.p12_password|default:"…" }}{% else %}-{% endif %}</td>{% endif %}
+          <td><button class="btn sm" type="button" data-copy-text="{{ r.link }}">{% icon "link" %} {% trans "Copy link" %}</button></td>
+          <td>{% if r.pending %}<span class="sync">⏳ {% trans "being made" %}</span>{% else %}<span class="badge {{ r.u.status }}">{{ r.u.get_status_display }}</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

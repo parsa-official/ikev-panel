@@ -1,0 +1,2120 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ikev-panel\n"
+"Language: fa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: vpn/templatetags/vpn_ui.py:114 vpn/templatetags/vpn_ui.py:116
+msgid "%(first)s and %(second)s"
+msgstr "%(first)s و %(second)s"
+
+#: vpn/templates/vpn/user_detail.html:45
+msgid "%(left)s left"
+msgstr "%(left)s مونده"
+
+#: vpn/templates/vpn/_status_cards.html:6
+msgid "%(n)s cores"
+msgstr "%(n)s هسته"
+
+#: vpn/templates/vpn/_limits_fields.html:5
+#: vpn/templates/vpn/_user_list.html:35 vpn/templates/vpn/customer.html:14
+msgid "%(n)s day"
+msgid_plural "%(n)s days"
+msgstr[0] "%(n)s روز"
+
+#: vpn/templatetags/vpn_ui.py:82
+msgid "%(n)s day ago"
+msgid_plural "%(n)s days ago"
+msgstr[0] "%(n)s روز پیش"
+
+#: vpn/templates/vpn/_user_list.html:37 vpn/templates/vpn/_user_list.html:60
+msgid "%(n)s day left"
+msgid_plural "%(n)s days left"
+msgstr[0] "%(n)s روز مونده"
+
+#: vpn/templates/vpn/_user_list.html:24
+msgid "%(n)s device"
+msgid_plural "%(n)s devices"
+msgstr[0] "%(n)s دستگاه"
+
+#: vpn/templates/vpn/_user_list.html:59 vpn/templates/vpn/user_detail.html:43
+msgid "%(n)s device connected"
+msgid_plural "%(n)s devices connected"
+msgstr[0] "%(n)s دستگاه وصل"
+
+#: vpn/templates/vpn/dashboard.html:26 vpn/templates/vpn/dashboard.html:73
+msgid "%(n)s devices"
+msgstr "%(n)s دستگاه"
+
+#: vpn/templates/vpn/_limits_fields.html:17
+msgid "%(n)s GB"
+msgstr "%(n)s گیگ"
+
+#: vpn/templatetags/vpn_ui.py:111
+msgid "%(n)s hour"
+msgid_plural "%(n)s hours"
+msgstr[0] "%(n)s ساعت"
+
+#: vpn/templatetags/vpn_ui.py:80
+msgid "%(n)s hour ago"
+msgid_plural "%(n)s hours ago"
+msgstr[0] "%(n)s ساعت پیش"
+
+#: vpn/templatetags/vpn_ui.py:112
+msgid "%(n)s minute"
+msgid_plural "%(n)s minutes"
+msgstr[0] "%(n)s دقیقه"
+
+#: vpn/templatetags/vpn_ui.py:77
+msgid "%(n)s minute ago"
+msgid_plural "%(n)s minutes ago"
+msgstr[0] "%(n)s دقیقه پیش"
+
+#: vpn/templates/vpn/customer.html:15
+msgid "%(n)s of %(m)s"
+msgstr "%(n)s از %(m)s"
+
+#: vpn/templates/vpn/_user_list.html:24
+msgid "%(n)s of %(m)s devices"
+msgstr "%(n)s از %(m)s دستگاه"
+
+#: vpn/templates/vpn/_user_list.html:59 vpn/templates/vpn/user_detail.html:43
+msgid "%(n)s of %(m)s devices connected"
+msgstr "%(n)s از %(m)s دستگاه وصل"
+
+#: vpn/templates/vpn/dashboard.html:26
+msgid "%(n)s outside the panel"
+msgstr "%(n)s خارج از پنل"
+
+#: vpn/templates/vpn/bulk_result.html:7
+msgid "%(n)s user created"
+msgid_plural "%(n)s users created"
+msgstr[0] "%(n)s یوزر ساخته شد"
+
+#: vpn/views.py:334
+msgid "%(name)s has unlimited traffic."
+msgstr "%(name)s حجم نامحدود داره."
+
+#: vpn/views.py:392
+msgid "%(name)s was added to the panel."
+msgstr "%(name)s به پنل اضافه شد."
+
+#: vpn/views.py:355
+msgid "%(name)s was disabled."
+msgstr "%(name)s غیرفعال شد."
+
+#: vpn/views.py:352
+msgid "%(name)s was enabled."
+msgstr "%(name)s فعال شد."
+
+#: vpn/views.py:331
+msgid "%(name)s was extended by 30 days."
+msgstr "%(name)s سی روز تمدید شد."
+
+#: vpn/templatetags/vpn_ui.py:97
+msgid "%(size)s/s"
+msgstr "%(size)s در ثانیه"
+
+#: vpn/templates/vpn/_login_type.html:17
+msgid "(connections drop for a moment)"
+msgstr "(اتصال‌ها یه لحظه قطع می‌شن)"
+
+#: vpn/templates/vpn/user_detail.html:56
+msgid "(connections drop for a moment)."
+msgstr "(اتصال‌ها یه لحظه قطع می‌شن)."
+
+#: vpn/templates/vpn/_user_actions.html:8
+msgid "+10 GB"
+msgstr "افزودن ۱۰ گیگ"
+
+#: vpn/templates/vpn/_user_actions.html:7
+msgid "+30 days"
+msgstr "تمدید ۳۰ روز"
+
+#: vpn/templates/vpn/_user_actions.html:9
+msgid "+50 GB"
+msgstr "افزودن ۵۰ گیگ"
+
+#: vpn/forms.py:468
+msgid "1 to 20 characters: English letters, digits and . _ @ -"
+msgstr "۱ تا ۲۰ کاراکتر: حروف انگلیسی، عدد و . _ @ -"
+
+#: vpn/forms.py:447
+msgid "1 to 8. The number grows past this (user99 is followed by user100)."
+msgstr "۱ تا ۸. شماره از این هم بیشتر می‌شه (بعد از user99 می‌شه user100)."
+
+#: vpn/templates/vpn/_chart.html:5
+msgid "30 days ago"
+msgstr "۳۰ روز پیش"
+
+#: vpn/forms.py:448
+msgid "6 to 12. 8 or more digits are recommended."
+msgstr "۶ تا ۱۲. ۸ رقم یا بیشتر پیشنهاد می‌شه."
+
+#: vpn/forms.py:415
+msgid "A domain or an IP address only, without http:// and without a port."
+msgstr "فقط دامنه یا IP، بدون http:// و بدون پورت."
+
+#: vpn/templates/vpn/_user_list.html:22
+msgid "A new certificate was issued: send the Android file again"
+msgstr "گواهی جدید ساخته شد: فایل اندروید رو دوباره بفرست"
+
+#: vpn/templates/vpn/psk.html:20
+msgid ""
+"A new key is waiting for the worker; refresh this page in a minute or two."
+msgstr ""
+"ساخت کلید جدید در صفِ worker است؛ تا یکی دو دقیقه‌ی دیگه این صفحه رو تازه "
+"کن."
+
+#: vpn/views.py:646
+msgid "A new key was requested. It will be made within a minute or two."
+msgstr "درخواست ساخت کلید جدید ثبت شد. تا یکی دو دقیقه‌ی دیگه ساخته می‌شه."
+
+#: vpn/views.py:293
+msgid "A new link was made. The old link no longer works."
+msgstr "لینک جدید ساخته شد. لینک قبلی دیگه کار نمی‌کنه."
+
+#: vpn/views.py:389
+msgid ""
+"A user named %(name)s already exists in the panel and has this login. Change"
+" or delete it first."
+msgstr ""
+"یوزری با نام %(name)s توی پنل هست و این ورود رو داره. اول اون رو عوض یا حذف "
+"کن."
+
+#: vpn/templates/vpn/dashboard.html:42
+msgid "A user with this name is already in the panel"
+msgstr "یوزری با این نام توی پنل هست"
+
+#: vpn/templates/vpn/_user_list.html:9 vpn/templates/vpn/live.html:35
+#: vpn/templates/vpn/psk.html:55
+msgid "Actions"
+msgstr "عملیات"
+
+#: vpn/models.py:80 vpn/views.py:43
+msgid "Active"
+msgstr "فعال"
+
+#: vpn/templates/vpn/dashboard.html:24
+msgid "Active users"
+msgstr "یوزر فعال"
+
+#: vpn/templates/vpn/user_detail.html:50
+msgid "Active ✓"
+msgstr "فعال ✓"
+
+#: vpn/templates/vpn/settings.html:80
+msgid ""
+"Active: %(rate)s new connections per minute per address, burst %(burst)s"
+msgstr ""
+"فعال: هر آدرس در دقیقه %(rate)s اتصال جدید، با ظرفیت اولیه‌ی %(burst)s"
+
+#: vpn/delivery.py:70
+msgid ""
+"Add a VPN (Settings → Network & internet → VPN → +): Type: IKEv2/IPSec "
+"MSCHAPv2."
+msgstr ""
+"یه VPN اضافه کن (تنظیمات ← شبکه و اینترنت ← VPN ← +): نوع: IKEv2/IPSec "
+"MSCHAPv2."
+
+#: vpn/delivery.py:85
+msgid ""
+"Add a VPN (Settings → Network & internet → VPN → +): Type: IKEv2/IPSec RSA."
+msgstr ""
+"یه VPN اضافه کن (تنظیمات ← شبکه و اینترنت ← VPN ← +): نوع: IKEv2/IPSec RSA."
+
+#: vpn/templates/vpn/dashboard.html:43
+msgid "Add to existing user"
+msgstr "اضافه به یوزر موجود"
+
+#: vpn/templates/vpn/dashboard.html:43
+msgid "Add to panel"
+msgstr "اضافه به پنل"
+
+#: vpn/forms.py:206
+msgid ""
+"Adding or removing a login: a removed login is deleted from the server (its "
+"certificate is revoked)."
+msgstr ""
+"اضافه یا کم کردن یه ورود: ورودِ حذف‌شده روی سرور پاک (گواهی باطل) می‌شه."
+
+#: vpn/templates/vpn/settings.html:34
+msgid "Admin account"
+msgstr "حساب ادمین"
+
+#: vpn/views.py:677
+msgid "Admin login details changed."
+msgstr "اطلاعات ورود ادمین عوض شد."
+
+#: vpn/forms.py:337
+msgid "Admin username"
+msgstr "نام کاربری ادمین"
+
+#: vpn/templatetags/vpn_ui.py:156
+msgid "After applying, the panel restarts and you must open this address:"
+msgstr "بعد از اعمال، پنل ری‌استارت می‌شه و باید این آدرس رو باز کنی:"
+
+#: vpn/views.py:40
+msgid "All"
+msgstr "همه"
+
+#: vpn/templates/vpn/dashboard.html:70
+msgid "All connections"
+msgstr "همه‌ی اتصال‌ها"
+
+#: vpn/templates/vpn/_bulk_table.html:5
+msgid "all ready ✓"
+msgstr "همه آماده‌اند ✓"
+
+#: vpn/delivery.py:147 vpn/delivery.py:156 vpn/delivery.py:162
+msgid "Android"
+msgstr "اندروید"
+
+#: vpn/forms.py:19 vpn/models.py:362
+msgid "Android (file)"
+msgstr "اندروید (فایل)"
+
+#: vpn/delivery.py:75 vpn/delivery.py:92
+msgid "Android 10 and older"
+msgstr "اندروید ۱۰ و قدیمی‌تر"
+
+#: vpn/delivery.py:76
+msgid ""
+"Android 10 and older have no built-in IKEv2. Install the strongSwan app from"
+" Google Play and add a profile with server %(server)s, type \"IKEv2 EAP "
+"(Username/Password)\", and the username and password from above."
+msgstr ""
+"اندروید ۱۰ و قدیمی‌تر IKEv2 داخلی ندارن. اپ strongSwan رو از Google Play نصب"
+" کن و یه پروفایل با سرور %(server)s، نوع «IKEv2 EAP (Username/Password)» و "
+"همون نام کاربری و رمز بالا بساز."
+
+#: vpn/delivery.py:93
+msgid ""
+"Android 10 and older have no built-in IKEv2. Install the strongSwan app from"
+" Google Play, import %(file)s in it (with the file password) and add a "
+"profile with server %(server)s and type \"IKEv2 Certificate\"."
+msgstr ""
+"اندروید ۱۰ و قدیمی‌تر IKEv2 داخلی ندارن. اپ strongSwan رو از Google Play نصب"
+" کن، فایل %(file)s رو (با رمز فایل) توش وارد کن و یه پروفایل با سرور "
+"%(server)s و نوع «IKEv2 Certificate» بساز."
+
+#: vpn/delivery.py:74 vpn/delivery.py:91
+msgid "Android 11 and newer"
+msgstr "اندروید ۱۱ و جدیدتر"
+
+#: vpn/models.py:91 vpn/templates/vpn/_user_list.html:16
+#: vpn/templates/vpn/dashboard.html:40
+msgid "Android file"
+msgstr "فایل اندروید"
+
+#: vpn/views.py:87
+msgid "Android file (certificate)"
+msgstr "فایل اندروید (گواهی)"
+
+#: vpn/templates/vpn/bulk_print.html:11
+msgid "Android file password"
+msgstr "رمز فایل اندروید"
+
+#: vpn/templates/vpn/bulk_result.html:12
+msgid "Android files (zip)"
+msgstr "فایل‌های اندروید (zip)"
+
+#: vpn/templates/vpn/_bulk_table.html:6
+msgid "Android files ready"
+msgstr "فایل اندروید آماده"
+
+#: vpn/forms.py:356
+msgid "Another admin already uses this username."
+msgstr "این نام کاربری قبلاً برای یه ادمین دیگه ثبت شده."
+
+#: vpn/templates/vpn/psk.html:36
+msgid "anything, for example your name"
+msgstr "هر چیزی، مثلاً اسم خودت"
+
+#: vpn/templates/vpn/settings.html:29
+msgid "Apply and restart the panel"
+msgstr "اعمال و ری‌استارت پنل"
+
+#: vpn/templatetags/vpn_ui.py:157
+msgid "Are you sure?"
+msgstr "مطمئنی؟"
+
+#: vpn/forms.py:155
+msgid "automatic"
+msgstr "خودکار"
+
+#: vpn/templates/vpn/live.html:27
+msgid "average over this cycle"
+msgstr "میانگین همین چرخه"
+
+#: vpn/templatetags/vpn_ui.py:42
+msgctxt "size unit"
+msgid "B"
+msgstr "بایت"
+
+#: vpn/templates/vpn/bulk_form.html:5 vpn/templates/vpn/bulk_print.html:5
+#: vpn/templates/vpn/bulk_result.html:6
+msgid "Back"
+msgstr "بازگشت"
+
+#: vpn/forms.py:522
+msgid "Base address of customer links"
+msgstr "آدرس پایه‌ی لینک مشتری"
+
+#: vpn/templates/vpn/_bulk_table.html:18
+msgid "being made"
+msgstr "در حال ساخت"
+
+#: vpn/forms.py:17 vpn/models.py:360
+msgid "Both"
+msgstr "هر دو"
+
+#: vpn/templates/vpn/settings.html:75
+msgid "Brute-force protection"
+msgstr "محافظت در برابر حدس زدن رمز"
+
+#: vpn/templates/vpn/_create_sheet.html:21 vpn/templates/vpn/base.html:58
+#: vpn/templates/vpn/bulk_form.html:3
+msgid "Bulk create"
+msgstr "ساخت گروهی"
+
+#: vpn/templates/vpn/bulk_result.html:3
+msgid "Bulk create result"
+msgstr "نتیجه‌ی ساخت گروهی"
+
+#: vpn/forms.py:491
+msgid "Burst"
+msgstr "ظرفیت اولیه"
+
+#: vpn/templates/vpn/_chart.html:5
+msgid "Busiest day: %(peak)s"
+msgstr "پرترافیک‌ترین روز: %(peak)s"
+
+#: vpn/templates/vpn/_create_sheet.html:20 vpn/templates/vpn/bulk_form.html:23
+msgid "Cancel"
+msgstr "انصراف"
+
+#: vpn/templates/vpn/live.html:22
+msgid "capacity unknown"
+msgstr "ظرفیت نامعلوم"
+
+#: vpn/templates/vpn/_user_actions.html:3
+msgid "Card"
+msgstr "کارت"
+
+#: vpn/templates/vpn/psk.html:14
+msgid "Careful:"
+msgstr "حواست باشه:"
+
+#: vpn/models.py:44 vpn/views.py:51
+msgid "Certificate"
+msgstr "گواهی"
+
+#: vpn/views.py:255
+msgid "Changes saved."
+msgstr "تغییرات ذخیره شد."
+
+#: vpn/forms.py:480
+msgid "Choose a number from %(min)d to %(max)d."
+msgstr "عددی از %(min)d تا %(max)d بذار."
+
+#: vpn/forms.py:508
+msgid "Choose a number from 1 to 1000."
+msgstr "عددی از ۱ تا ۱۰۰۰ بذار."
+
+#: vpn/forms.py:502
+msgid "Choose a number from 1 to 600."
+msgstr "عددی از ۱ تا ۶۰۰ بذار."
+
+#: vpn/forms.py:474
+msgid "Choose a number from 1 to 8."
+msgstr "عددی از ۱ تا ۸ بذار."
+
+#: vpn/templates/vpn/_create_sheet.html:2
+#: vpn/templates/vpn/_delivery_sheet.html:4
+#: vpn/templates/vpn/_delivery_sheet.html:9
+msgid "Close"
+msgstr "بستن"
+
+#: vpn/templates/vpn/live.html:35 vpn/templates/vpn/psk.html:55
+msgid "Connected"
+msgstr "وصل از"
+
+#: vpn/templates/vpn/live.html:20
+msgid "Connected devices"
+msgstr "دستگاه وصل"
+
+#: vpn/templates/vpn/user_detail.html:42
+msgid "Connection"
+msgstr "اتصال"
+
+#: vpn/templates/vpn/customer.html:23 vpn/templates/vpn/user_detail.html:60
+msgid "Connection details"
+msgstr "اطلاعات اتصال"
+
+#: vpn/templates/vpn/psk.html:24
+msgid "Connection details for PSK"
+msgstr "اطلاعات اتصال با PSK"
+
+#: vpn/templates/vpn/_user_actions.html:3
+msgid "Connection details to send to the customer"
+msgstr "اطلاعات اتصال برای ارسال به مشتری"
+
+#: vpn/templates/vpn/_delivery_sheet.html:3
+msgid "Connection details:"
+msgstr "اطلاعات اتصال:"
+
+#: vpn/templates/vpn/public_base.html:9
+msgid "Connection status"
+msgstr "وضعیت اتصال"
+
+#: vpn/templates/vpn/customer.html:3
+msgid "Connection status of %(name)s"
+msgstr "وضعیت اتصال %(name)s"
+
+#: vpn/templatetags/vpn_ui.py:152
+msgid "Copied"
+msgstr "کپی شد"
+
+#: vpn/templates/vpn/_delivery.html:24 vpn/templates/vpn/psk.html:31
+msgid "Copy"
+msgstr "کپی"
+
+#: vpn/templates/vpn/_delivery.html:24
+msgid "Copy %(label)s"
+msgstr "کپی %(label)s"
+
+#: vpn/templates/vpn/bulk_result.html:10
+msgid "Copy all"
+msgstr "کپی همه"
+
+#: vpn/templates/vpn/_delivery.html:50
+msgid "Copy customer link"
+msgstr "کپی لینک مشتری"
+
+#: vpn/templatetags/vpn_ui.py:153
+msgid "Copy failed"
+msgstr "کپی نشد"
+
+#: vpn/templates/vpn/_bulk_table.html:17
+msgid "Copy link"
+msgstr "کپی لینک"
+
+#: vpn/templates/vpn/_user_actions.html:15
+msgid "Copy status link"
+msgstr "کپی لینک وضعیت"
+
+#: vpn/templates/vpn/_delivery.html:47
+msgid "Copy the full message (for Telegram)"
+msgstr "کپی متن کامل (برای تلگرام)"
+
+#: vpn/templates/vpn/_delivery.html:40
+msgid "Copy the message for this device"
+msgstr "کپی متن همین دستگاه"
+
+#: vpn/templatetags/vpn_ui.py:158
+msgid "Could not load the next name"
+msgstr "نام بعدی گرفته نشد"
+
+#: vpn/templates/vpn/_status_cards.html:6
+msgid "CPU"
+msgstr "پردازنده (CPU)"
+
+#: vpn/templates/vpn/bulk_form.html:22
+msgid "Create"
+msgstr "ساختن"
+
+#: vpn/templates/vpn/bulk_form.html:5
+msgid "Create many users"
+msgstr "ساخت گروهی یوزر"
+
+#: vpn/templates/vpn/_user_list.html:77
+msgid "Create the first user"
+msgstr "اولین یوزر رو بساز"
+
+#: vpn/templates/vpn/_create_sheet.html:19
+msgid "Create user"
+msgstr "ساختن یوزر"
+
+#: vpn/templates/vpn/user_detail.html:51
+msgid "Created"
+msgstr "ساخته شده"
+
+#: vpn/templates/vpn/settings.html:11
+msgid "Current address"
+msgstr "آدرس فعلی"
+
+#: vpn/forms.py:336
+msgid "Current password"
+msgstr "رمز فعلی"
+
+#: vpn/templates/vpn/_bulk_table.html:10 vpn/templates/vpn/user_detail.html:65
+msgid "Customer link"
+msgstr "لینک مشتری"
+
+#: vpn/models.py:49
+msgid "Daily"
+msgstr "روزانه"
+
+#: vpn/templates/vpn/_chart.html:2
+msgid "Daily traffic"
+msgstr "ترافیک روزانه"
+
+#: vpn/templates/vpn/base.html:27 vpn/templates/vpn/base.html:62
+#: vpn/templates/vpn/dashboard.html:3
+msgid "Dashboard"
+msgstr "داشبورد"
+
+#: vpn/forms.py:228
+msgid "Days left from today"
+msgstr "روزهای باقی‌مانده از امروز"
+
+#: vpn/forms.py:438
+msgid "Default duration (days)"
+msgstr "مدت پیش‌فرض (روز)"
+
+#: vpn/forms.py:427
+msgid "Default login type"
+msgstr "نوع ورود پیش‌فرض"
+
+#: vpn/forms.py:439
+msgid "Default max devices"
+msgstr "حداکثر دستگاه پیش‌فرض"
+
+#: vpn/forms.py:438
+msgid "Default traffic (GB)"
+msgstr "حجم پیش‌فرض (گیگ)"
+
+#: vpn/templates/vpn/_user_actions.html:18
+msgid "Delete"
+msgstr "حذف"
+
+#: vpn/templates/vpn/user_detail.html:74
+msgid "Delete user"
+msgstr "حذف یوزر"
+
+#: vpn/templates/vpn/_user_actions.html:18
+#: vpn/templates/vpn/user_detail.html:73
+msgid ""
+"Delete user %(name)s? Their connection is cut and their certificate is "
+"revoked."
+msgstr "یوزر %(name)s حذف بشه؟ اتصالش قطع می‌شه و گواهیش باطل می‌شه."
+
+#: vpn/templates/vpn/_user_actions.html:18
+#: vpn/templates/vpn/user_detail.html:73
+msgid "Delete user %(name)s? Their connection is cut."
+msgstr "یوزر %(name)s حذف بشه؟ اتصالش قطع می‌شه."
+
+#: vpn/models.py:84
+msgid "Deleting"
+msgstr "در حال حذف"
+
+#: vpn/templates/vpn/user_detail.html:25
+msgid ""
+"Deleting, expiring, running out of traffic or disabling the user revokes the"
+" Android certificate for good. To renew, a new file is made and must be "
+"installed again on the phone. Renewing a user who is still active does not "
+"touch the certificate."
+msgstr ""
+"حذف، انقضا، تموم شدن حجم یا غیرفعال کردن، گواهی اندروید رو برای همیشه باطل "
+"می‌کنه. برای تمدید، فایل جدید ساخته می‌شه و باید دوباره روی گوشی نصب بشه. "
+"تمدید یوزری که هنوز فعاله به گواهی دست نمی‌زنه."
+
+#: vpn/forms.py:274
+msgid "Digits (padded with zeros)"
+msgstr "تعداد رقم (با صفر پر می‌شه)"
+
+#: vpn/passwords.py:31
+msgid "Digits only (numeric passwords are turned on in Settings)."
+msgstr "فقط عدد (رمز عددی توی تنظیمات روشنه)."
+
+#: vpn/templates/vpn/_user_actions.html:11
+msgid "Disable"
+msgstr "غیرفعال کردن"
+
+#: vpn/models.py:83 vpn/templates/vpn/dashboard.html:28 vpn/views.py:47
+msgid "Disabled"
+msgstr "غیرفعال"
+
+#: vpn/templates/vpn/live.html:50 vpn/templates/vpn/live.html:66
+#: vpn/templates/vpn/psk.html:64
+msgid "Disconnect"
+msgstr "قطع"
+
+#: vpn/views.py:573
+msgid ""
+"Disconnect requested. It happens within a few seconds (at most one worker "
+"cycle)."
+msgstr ""
+"درخواست قطع اتصال ثبت شد. تا چند ثانیه‌ی دیگه (حداکثر یه چرخه‌ی worker) قطع "
+"می‌شه."
+
+#: vpn/templates/vpn/live.html:48 vpn/templates/vpn/live.html:64
+#: vpn/templates/vpn/psk.html:62
+msgid "Disconnect this connection?"
+msgstr "این اتصال قطع بشه؟"
+
+#: vpn/templates/vpn/_status_cards.html:18
+msgid "Disk (/)"
+msgstr "دیسک (/)"
+
+#: vpn/templates/vpn/settings.html:98
+msgid "Display"
+msgstr "نمایش"
+
+#: vpn/views.py:697
+msgid "Display settings saved."
+msgstr "تنظیمات نمایش ذخیره شد."
+
+#: vpn/models.py:416
+msgid "Done"
+msgstr "انجام شد"
+
+#: vpn/templates/vpn/_delivery.html:29
+msgid "Download"
+msgstr "دانلود"
+
+#: vpn/delivery.py:68
+msgid ""
+"Download %(file)s and install it as a CA certificate: Settings → Security → "
+"Encryption & credentials → Install a certificate → CA certificate."
+msgstr ""
+"فایل %(file)s رو دانلود کن و به‌عنوان «CA certificate» نصب کن: تنظیمات ← "
+"امنیت ← رمزگذاری و اعتبارنامه‌ها ← نصب گواهی ← CA certificate."
+
+#: vpn/delivery.py:83
+msgid ""
+"Download %(file)s and install it as a VPN & app user certificate: Settings →"
+" Security → Encryption & credentials → Install a certificate → VPN & app "
+"user certificate. Pick the file and type the file password from above."
+msgstr ""
+"فایل %(file)s رو دانلود کن و به‌عنوان «VPN & app user certificate» نصب کن: "
+"تنظیمات ← امنیت ← رمزگذاری و اعتبارنامه‌ها ← نصب گواهی ← VPN & app user "
+"certificate. فایل رو انتخاب کن و رمز فایل بالا رو بزن."
+
+#: vpn/delivery.py:56
+msgid ""
+"Download %(file)s and open it. When the phone says a profile was downloaded,"
+" install it in Settings → General → VPN & Device Management."
+msgstr ""
+"فایل %(file)s رو دانلود و باز کن. وقتی گوشی گفت یه پروفایل دانلود شد، توی "
+"تنظیمات ← General ← VPN & Device Management نصبش کن."
+
+#: vpn/forms.py:59
+msgid "Duration (days)"
+msgstr "مدت (روز)"
+
+#: vpn/forms.py:445
+msgid "e.g. 10,30,50,100"
+msgstr "مثلاً 10,30,50,100"
+
+#: vpn/delivery.py:104
+msgid ""
+"Easiest: right-click windows-setup.ps1 → Run with PowerShell as "
+"administrator. It adds the VPN for you."
+msgstr ""
+"ساده‌ترین راه: روی windows-setup.ps1 راست‌کلیک کن ← Run with PowerShell "
+"(به‌عنوان ادمین). خودش VPN رو اضافه می‌کنه."
+
+#: vpn/templates/vpn/_user_actions.html:13
+#: vpn/templates/vpn/user_detail.html:18
+msgid "Edit"
+msgstr "ویرایش"
+
+#: vpn/forms.py:161
+msgid ""
+"Empty = a random %(n)d-character password. Typed passwords: letters and "
+"digits, at least 6."
+msgstr ""
+"خالی = یه رمز تصادفی %(n)d کاراکتری. رمز دستی: حروف و عدد، حداقل ۶ کاراکتر."
+
+#: vpn/forms.py:160
+msgid ""
+"Empty = a random %(n)d-digit password. Typed passwords: digits only, at "
+"least 6."
+msgstr "خالی = یه رمز تصادفی %(n)d رقمی. رمز دستی: فقط عدد، حداقل ۶ رقم."
+
+#: vpn/forms.py:141
+msgid "Empty = a random password is generated."
+msgstr "خالی = یه رمز تصادفی ساخته می‌شه."
+
+#: vpn/forms.py:339
+msgid "Empty = keep the current password. At least 10 characters."
+msgstr "خالی = رمز عوض نشه. حداقل ۱۰ کاراکتر."
+
+#: vpn/forms.py:60
+msgid "Empty = no expiry"
+msgstr "خالی = بدون انقضا"
+
+#: vpn/forms.py:524
+msgid "Empty = the address you are using to open the panel now."
+msgstr "خالی = همون آدرسی که الان پنل رو باهاش باز کردی."
+
+#: vpn/forms.py:69
+msgid "Empty = unlimited"
+msgstr "خالی = نامحدود"
+
+#: vpn/forms.py:74
+msgid "Empty = unlimited. If more connect, the newest ones are disconnected."
+msgstr "خالی = نامحدود. اگه بیشتر وصل بشن، جدیدترین‌ها قطع می‌شن."
+
+#: vpn/templates/vpn/_user_actions.html:11
+msgid "Enable"
+msgstr "فعال کردن"
+
+#: vpn/forms.py:208
+msgid "Enabled"
+msgstr "فعال باشد"
+
+#: vpn/forms.py:520
+msgid "English always shows Gregorian dates."
+msgstr "انگلیسی همیشه تاریخ میلادی نشون می‌ده."
+
+#: vpn/templates/vpn/_user_list.html:21 vpn/templates/vpn/_user_list.html:61
+msgid "error"
+msgstr "خطا"
+
+#: vpn/templates/vpn/settings.html:82
+msgid "Error:"
+msgstr "خطا:"
+
+#: vpn/models.py:81 vpn/templates/vpn/_user_list.html:37
+#: vpn/templates/vpn/_user_list.html:60
+msgid "Expired"
+msgstr "منقضی"
+
+#: vpn/models.py:106
+msgid "Expires"
+msgstr "انقضا"
+
+#: vpn/views.py:48
+msgid "Expiring soon"
+msgstr "نزدیک انقضا"
+
+#: vpn/templates/vpn/_user_list.html:9 vpn/templates/vpn/user_detail.html:46
+msgid "Expiry"
+msgstr "انقضا"
+
+#: vpn/models.py:417
+msgid "Failed"
+msgstr "ناموفق"
+
+#: vpn/forms.py:130
+msgid "File (certificate) login is not turned on on the server."
+msgstr "ورود با فایل (گواهی) روی سرور روشن نیست."
+
+#: vpn/templates/vpn/user_detail.html:56
+msgid "File login is not turned on on the server. Run this on the server:"
+msgstr "ورود با فایل روی سرور روشن نیست. روی سرور بزن:"
+
+#: vpn/delivery.py:148 vpn/templates/vpn/_bulk_table.html:10
+msgid "File password"
+msgstr "رمز فایل"
+
+#: vpn/templates/vpn/user_detail.html:53
+msgid "File version"
+msgstr "نسخه‌ی فایل"
+
+#: vpn/delivery.py:201
+msgid "File: %(files)s (download it from the link below)"
+msgstr "فایل: %(files)s (از لینک پایین دانلود کن)"
+
+#: vpn/templates/vpn/_create_sheet.html:10
+msgid "Fill in the next free username"
+msgstr "نام کاربری آزادِ بعدی رو بنویس"
+
+#: vpn/templates/vpn/_login_type.html:17
+msgid "For the Android file, run this once on the server:"
+msgstr "برای فایل اندروید، یه بار روی سرور بزن:"
+
+#: vpn/templates/vpn/_user_list.html:35
+msgid "From first connection"
+msgstr "از اولین اتصال"
+
+#: vpn/templates/vpn/_user_list.html:60 vpn/templates/vpn/user_detail.html:47
+msgid "From first connection (%(n)s days)"
+msgstr "از اولین اتصال (%(n)s روز)"
+
+#: vpn/templatetags/vpn_ui.py:43
+msgctxt "size unit"
+msgid "GB"
+msgstr "گیگ"
+
+#: vpn/forms.py:442
+msgid "Generated password length"
+msgstr "طول رمز ساخته‌شده"
+
+#: vpn/forms.py:431
+msgid ""
+"Generated passwords are digits only, and typed ones must be digits too."
+msgstr "رمزهای ساخته‌شده فقط عددن و رمزهای دستی هم باید عدد باشن."
+
+#: vpn/templates/vpn/customer.html:6
+msgid "Hello <span class=\"ltr\">%(name)s</span> 👋"
+msgstr "سلام <span class=\"ltr\">%(name)s</span> 👋"
+
+#: vpn/delivery.py:193
+msgid "Hi! Your VPN connection details:"
+msgstr "سلام! اطلاعات اتصال VPN شما:"
+
+#: vpn/templatetags/vpn_ui.py:155
+msgid "Hide"
+msgstr "پنهان"
+
+#: vpn/forms.py:270
+msgid "How many"
+msgstr "تعداد"
+
+#: vpn/forms.py:494
+msgid "How many connections are allowed at once before the rate applies."
+msgstr "چند اتصال می‌تونه پشت‌سرهم بیاد قبل از اینکه محدودیت نرخ شروع بشه."
+
+#: vpn/templates/vpn/settings.html:13
+msgid "HTTP (not encrypted)"
+msgstr "HTTP (بدون رمزنگاری)"
+
+#: vpn/delivery.py:58
+msgid ""
+"If asked, turn on full trust for it: Settings → General → About → "
+"Certificate Trust Settings."
+msgstr ""
+"اگه خواست، اعتماد کامل بهش رو روشن کن: تنظیمات ← General ← About ← "
+"Certificate Trust Settings."
+
+#: vpn/forms.py:202
+msgid ""
+"If you change it, connected devices are disconnected and must reconnect with"
+" the new password."
+msgstr "اگه عوضش کنی، دستگاه‌های وصل قطع می‌شن و باید با رمز جدید وصل بشن."
+
+#: vpn/templates/vpn/psk.html:16
+msgid ""
+"If you want expiry and traffic limits per person, create “username and "
+"password” or “file” users and do not give PSK to anyone."
+msgstr ""
+"اگه برای هر نفر انقضا و حجم می‌خوای، یوزر «نام کاربری و رمز» یا «فایل» بساز "
+"و PSK رو به کسی نده."
+
+#: vpn/templates/vpn/base.html:25 vpn/templates/vpn/base.html:8
+#: vpn/templates/vpn/bulk_form.html:3
+msgid "IKEv2 Panel"
+msgstr "پنل IKEv2"
+
+#: vpn/forms.py:229
+msgid "Increase the number to renew. Empty = no expiry."
+msgstr "برای تمدید عدد رو بیشتر کن. خالی = بدون انقضا."
+
+#: vpn/delivery.py:101
+msgid ""
+"Install %(file)s once: double-click it → Install Certificate → Local Machine"
+" → \"Place all certificates in the following store\" → Trusted Root "
+"Certification Authorities."
+msgstr ""
+"فایل %(file)s رو یک بار نصب کن: دوبار کلیک ← Install Certificate ← Local "
+"Machine ← «Place all certificates in the following store» ← Trusted Root "
+"Certification Authorities."
+
+#: vpn/templates/vpn/live.html:35 vpn/templates/vpn/psk.html:55
+msgid "Internal IP"
+msgstr "IP داخلی"
+
+#: vpn/forms.py:18
+msgid "iPhone & Windows (username and password)"
+msgstr "آیفون و ویندوز (یوزر و رمز)"
+
+#: vpn/delivery.py:139
+msgid "iPhone / iPad / Mac"
+msgstr "آیفون / آیپد / مک"
+
+#: vpn/delivery.py:139
+msgid "iPhone / Mac"
+msgstr "آیفون / مک"
+
+#: vpn/models.py:361
+msgid "iPhone and Windows (username and password)"
+msgstr "آیفون و ویندوز (یوزر و رمز)"
+
+#: vpn/forms.py:519
+msgid "Jalali dates (in Persian)"
+msgstr "تاریخ شمسی (در فارسی)"
+
+#: vpn/templatetags/vpn_ui.py:74
+msgid "just now"
+msgstr "همین الان"
+
+#: vpn/templatetags/vpn_ui.py:42
+msgctxt "size unit"
+msgid "KB"
+msgstr "کیلو"
+
+#: vpn/templates/vpn/_lang_switch.html:1 vpn/templates/vpn/base.html:55
+#: vpn/templates/vpn/public_base.html:18
+msgid "Language"
+msgstr "زبان"
+
+#: vpn/templates/vpn/psk.html:37
+msgid "Last changed"
+msgstr "آخرین تغییر"
+
+#: vpn/templates/vpn/dashboard.html:29
+msgid "Last check: %(ago)s"
+msgstr "آخرین بررسی: %(ago)s"
+
+#: vpn/templates/vpn/user_detail.html:55
+msgid "Last error:"
+msgstr "خطای آخر:"
+
+#: vpn/templates/vpn/settings.html:17
+msgid "Last request: %(state)s"
+msgstr "آخرین درخواست: %(state)s"
+
+#: vpn/templates/vpn/_user_list.html:59 vpn/templates/vpn/user_detail.html:43
+msgid "Last seen %(ago)s"
+msgstr "آخرین اتصال: %(ago)s"
+
+#: vpn/templates/vpn/_user_list.html:27
+msgid "limit %(m)s"
+msgstr "سقف %(m)s"
+
+#: vpn/forms.py:485
+msgid "Limit new connections per source IP"
+msgstr "محدود کردن اتصال‌های جدید به ازای هر IP"
+
+#: vpn/templates/vpn/settings.html:60
+msgid "Limits"
+msgstr "محدودیت‌ها"
+
+#: vpn/templates/vpn/base.html:64
+msgid "Live"
+msgstr "زنده"
+
+#: vpn/templates/vpn/base.html:29 vpn/templates/vpn/live.html:3
+#: vpn/templates/vpn/live.html:8
+msgid "Live connections"
+msgstr "اتصال‌های زنده"
+
+#: vpn/templates/vpn/_status_cards.html:6
+msgid "Load average"
+msgstr "میانگین بار"
+
+#: vpn/templates/vpn/_status_cards.html:28
+msgid "Load, 5 and 15 minutes"
+msgstr "بار ۵ و ۱۵ دقیقه"
+
+#: vpn/templates/vpn/psk.html:35
+msgid "Local ID"
+msgstr "Local ID"
+
+#: vpn/templates/vpn/base.html:39 vpn/templates/vpn/base.html:59
+msgid "Log out"
+msgstr "خروج"
+
+#: vpn/templates/vpn/live.html:35
+msgid "Login"
+msgstr "ورود"
+
+#: vpn/forms.py:144 vpn/forms.py:205 vpn/forms.py:276
+msgid "Login type"
+msgstr "نوع ورود"
+
+#: vpn/templates/vpn/dashboard.html:34
+msgid "Logins on the server that are not in the panel"
+msgstr "یوزرهای روی سرور که توی پنل نیستن"
+
+#: vpn/templates/vpn/base.html:61
+msgid "Main menu"
+msgstr "منوی اصلی"
+
+#: vpn/templates/vpn/psk.html:46
+msgid "Make a new key"
+msgstr "ساختن کلید جدید"
+
+#: vpn/templates/vpn/psk.html:44
+msgid ""
+"Make a new key? Every device connected with PSK is disconnected and must "
+"enter the new key."
+msgstr ""
+"کلید جدید ساخته بشه؟ همه‌ی دستگاه‌هایی که با PSK وصل‌اند قطع می‌شن و باید "
+"کلید جدید رو وارد کنن."
+
+#: vpn/templates/vpn/user_detail.html:69
+msgid "Make a new link"
+msgstr "ساختن لینک جدید"
+
+#: vpn/templates/vpn/user_detail.html:68
+msgid "Make a new link? The old link will stop working."
+msgstr "لینک جدید ساخته بشه؟ لینک قبلی دیگه کار نمی‌کنه."
+
+#: vpn/templates/vpn/psk.html:15
+msgid ""
+"Making a new key disconnects every device connected with PSK, and all of "
+"them must enter the new key."
+msgstr ""
+"با ساختن کلید جدید، همه‌ی دستگاه‌هایی که با PSK وصل‌اند قطع می‌شن و همه باید"
+" کلید جدید رو وارد کنن."
+
+#: vpn/templates/vpn/psk.html:19
+msgid "Making a new key failed:"
+msgstr "ساخت کلید جدید خطا داد:"
+
+#: vpn/templates/vpn/login.html:7
+msgid "Manage your IKEv2 VPN customers"
+msgstr "مدیریت مشتری‌های VPN با IKEv2"
+
+#: vpn/models.py:110
+msgid "Max devices"
+msgstr "حداکثر دستگاه"
+
+#: vpn/forms.py:73
+msgid "Max simultaneous devices"
+msgstr "حداکثر دستگاه هم‌زمان"
+
+#: vpn/templatetags/vpn_ui.py:42
+msgctxt "size unit"
+msgid "MB"
+msgstr "مگ"
+
+#: vpn/templates/vpn/_status_cards.html:10
+msgid "Memory (RAM)"
+msgstr "حافظه (RAM)"
+
+#: vpn/delivery.py:187
+msgid ""
+"Menu names differ a little between phone brands (Samsung, Xiaomi, "
+"Huawei...): look for the same words."
+msgstr ""
+"اسم منوها بین برندهای گوشی (سامسونگ، شیائومی، هواوی و ...) کمی فرق داره؛ "
+"دنبال همین کلمه‌ها بگرد."
+
+#: vpn/templates/vpn/live.html:35
+msgid "Method"
+msgstr "روش"
+
+#: vpn/models.py:51
+msgid "Monthly"
+msgstr "ماهانه"
+
+#: vpn/templates/vpn/base.html:66
+msgid "More"
+msgstr "بیشتر"
+
+#: vpn/templates/vpn/_user_actions.html:5
+msgid "More actions"
+msgstr "عملیات بیشتر"
+
+#: vpn/templates/vpn/_limits_fields.html:26
+msgid "More settings (devices, traffic reset, note)"
+msgstr "تنظیمات بیشتر (دستگاه، ریست حجم، یادداشت)"
+
+#: vpn/forms.py:268
+msgid "Name prefix"
+msgstr "پیشوند نام"
+
+#: vpn/templates/vpn/_create_sheet.html:3
+msgid ""
+"Neither “Username and password” nor “Android file” login is turned on on the"
+" server, so no user can be created."
+msgstr ""
+"هیچ‌کدوم از روش‌های «یوزر و رمز» و «فایل اندروید» روی سرور روشن نیست، پس "
+"یوزر ساخته نمی‌شه."
+
+#: vpn/templates/vpn/_status_cards.html:22
+msgid "Network"
+msgstr "شبکه"
+
+#: vpn/models.py:48
+msgid "Never"
+msgstr "هیچ‌وقت"
+
+#: vpn/templatetags/vpn_ui.py:71 vpn/templatetags/vpn_ui.py:91
+msgid "never"
+msgstr "هرگز"
+
+#: vpn/forms.py:491
+msgid "New connections per minute"
+msgstr "اتصال جدید در دقیقه"
+
+#: vpn/templates/vpn/_user_list.html:22 vpn/templates/vpn/_user_list.html:62
+msgid "New file"
+msgstr "فایل جدید"
+
+#: vpn/forms.py:338
+msgid "New password"
+msgstr "رمز جدید"
+
+#: vpn/templates/vpn/_create_sheet.html:2 vpn/templates/vpn/base.html:34
+#: vpn/templates/vpn/base.html:68
+msgid "New user"
+msgstr "یوزر جدید"
+
+#: vpn/forms.py:446
+msgid "New usernames are suggested as prefix + number: user01, user02, ..."
+msgstr ""
+"نام کاربری بعدی به شکل پیشوند + شماره پیشنهاد می‌شه: user01، user02، ..."
+
+#: vpn/templates/vpn/settings.html:47
+msgid "New users"
+msgstr "یوزر جدید"
+
+#: vpn/forms.py:428
+msgid "New users start on first connection"
+msgstr "یوزرهای جدید از اولین اتصال شروع بشن"
+
+#: vpn/views.py:687
+msgid "New-user defaults saved."
+msgstr "پیش‌فرض‌ها ذخیره شد."
+
+#: vpn/templates/vpn/_create_sheet.html:10
+msgid "Next"
+msgstr "بعدی"
+
+#: vpn/templates/vpn/_limits_fields.html:29
+msgid "Next reset: %(d)s"
+msgstr "ریست بعدی: %(d)s"
+
+#: vpn/templates/vpn/customer.html:16
+msgid "Next traffic reset"
+msgstr "ریست بعدی حجم"
+
+#: vpn/templates/vpn/user_detail.html:48
+msgid "next: %(d)s"
+msgstr "بعدی: %(d)s"
+
+#: vpn/templates/vpn/live.html:71
+msgid "No device is connected right now."
+msgstr "الان هیچ دستگاهی وصل نیست."
+
+#: vpn/templates/vpn/_limits_fields.html:6
+#: vpn/templates/vpn/_user_list.html:40 vpn/templates/vpn/_user_list.html:60
+msgid "No expiry"
+msgstr "بدون انقضا"
+
+#: vpn/templates/vpn/psk.html:41
+msgid ""
+"No key was read. Either the worker has not run yet, or the key file is not "
+"on the server."
+msgstr ""
+"کلیدی خونده نشد. یا worker هنوز اجرا نشده، یا فایل کلید روی سرور نیست."
+
+#: vpn/templates/vpn/live.html:13
+msgid ""
+"No list from the worker yet. If you just set up, wait a minute or two. "
+"Status:"
+msgstr ""
+"هنوز لیستی از worker نرسیده. اگه الان راه‌اندازی کردی، یکی دو دقیقه صبر کن. "
+"وضعیتش:"
+
+#: vpn/templates/vpn/psk.html:73
+msgid "No PSK device is connected right now."
+msgstr "الان دستگاه PSK وصل نیست."
+
+#: vpn/templates/vpn/dashboard.html:65
+msgid "No usage recorded yet (it is recorded daily once the worker runs)."
+msgstr "هنوز مصرفی ثبت نشده (از وقتی worker شروع کرده، روزانه ثبت می‌شه)."
+
+#: vpn/templates/vpn/_user_list.html:74
+msgid "No users match this filter."
+msgstr "یوزری با این فیلتر پیدا نشد."
+
+#: vpn/templates/vpn/_status_cards.html:14
+msgid "none"
+msgstr "ندارد"
+
+#: vpn/templates/vpn/settings.html:83
+msgid "Not checked yet (the worker reports it every cycle)"
+msgstr "هنوز بررسی نشده (worker هر چرخه گزارش می‌ده)"
+
+#: vpn/templates/vpn/_user_list.html:25 vpn/templates/vpn/_user_list.html:59
+#: vpn/templates/vpn/user_detail.html:43
+msgid "Not connected yet"
+msgstr "هنوز وصل نشده"
+
+#: vpn/forms.py:81 vpn/models.py:87
+msgid "Note"
+msgstr "یادداشت"
+
+#: vpn/forms.py:441
+msgid "Number of digits"
+msgstr "تعداد رقم"
+
+#: vpn/forms.py:422
+msgid "Numbers only, separated by commas (at most 8)."
+msgstr "فقط عدد، با کاما جدا شده (حداکثر ۸ تا)."
+
+#: vpn/forms.py:430
+msgid "Numeric passwords only"
+msgstr "فقط رمز عددی"
+
+#: vpn/templates/vpn/_status_cards.html:10
+#: vpn/templates/vpn/_status_cards.html:14
+#: vpn/templates/vpn/_status_cards.html:18
+msgid "of %(total)s"
+msgstr "از %(total)s"
+
+#: vpn/templates/vpn/live.html:22
+msgid "of %(total)s addresses"
+msgstr "از %(total)s آدرس"
+
+#: vpn/templates/vpn/dashboard.html:24
+msgid "of %(total)s users"
+msgstr "از %(total)s یوزر"
+
+#: vpn/templates/vpn/settings.html:81
+msgid "Off"
+msgstr "خاموش"
+
+#: vpn/templates/vpn/user_detail.html:49
+msgid "On the server"
+msgstr "روی سرور"
+
+#: vpn/templates/vpn/dashboard.html:25 vpn/views.py:44
+msgid "Online"
+msgstr "آنلاین"
+
+#: vpn/templates/vpn/dashboard.html:70
+msgid "Online now"
+msgstr "الان وصل‌اند"
+
+#: vpn/models.py:19
+msgid "Only English letters, digits and . _ @ - (up to 64 characters)."
+msgstr "فقط حروف انگلیسی، عدد و . _ @ - (تا ۶۴ کاراکتر)."
+
+#: vpn/delivery.py:59
+msgid ""
+"Open Settings → General → VPN & Device Management → VPN → Add VPN "
+"Configuration."
+msgstr ""
+"تنظیمات ← General ← VPN & Device Management ← VPN ← Add VPN Configuration رو"
+" باز کن."
+
+#: vpn/delivery.py:105
+msgid ""
+"Or by hand: Settings → Network & internet → VPN → Add VPN. VPN provider: "
+"Windows (built-in). Server name: %(server)s. VPN type: IKEv2. Type of sign-"
+"in info: User name and password. Then type the username and password from "
+"above."
+msgstr ""
+"یا دستی: Settings ← Network & internet ← VPN ← Add VPN. VPN provider: "
+"Windows (built-in). Server name: %(server)s. VPN type: IKEv2. Type of sign-"
+"in info: User name and password. بعد نام کاربری و رمز بالا رو بزن."
+
+#: vpn/models.py:82 vpn/views.py:46
+msgid "Out of traffic"
+msgstr "حجم تمام"
+
+#: vpn/templates/vpn/dashboard.html:27
+msgid "Out of traffic: %(n)s"
+msgstr "حجم تمام: %(n)s"
+
+#: vpn/templates/vpn/live.html:40
+msgid "outside the panel"
+msgstr "خارج از پنل"
+
+#: vpn/templates/vpn/settings.html:9
+msgid "Panel access"
+msgstr "دسترسی به پنل"
+
+#: vpn/models.py:412
+msgid "Panel address and port"
+msgstr "آدرس و پورت پنل"
+
+#: vpn/forms.py:386
+msgid "Panel address or domain"
+msgstr "آدرس یا دامنه‌ی پنل"
+
+#: vpn/forms.py:385
+msgid "Panel port"
+msgstr "پورت پنل"
+
+#: vpn/delivery.py:132 vpn/forms.py:140 vpn/forms.py:200
+msgid "Password"
+msgstr "رمز"
+
+#: vpn/templates/vpn/settings.html:57
+msgid "Passwords"
+msgstr "رمزها"
+
+#: vpn/models.py:415
+msgid "Pending"
+msgstr "در انتظار"
+
+#: vpn/forms.py:493
+msgid ""
+"Per source address. Many customers can share one mobile-carrier address, so "
+"keep it generous."
+msgstr ""
+"به ازای هر آدرس مبدأ. چند مشتری می‌تونن پشت یه آدرس اپراتور موبایل باشن، پس "
+"سخاوتمندانه بذار."
+
+#: vpn/templates/vpn/settings.html:12
+msgid "Port"
+msgstr "پورت"
+
+#: vpn/forms.py:407
+msgid "Port %(port)d is already used by another program on this server."
+msgstr "پورت %(port)d الان دست یه برنامه‌ی دیگه روی این سرور هست."
+
+#: vpn/forms.py:405
+msgid ""
+"Port %(port)d is reserved for the web server, other projects on this server "
+"or the VPN itself."
+msgstr ""
+"پورت %(port)d برای وب‌سرور، پروژه‌های دیگه‌ی این سرور یا خود VPN رزرو شده."
+
+#: vpn/templates/vpn/settings.html:28
+msgid ""
+"Ports 80, 443 and 3000 (and SSH and the VPN's own ports) are refused, and so"
+" is a port another program is using. After applying, the panel restarts for "
+"a few seconds and the firewall follows the new port. If you use HTTPS, the "
+"certificate must be valid for the new address."
+msgstr ""
+"پورت‌های ۸۰، ۴۴۳ و ۳۰۰۰ (و پورت‌های SSH و خود VPN) و پورتی که دست یه "
+"برنامه‌ی دیگه‌ست قبول نمی‌شه. بعد از اعمال، پنل چند ثانیه ری‌استارت می‌شه و "
+"فایروال با پورت جدید هماهنگ می‌شه. اگه HTTPS داری، گواهی باید برای آدرس جدید"
+" معتبر باشه."
+
+#: vpn/forms.py:429
+msgid ""
+"Pre-checks \"Start on first connection\" when creating users (it only "
+"applies when days are set)."
+msgstr ""
+"موقع ساخت یوزر، «شروع از اولین اتصال» از قبل تیک خورده باشه (فقط وقتی روز "
+"تعیین شده باشه اعمال می‌شه)."
+
+#: vpn/templates/vpn/bulk_print.html:5 vpn/templates/vpn/bulk_result.html:13
+msgid "Print"
+msgstr "چاپ"
+
+#: vpn/templates/vpn/bulk_print.html:3
+msgid "Print users"
+msgstr "چاپ یوزرها"
+
+#: vpn/templates/vpn/bulk_print.html:5
+msgid "Printable version"
+msgstr "نسخه‌ی قابل چاپ"
+
+#: vpn/templates/vpn/settings.html:13
+msgid "Protocol"
+msgstr "پروتکل"
+
+#: vpn/templates/vpn/psk.html:14
+msgid ""
+"PSK cannot have an expiry or a traffic limit. Anyone who has this key can "
+"connect without limits, and the panel cannot restrict them."
+msgstr ""
+"برای PSK هیچ انقضا یا سقف حجمی ممکن نیست. هر کسی که این کلید رو داشته باشه، "
+"بدون محدودیت وصل می‌شه و پنل نمی‌تونه محدودش کنه."
+
+#: vpn/templates/vpn/psk.html:51
+msgid "PSK devices connected now (%(n)s)"
+msgstr "دستگاه‌های PSK که الان وصل‌اند (%(n)s)"
+
+#: vpn/templates/vpn/live.html:35 vpn/templates/vpn/psk.html:55
+msgid "Public IP"
+msgstr "IP عمومی"
+
+#: vpn/templates/vpn/live.html:73
+msgid ""
+"Public IPs are shown only here, from the server's memory. They are not "
+"stored in the database or in logs."
+msgstr ""
+"IP عمومی فقط همین‌جا و از روی حافظه‌ی سرور نشون داده می‌شه؛ توی دیتابیس یا "
+"لاگ ذخیره نمی‌شه."
+
+#: vpn/forms.py:440
+msgid "Quick day buttons"
+msgstr "دکمه‌های سریع روز"
+
+#: vpn/forms.py:440
+msgid "Quick traffic buttons (GB)"
+msgstr "دکمه‌های سریع حجم (گیگ)"
+
+#: vpn/templates/vpn/_create_sheet.html:11
+msgid "Random name"
+msgstr "نام تصادفی"
+
+#: vpn/views.py:692
+msgid "Rate-limit settings saved. The worker applies them within a minute."
+msgstr ""
+"تنظیمات محدودیت نرخ ذخیره شد. worker تا یک دقیقه‌ی دیگه اعمالشون می‌کنه."
+
+#: vpn/templates/vpn/_bulk_table.html:5
+msgid "refreshes by itself"
+msgstr "خودکار تازه می‌شه"
+
+#: vpn/templates/vpn/live.html:9
+msgid "Refreshes by itself every 30 seconds"
+msgstr "هر ۳۰ ثانیه خودش تازه می‌شه"
+
+#: vpn/templates/vpn/customer.html:9
+msgid "Remaining traffic"
+msgstr "حجم باقی‌مانده"
+
+#: vpn/delivery.py:128 vpn/templates/vpn/psk.html:33
+msgid "Remote ID"
+msgstr "Remote ID"
+
+#: vpn/templates/vpn/user_detail.html:50
+msgid "Removed"
+msgstr "حذف شده"
+
+#: vpn/forms.py:340
+msgid "Repeat the new password"
+msgstr "تکرار رمز جدید"
+
+#: vpn/views.py:682
+msgid ""
+"Request saved. The worker applies it within a minute or two and the panel "
+"restarts."
+msgstr ""
+"درخواست ثبت شد. worker تا یکی دو دقیقه‌ی دیگه اعمالش می‌کنه و پنل ری‌استارت "
+"می‌شه."
+
+#: vpn/templates/vpn/_user_actions.html:10
+msgid "Reset usage"
+msgstr "صفر کردن مصرف"
+
+#: vpn/templates/vpn/_status_cards.html:33
+msgid "Running"
+msgstr "روشن"
+
+#: vpn/templates/vpn/settings.html:105 vpn/templates/vpn/settings.html:42
+#: vpn/templates/vpn/settings.html:70
+msgid "Save"
+msgstr "ذخیره"
+
+#: vpn/delivery.py:88
+msgid "Save and connect."
+msgstr "ذخیره کن و وصل شو."
+
+#: vpn/templates/vpn/users.html:18
+msgid "Search name or note"
+msgstr "جستجوی نام یا یادداشت"
+
+#: vpn/templates/vpn/_user_list.html:26
+msgid "Seen %(ago)s"
+msgstr "دیده شده %(ago)s"
+
+#: vpn/forms.py:445
+msgid "Separated by commas, e.g. 7,30,60,90"
+msgstr "با کاما جدا کن، مثلاً 7,30,60,90"
+
+#: vpn/delivery.py:127 vpn/delivery.py:149
+msgid "Server"
+msgstr "سرور"
+
+#: vpn/delivery.py:71
+msgid ""
+"Server address: %(server)s. Server identifier: %(server)s. If it asks for a "
+"CA certificate, pick the one you installed."
+msgstr ""
+"Server address: %(server)s. Server identifier: %(server)s. اگه گواهی CA "
+"خواست، همونی که نصب کردی رو انتخاب کن."
+
+#: vpn/delivery.py:86
+msgid ""
+"Server address: %(server)s. Server identifier: %(server)s. IPSec user "
+"certificate: pick the certificate you just installed. Its CA comes with it, "
+"no separate CA file is needed."
+msgstr ""
+"Server address: %(server)s. Server identifier: %(server)s. IPSec user "
+"certificate: همون گواهی که الان نصب کردی رو انتخاب کن. CA اون همراهشه و فایل"
+" CA جدا لازم نیست."
+
+#: vpn/templates/vpn/_status_cards.html:34
+msgid "Server certificate until %(d)s"
+msgstr "گواهی سرور تا %(d)s"
+
+#: vpn/templates/vpn/dashboard.html:19
+msgid "Server status"
+msgstr "وضعیت سرور"
+
+#: vpn/templates/vpn/_status_cards.html:28
+msgid "Server uptime"
+msgstr "زمان فعال بودن سرور"
+
+#: vpn/templates/vpn/base.html:31 vpn/templates/vpn/base.html:65
+#: vpn/templates/vpn/settings.html:3
+msgid "Settings"
+msgstr "تنظیمات"
+
+#: vpn/templates/vpn/psk.html:27
+msgid "Shared key"
+msgstr "کلید مشترک"
+
+#: vpn/templates/vpn/base.html:30 vpn/templates/vpn/base.html:57
+#: vpn/templates/vpn/psk.html:3
+msgid "Shared key (PSK)"
+msgstr "کلید مشترک (PSK)"
+
+#: vpn/templates/vpn/settings.html:76
+msgid ""
+"Short numeric passwords and sequential usernames are easy to guess, so the "
+"server slows down any address that opens too many new IKE connections (an "
+"iptables rule in the raw table, tagged “ikevpanel”; brooog's own rules are "
+"never touched)."
+msgstr ""
+"رمزهای عددیِ کوتاه و نام‌های کاربریِ پشت‌سرهم راحت حدس زده می‌شن؛ برای همین "
+"سرور آدرسی رو که اتصال IKE جدید زیادی باز کنه کند می‌کنه (یه قانون iptables "
+"توی جدول raw با برچسب «ikevpanel»؛ به قانون‌های خود brooog دست نمی‌زنه)."
+
+#: vpn/templates/vpn/_delivery.html:20 vpn/templates/vpn/psk.html:30
+#: vpn/templatetags/vpn_ui.py:154
+msgid "Show"
+msgstr "نمایش"
+
+#: vpn/templates/vpn/login.html:20 vpn/templates/vpn/login.html:3
+msgid "Sign in"
+msgstr "ورود"
+
+#: vpn/templates/vpn/login.html:6
+msgid "Sign in to the panel"
+msgstr "ورود به پنل"
+
+#: vpn/templates/vpn/customer.html:15
+msgid "Simultaneous devices"
+msgstr "دستگاه هم‌زمان"
+
+#: vpn/templates/vpn/_status_cards.html:24
+msgid "Since boot: ↓ %(rx)s · ↑ %(tx)s"
+msgstr "از روشن شدن سرور: ↓ %(rx)s · ↑ %(tx)s"
+
+#: vpn/forms.py:486
+msgid ""
+"Slows down password guessing: an address that opens too many new connections"
+" is dropped for a while."
+msgstr ""
+"حدس زدن رمز رو کند می‌کنه: آدرسی که اتصال جدید زیادی باز کنه برای مدتی رد "
+"می‌شه."
+
+#: vpn/templates/vpn/live.html:35
+msgid "Speed"
+msgstr "سرعت"
+
+#: vpn/forms.py:272
+msgid "Start number"
+msgstr "شماره‌ی شروع"
+
+#: vpn/forms.py:64
+msgid "Start on first connection"
+msgstr "شروع از اولین اتصال"
+
+#: vpn/forms.py:209
+msgid "Start usage from zero"
+msgstr "مصرف از صفر شروع شود"
+
+#: vpn/templates/vpn/customer.html:14
+msgid "Starts on your first connection (%(n)s days)"
+msgstr "از اولین اتصالت شروع می‌شه (%(n)s روز)"
+
+#: vpn/templates/vpn/settings.html:78
+msgid "State"
+msgstr "وضعیت"
+
+#: vpn/templates/vpn/_bulk_table.html:10 vpn/templates/vpn/_user_list.html:9
+#: vpn/templates/vpn/user_detail.html:40
+msgid "Status"
+msgstr "وضعیت"
+
+#: vpn/templates/vpn/bulk_print.html:12
+msgid "Status and files:"
+msgstr "وضعیت و فایل‌ها:"
+
+#: vpn/templates/vpn/_bulk_table.html:5
+msgid "Still being made on the server"
+msgstr "در حال ساخت روی سرور"
+
+#: vpn/templates/vpn/_status_cards.html:33
+msgid "Stopped!"
+msgstr "خاموش!"
+
+#: vpn/templates/vpn/dashboard.html:13
+msgid "strongSwan is stopped on the server, so nobody can connect."
+msgstr "strongSwan روی سرور خاموشه، پس هیچ‌کس نمی‌تونه وصل بشه."
+
+#: vpn/templates/vpn/_status_cards.html:14
+msgid "Swap"
+msgstr "Swap"
+
+#: vpn/templatetags/vpn_ui.py:43
+msgctxt "size unit"
+msgid "TB"
+msgstr "ترا"
+
+#: vpn/templates/vpn/settings.html:26
+msgid "The address you must open after applying:"
+msgstr "آدرسی که بعد از اعمال باید باز کنی:"
+
+#: vpn/templates/vpn/user_detail.html:11
+msgid "The Android file changed: send it again"
+msgstr "فایل اندروید عوض شد، دوباره بفرست"
+
+#: vpn/templates/vpn/_delivery.html:13
+msgid ""
+"The Android file changed: the old certificate was revoked and this one is "
+"new. Send it again and have the customer install it."
+msgstr ""
+"فایل اندروید عوض شد: گواهی قبلی باطل شده و این یکی جدیده. دوباره برای مشتری "
+"بفرست و روی گوشی نصب کنه."
+
+#: vpn/delivery.py:157
+msgid "The Android file is being made (about half a minute)."
+msgstr "فایل اندروید داره ساخته می‌شه (حدود نیم دقیقه)."
+
+#: vpn/templates/vpn/bulk_result.html:16
+msgid ""
+"The Android files are made over several worker cycles (a few seconds each). "
+"Download the CSV and zip once everything is ready; each user's file password"
+" appears here too."
+msgstr ""
+"فایل‌های اندروید توی چند چرخه‌ی worker ساخته می‌شن (چند ثانیه برای هر کدوم)."
+" CSV و zip رو بعد از آماده شدن همه بگیر؛ رمز فایل هر یوزر هم همین‌جا میاد."
+
+#: vpn/templates/vpn/dashboard.html:7
+msgid ""
+"The background service (worker) has never run. Until it does, users are not "
+"created on the server and usage is not counted. Status:"
+msgstr ""
+"سرویس پس‌زمینه (worker) هنوز یه بار هم اجرا نشده. تا وقتی اجرا نشه، یوزرها "
+"روی سرور ساخته نمی‌شن و مصرف شمرده نمی‌شه. وضعیتش:"
+
+#: vpn/templates/vpn/users.html:11
+msgid ""
+"The background service (worker) is not running: changes are not applied on "
+"the server."
+msgstr "سرویس پس‌زمینه (worker) اجرا نمی‌شه؛ تغییرات روی سرور اعمال نمی‌شن."
+
+#: vpn/templates/vpn/dashboard.html:9
+msgid ""
+"The background service has not run since %(ago)s. Expiry and traffic limits "
+"are not being applied right now. Check:"
+msgstr ""
+"سرویس پس‌زمینه از %(ago)s اجرا نشده. انقضا و سقف حجم الان اعمال نمی‌شن. "
+"بررسی کن:"
+
+#: vpn/templates/vpn/dashboard.html:11
+msgid "The background service is running but reported an error:"
+msgstr "سرویس پس‌زمینه اجرا می‌شه ولی خطا داد:"
+
+#: vpn/forms.py:349
+msgid "The current password is wrong."
+msgstr "رمز فعلی درست نیست."
+
+#: vpn/templates/vpn/_delivery.html:51
+msgid ""
+"The customer's status link. Anyone with this link can connect, so send it "
+"only to the customer."
+msgstr ""
+"لینک وضعیت مشتری. هر کسی این لینک رو داشته باشه می‌تونه وصل بشه، پس فقط برای"
+" خود مشتری بفرست."
+
+#: vpn/forms.py:65
+msgid ""
+"The days are counted from the first time the customer connects, not from "
+"today."
+msgstr "روزها از اولین باری که مشتری وصل می‌شه حساب می‌شن، نه از امروز."
+
+#: vpn/templates/vpn/bulk_result.html:12
+msgid "The files are not ready yet"
+msgstr "فایل‌ها هنوز آماده نشدن"
+
+#: vpn/forms.py:312
+msgid "The name \"ca\" is reserved for the server's own certificate."
+msgstr "نام «ca» برای گواهی خود سرور رزرو شده."
+
+#: vpn/forms.py:310
+msgid ""
+"The name %(name)s is not valid (up to 64 characters: English letters, digits"
+" and . _ @ -)."
+msgstr ""
+"نام %(name)s معتبر نیست (حداکثر ۶۴ کاراکتر: حروف انگلیسی، عدد و . _ @ -)."
+
+#: vpn/templates/vpn/settings.html:56
+msgid "The next name that will be suggested: %(next)s"
+msgstr "نام بعدی که پیشنهاد می‌شه: %(next)s"
+
+#: vpn/passwords.py:25
+msgid "The password can be at most %(n)d characters."
+msgstr "رمز حداکثر %(n)d کاراکتر می‌تونه باشه."
+
+#: vpn/passwords.py:23
+msgid "The password must be at least %(n)d characters."
+msgstr "رمز باید حداقل %(n)d کاراکتر باشه."
+
+#: vpn/models.py:23 vpn/passwords.py:27
+msgid "The password must not contain \" or \\."
+msgstr "رمز نباید \" یا \\ داشته باشه."
+
+#: vpn/forms.py:408
+msgid "The port must be a number from 1024 to 65535."
+msgstr "پورت باید عددی بین ۱۰۲۴ تا ۶۵۵۳۵ باشه."
+
+#: vpn/forms.py:291
+msgid "The prefix may only contain English letters, digits and . _ @ -"
+msgstr "پیشوند فقط حروف انگلیسی، عدد و . _ @ - داشته باشه."
+
+#: vpn/templates/vpn/psk.html:9
+msgid ""
+"The PSK method is off on the server. To turn it on, run this on the server "
+"(it keeps the methods that are on now):"
+msgstr ""
+"روش PSK روی سرور خاموشه. برای روشن کردنش روی سرور بزن (روش‌های روشنِ الان رو"
+" هم نگه می‌داره):"
+
+#: vpn/templates/vpn/psk.html:34
+msgid "the server address"
+msgstr "همون آدرس سرور"
+
+#: vpn/templates/vpn/dashboard.html:15
+msgid ""
+"The sign-in method “%(label)s” is off on the server. To turn it on, run this"
+" on the server (it keeps the methods that are on now):"
+msgstr ""
+"روش «%(label)s» روی سرور خاموشه. برای روشن کردنش روی سرور بزن (روش‌های روشنِ"
+" الان رو هم نگه می‌داره):"
+
+#: vpn/forms.py:364
+msgid "The two passwords do not match."
+msgstr "دو رمز یکی نیستن."
+
+#: vpn/templates/vpn/login.html:8
+msgid "The username or password is wrong."
+msgstr "نام کاربری یا رمز اشتباهه."
+
+#: vpn/templates/vpn/dashboard.html:35
+msgid ""
+"These exist on the server (made at install time or by hand) but the panel "
+"does not manage them. “Add to panel” brings them in with no expiry and no "
+"limit, and changes nothing on the server. If a customer with the same name "
+"and the other login type is already in the panel, the login is added to that"
+" customer."
+msgstr ""
+"این‌ها روی سرور هستن (موقع نصب یا با دست ساخته شدن) ولی پنل مدیریتشون "
+"نمی‌کنه. با «اضافه به پنل» بدون انقضا و بدون سقف وارد پنل می‌شن و چیزی روی "
+"سرور عوض نمی‌شه. اگه یه مشتری هم‌نام با نوع ورود دیگه توی پنل باشه، این ورود"
+" به همون مشتری اضافه می‌شه."
+
+#: vpn/forms.py:316
+msgid ""
+"These names are already taken: %(names)s. The next free name is %(next)s."
+msgstr "این نام‌ها از قبل هستن: %(names)s. نام آزادِ بعدی %(next)s هست."
+
+#: vpn/templates/vpn/_status_cards.html:45
+msgid ""
+"These numbers are for the whole server (other projects run on it too), not "
+"only the VPN."
+msgstr ""
+"اعداد مال کل سروره (چون پروژه‌های دیگه هم روش اجرا می‌شن)، نه فقط VPN."
+
+#: vpn/templates/vpn/live.html:15
+msgid "This list is out of date (the worker wrote nothing since %(ago)s)."
+msgstr "این لیست قدیمیه (worker از %(ago)s چیزی ننوشته)."
+
+#: vpn/forms.py:179
+msgid "This name is reserved for the server's own certificate. Pick another."
+msgstr "این نام برای گواهی خود سرور رزرو شده، یه نام دیگه بذار."
+
+#: vpn/templates/vpn/customer.html:27
+msgid "This page is only for you; do not share its link."
+msgstr "این صفحه مخصوص خودته؛ لینکش رو به کسی نده."
+
+#: vpn/templates/vpn/dashboard.html:16
+msgid ""
+"This re-runs the brooog install: strongSwan restarts and connections drop "
+"for a moment (the CA certificate does not change)."
+msgstr ""
+"این دستور نصب brooog رو دوباره اجرا می‌کنه: strongSwan ری‌استارت می‌شه و "
+"اتصال‌ها یه لحظه قطع می‌شن (گواهی CA عوض نمی‌شه)."
+
+#: vpn/templates/vpn/psk.html:10
+msgid ""
+"This re-runs the brooog install: strongSwan restarts and connections drop "
+"for a moment."
+msgstr ""
+"این دستور نصب brooog رو دوباره اجرا می‌کنه: strongSwan ری‌استارت می‌شه و "
+"اتصال‌ها یه لحظه قطع می‌شن."
+
+#: vpn/templates/vpn/_delivery.html:3
+msgid "This user has no login."
+msgstr "این یوزر ورودی نداره."
+
+#: vpn/templates/vpn/_delivery.html:4
+msgid ""
+"This user is not active right now (%(status)s); the details below do not "
+"work until it is active again."
+msgstr ""
+"این یوزر الان فعال نیست (%(status)s) و اطلاعات زیر تا فعال شدن دوباره کار "
+"نمی‌کنه."
+
+#: vpn/forms.py:52
+msgid "This username is already taken. The next free name is %(name)s."
+msgstr "این نام کاربری قبلاً گرفته شده. نام آزادِ بعدی %(name)s هست."
+
+#: vpn/templates/vpn/customer.html:13
+msgid "Time left"
+msgstr "زمان باقی‌مانده"
+
+#: vpn/forms.py:518
+msgid "Time zone"
+msgstr "منطقه‌ی زمانی"
+
+#: vpn/templates/vpn/_chart.html:5
+msgid "Today"
+msgstr "امروز"
+
+#: vpn/templates/vpn/base.html:36 vpn/templates/vpn/base.html:45
+#: vpn/templates/vpn/base.html:56
+msgid "Toggle dark / light theme"
+msgstr "تم تیره / روشن"
+
+#: vpn/templates/vpn/dashboard.html:57
+msgid "Top users this month"
+msgstr "پرمصرف‌ترین‌ها در این ماه"
+
+#: vpn/templates/vpn/dashboard.html:53
+msgid "total %(total)s"
+msgstr "مجموع %(total)s"
+
+#: vpn/templates/vpn/live.html:25
+msgid "Total speed now"
+msgstr "سرعت کل الان"
+
+#: vpn/templates/vpn/dashboard.html:29
+msgid "Total user traffic"
+msgstr "مصرف کل یوزرها"
+
+#: vpn/templates/vpn/live.html:35 vpn/templates/vpn/psk.html:55
+msgid "Traffic"
+msgstr "ترافیک"
+
+#: vpn/forms.py:68
+msgid "Traffic (GB)"
+msgstr "حجم (گیگابایت)"
+
+#: vpn/models.py:108
+msgid "Traffic limit (bytes)"
+msgstr "سقف حجم (بایت)"
+
+#: vpn/views.py:341
+msgid "Traffic of %(name)s was increased."
+msgstr "حجم %(name)s زیاد شد."
+
+#: vpn/forms.py:78 vpn/templates/vpn/user_detail.html:48
+msgid "Traffic reset"
+msgstr "ریست حجم"
+
+#: vpn/templates/vpn/dashboard.html:28
+msgid "Turned off by hand"
+msgstr "دستی خاموش شده"
+
+#: vpn/delivery.py:72
+msgid "Type the username and password from above, save and connect."
+msgstr "نام کاربری و رمز بالا رو بزن، ذخیره کن و وصل شو."
+
+#: vpn/delivery.py:60
+msgid ""
+"Type: IKEv2. Server: %(server)s. Remote ID: %(server)s. Local ID: leave it "
+"empty."
+msgstr ""
+"Type: IKEv2. Server: %(server)s. Remote ID: %(server)s. Local ID: خالی بذار."
+
+#: vpn/templates/vpn/_status_cards.html:33 vpn/views.py:51 vpn/views.py:542
+msgid "Unknown"
+msgstr "ناشناس"
+
+#: vpn/templates/vpn/psk.html:38
+msgid "unknown"
+msgstr "نامشخص"
+
+#: vpn/forms.py:534
+msgid "Unknown time zone (for example Asia/Tehran)."
+msgstr "منطقه‌ی زمانی نامعتبره (مثلاً Asia/Tehran)."
+
+#: vpn/templates/vpn/_limits_fields.html:18 vpn/templates/vpn/customer.html:9
+#: vpn/templatetags/vpn_ui.py:40
+msgid "Unlimited"
+msgstr "نامحدود"
+
+#: vpn/templates/vpn/_user_list.html:31 vpn/templates/vpn/_user_list.html:64
+#: vpn/templates/vpn/user_detail.html:45
+msgid "unlimited"
+msgstr "نامحدود"
+
+#: vpn/templates/vpn/bulk_form.html:9
+msgid ""
+"Up to 200 users with consecutive names and random passwords. The result page"
+" has the list, a CSV file, a zip of the Android files and a printable "
+"version."
+msgstr ""
+"تا ۲۰۰ یوزر با نام‌های پشت‌سرهم و رمز تصادفی. صفحه‌ی نتیجه لیست، فایل CSV، "
+"zip فایل‌های اندروید و نسخه‌ی قابل چاپ داره."
+
+#: vpn/templates/vpn/_user_list.html:9 vpn/templates/vpn/user_detail.html:44
+msgid "Usage"
+msgstr "مصرف"
+
+#: vpn/forms.py:79
+msgid ""
+"Usage is zeroed on this schedule, and a customer who ran out of traffic is "
+"active again."
+msgstr ""
+"مصرف طبق این برنامه صفر می‌شه و مشتری‌ای که حجمش تموم شده بود دوباره فعال "
+"می‌شه."
+
+#: vpn/views.py:347
+msgid "Usage of %(name)s was reset."
+msgstr "مصرف %(name)s صفر شد."
+
+#: vpn/templates/vpn/user_detail.html:33
+msgid "Usage, last 30 days"
+msgstr "مصرف ۳۰ روز اخیر"
+
+#: vpn/models.py:27
+msgid "Use only English letters and digits, 6 to 64 characters."
+msgstr "فقط حروف انگلیسی و عدد، ۶ تا ۶۴ کاراکتر."
+
+#: vpn/passwords.py:33
+msgid "Use only English letters and digits."
+msgstr "فقط حروف انگلیسی و عدد."
+
+#: vpn/templates/vpn/customer.html:11
+msgid "Used"
+msgstr "مصرف‌شده"
+
+#: vpn/models.py:109
+msgid "Used (bytes)"
+msgstr "مصرف (بایت)"
+
+#: vpn/templates/vpn/_bulk_table.html:10 vpn/templates/vpn/_user_list.html:9
+msgid "User"
+msgstr "یوزر"
+
+#: vpn/views.py:302
+msgid "User %(name)s is being deleted (their connection is cut too)."
+msgstr "یوزر %(name)s حذف می‌شه (اتصالش هم قطع می‌شه)."
+
+#: vpn/views.py:239
+msgid "User %(name)s was created."
+msgstr "یوزر %(name)s ساخته شد."
+
+#: vpn/views.py:240
+msgid ""
+"User %(name)s was created. It will be active on the server within a minute "
+"or two."
+msgstr "یوزر %(name)s ساخته شد. تا یکی دو دقیقه‌ی دیگه روی سرور فعال می‌شه."
+
+#: vpn/delivery.py:61
+msgid ""
+"User Authentication: Username. Type the username and password from above, "
+"tap Done and turn the VPN on."
+msgstr ""
+"User Authentication: Username. نام کاربری و رمز بالا رو بزن، Done رو بزن و "
+"VPN رو روشن کن."
+
+#: vpn/templates/vpn/_delivery_sheet.html:3
+msgid "User created:"
+msgstr "یوزر ساخته شد:"
+
+#: vpn/templates/vpn/_delivery_sheet.html:8
+msgid "User page"
+msgstr "صفحه‌ی یوزر"
+
+#: vpn/delivery.py:129 vpn/forms.py:136 vpn/models.py:86
+msgid "Username"
+msgstr "نام کاربری"
+
+#: vpn/templates/vpn/dashboard.html:40 vpn/views.py:41
+msgid "Username & password"
+msgstr "یوزر و رمز"
+
+#: vpn/models.py:43 vpn/models.py:90 vpn/templates/vpn/_user_list.html:16
+msgid "Username and password"
+msgstr "نام کاربری و رمز"
+
+#: vpn/forms.py:128
+msgid "Username and password login is not turned on on the server."
+msgstr "ورود با یوزر و رمز روی سرور روشن نیست."
+
+#: vpn/forms.py:441
+msgid "Username prefix"
+msgstr "پیشوند نام کاربری"
+
+#: vpn/templates/vpn/settings.html:51
+msgid "Usernames"
+msgstr "نام‌های کاربری"
+
+#: vpn/templates/vpn/_bulk_table.html:4 vpn/templates/vpn/base.html:28
+#: vpn/templates/vpn/base.html:63
+msgid "Users"
+msgstr "یوزرها"
+
+#: vpn/templates/vpn/_status_cards.html:39
+msgid "VPN connections"
+msgstr "اتصال‌های VPN"
+
+#: vpn/views_public.py:125
+msgid "VPN Panel"
+msgstr "پنل VPN"
+
+#: vpn/templates/vpn/dashboard.html:53
+msgid "VPN traffic, last 30 days"
+msgstr "ترافیک VPN در ۳۰ روز اخیر"
+
+#: vpn/templates/vpn/_user_list.html:61
+msgid "waiting for the server"
+msgstr "منتظر سرور"
+
+#: vpn/templates/vpn/settings.html:18
+msgid "waiting for the worker (a minute or two)"
+msgstr "در انتظار worker (تا یکی دو دقیقه)"
+
+#: vpn/templates/vpn/_user_list.html:21
+msgid "Waiting to be applied on the server"
+msgstr "منتظر اعمال روی سرور"
+
+#: vpn/templates/vpn/user_detail.html:50
+msgid "Waiting to be applied ⏳"
+msgstr "در انتظار اعمال ⏳"
+
+#: vpn/models.py:50
+msgid "Weekly"
+msgstr "هفتگی"
+
+#: vpn/delivery.py:173
+msgid "Windows"
+msgstr "ویندوز"
+
+#: vpn/templates/vpn/user_detail.html:67
+msgid ""
+"With this link the customer sees their status, remaining traffic and their "
+"own files. The QR code is the same link."
+msgstr ""
+"مشتری با این لینک وضعیت، حجم باقی‌مانده و فایل‌های خودش رو می‌بینه. کد QR "
+"همین لینکه."
+
+#: vpn/forms.py:388
+msgid "Without http and without a port. Empty = keep the current address."
+msgstr "بدون http و بدون پورت. خالی = همون آدرس فعلی."
+
+#: vpn/forms.py:540
+msgid "Write it like https://example.com:8090, without a path."
+msgstr "مثل https://example.com:8090 بنویس، بدون مسیر."
+
+#: vpn/templates/vpn/_user_list.html:76
+msgid "You have no users yet."
+msgstr "هنوز یوزری نساختی."
+
+#: vpn/templates/vpn/customer.html:20
+msgid ""
+"Your connection is not active right now (%(status)s). Contact support to "
+"renew it."
+msgstr ""
+"اتصال شما الان فعال نیست (%(status)s). برای تمدید با پشتیبانی تماس بگیر."
+
+#: vpn/delivery.py:208
+msgid "Your status, remaining traffic and all files: %(link)s"
+msgstr "وضعیت، حجم باقی‌مانده و همه‌ی فایل‌ها: %(link)s"

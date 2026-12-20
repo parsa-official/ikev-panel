@@ -1,0 +1,109 @@
+{% extends "vpn/base.html" %}
+{% load i18n vpn_ui %}
+{% block title %}{% trans "Settings" %} - {% trans "IKEv2 Panel" %}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{% trans "Settings" %}</h1></div>
+<div class="settings-grid">
+
+  <section class="card panel">
+    <h2>{% trans "Panel access" %}</h2>
+    <dl class="info">
+      <dt>{% trans "Current address" %}</dt><dd><span class="ltr">{{ access.url }}</span></dd>
+      <dt>{% trans "Port" %}</dt><dd class="ltr">{{ access.port }}</dd>
+      <dt>{% trans "Protocol" %}</dt><dd>{% if access.scheme == "https" %}HTTPS ✓{% else %}{% trans "HTTP (not encrypted)" %}{% endif %}</dd>
+    </dl>
+    {% if last_request %}
+      <div class="banner {% if last_request.state == 'failed' %}bad{% elif last_request.state == 'pending' %}warn{% else %}info{% endif %} small-banner">
+        {% blocktrans trimmed with state=last_request.get_state_display %}Last request: {{ state }}{% endblocktrans %}
+        {% if last_request.state == "pending" %}— {% trans "waiting for the worker (a minute or two)" %}{% endif %}
+        {% if last_request.message %}<div class="ltr small">{{ last_request.message }}</div>{% endif %}
+      </div>
+    {% endif %}
+    <form method="post" id="access-form" data-scheme="{{ access.scheme }}" data-host="{{ access.host }}" data-port="{{ access.port }}" novalidate>
+      {% csrf_token %}<input type="hidden" name="form" value="access">
+      {% include "vpn/_field.html" with field=access_form.port %}
+      {% include "vpn/_field.html" with field=access_form.address %}
+      <div class="small">{% trans "The address you must open after applying:" %}</div>
+      <div class="newurl ltr" id="new-url">{{ access.url }}</div>
+      <p class="small">{% trans "Ports 80, 443 and 3000 (and SSH and the VPN's own ports) are refused, and so is a port another program is using. After applying, the panel restarts for a few seconds and the firewall follows the new port. If you use HTTPS, the certificate must be valid for the new address." %}</p>
+      <button class="btn primary" type="submit">{% trans "Apply and restart the panel" %}</button>
+    </form>
+  </section>
+
+  <section class="card panel">
+    <h2>{% trans "Admin account" %}</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}<input type="hidden" name="form" value="account">
+      {% if account.non_field_errors %}<div class="error-box">{{ account.non_field_errors|join:" " }}</div>{% endif %}
+      {% include "vpn/_field.html" with field=account.username %}
+      {% include "vpn/_field.html" with field=account.current_password %}
+      {% include "vpn/_field.html" with field=account.new_password %}
+      {% include "vpn/_field.html" with field=account.new_password2 %}
+      <button class="btn primary" type="submit">{% trans "Save" %}</button>
+    </form>
+  </section>
+
+  <section class="card panel">
+    <h2>{% trans "New users" %}</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}<input type="hidden" name="form" value="defaults">
+      {% if defaults.non_field_errors %}<div class="error-box">{{ defaults.non_field_errors|join:" " }}</div>{% endif %}
+      <h3 class="sub-h first">{% trans "Usernames" %}</h3>
+      <div class="row2">
+        {% include "vpn/_field.html" with field=defaults.username_prefix %}
+        {% include "vpn/_field.html" with field=defaults.username_digits %}
+      </div>
+      <p class="small tight">{% blocktrans trimmed with next=next_name %}The next name that will be suggested: {{ next }}{% endblocktrans %}</p>
+      <h3 class="sub-h">{% trans "Passwords" %}</h3>
+      {% include "vpn/_field.html" with field=defaults.numeric_passwords check=True %}
+      {% include "vpn/_field.html" with field=defaults.password_length %}
+      <h3 class="sub-h">{% trans "Limits" %}</h3>
+      {% include "vpn/_field.html" with field=defaults.first_use_default check=True %}
+      {% include "vpn/_field.html" with field=defaults.default_login %}
+      <div class="row2">
+        {% include "vpn/_field.html" with field=defaults.default_days %}
+        {% include "vpn/_field.html" with field=defaults.default_gb %}
+      </div>
+      {% include "vpn/_field.html" with field=defaults.default_devices %}
+      {% include "vpn/_field.html" with field=defaults.days_presets %}
+      {% include "vpn/_field.html" with field=defaults.gb_presets %}
+      <button class="btn primary" type="submit">{% trans "Save" %}</button>
+    </form>
+  </section>
+
+  <section class="card panel">
+    <h2>{% trans "Brute-force protection" %}</h2>
+    <p class="small">{% trans "Short numeric passwords and sequential usernames are easy to guess, so the server slows down any address that opens too many new IKE connections (an iptables rule in the raw table, tagged “ikevpanel”; brooog's own rules are never touched)." %}</p>
+    <dl class="info">
+      <dt>{% trans "State" %}</dt>
+      <dd>
+        {% if server.ike_limit_state == "active" %}<span class="status-dot on"></span>{% blocktrans trimmed with rate=ps.ike_limit_rate|num burst=ps.ike_limit_burst|num %}Active: {{ rate }} new connections per minute per address, burst {{ burst }}{% endblocktrans %}
+        {% elif server.ike_limit_state == "off" %}<span class="status-dot"></span>{% trans "Off" %}
+        {% elif server.ike_limit_state == "error" %}<span class="status-dot"></span>{% trans "Error:" %} <span class="ltr small">{{ server.ike_limit_error }}</span>
+        {% else %}<span class="status-dot"></span>{% trans "Not checked yet (the worker reports it every cycle)" %}{% endif %}
+      </dd>
+    </dl>
+    <form method="post" novalidate>
+      {% csrf_token %}<input type="hidden" name="form" value="ratelimit">
+      {% include "vpn/_field.html" with field=ratelimit.ike_limit_enabled check=True %}
+      <div class="row2">
+        {% include "vpn/_field.html" with field=ratelimit.ike_limit_rate %}
+        {% include "vpn/_field.html" with field=ratelimit.ike_limit_burst %}
+      </div>
+      <button class="btn primary" type="submit">{% trans "Save" %}</button>
+    </form>
+  </section>
+
+  <section class="card panel">
+    <h2>{% trans "Display" %}</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}<input type="hidden" name="form" value="display">
+      {% include "vpn/_field.html" with field=display.time_zone %}
+      <datalist id="tzlist">{% for tz in timezones %}<option value="{{ tz }}">{% endfor %}</datalist>
+      {% include "vpn/_field.html" with field=display.jalali check=True %}
+      {% include "vpn/_field.html" with field=display.public_url %}
+      <button class="btn primary" type="submit">{% trans "Save" %}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,22 +1,23 @@
 {% extends "vpn/base.html" %}
-{% block title %}ورود - پنل IKEv2{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Sign in" %} - {% trans "IKEv2 Panel" %}{% endblock %}
 {% block content %}
 <div class="login card panel">
-  <h1>ورود به پنل</h1>
-  <p>پنل مدیریت یوزرهای IKEv2</p>
-  {% if form.errors %}<div class="msg error">نام کاربری یا رمز اشتباهه.</div>{% endif %}
+  <h1>{% trans "Sign in to the panel" %}</h1>
+  <p>{% trans "Manage your IKEv2 VPN customers" %}</p>
+  {% if form.errors %}<div class="error-box">{% trans "The username or password is wrong." %}</div>{% endif %}
   <form method="post">
     {% csrf_token %}
     <div class="field">
-      <label for="id_username">نام کاربری</label>
+      <label for="id_username">{% trans "Username" %}</label>
       <input type="text" name="username" id="id_username" dir="ltr" autocomplete="username" autofocus required>
     </div>
     <div class="field">
-      <label for="id_password">رمز</label>
+      <label for="id_password">{% trans "Password" %}</label>
       <input type="password" name="password" id="id_password" dir="ltr" autocomplete="current-password" required>
     </div>
     <input type="hidden" name="next" value="{{ next }}">
-    <button class="btn primary" type="submit" style="width:100%;justify-content:center">ورود</button>
+    <button class="btn primary block" type="submit">{% trans "Sign in" %}</button>
   </form>
 </div>
 {% endblock %}

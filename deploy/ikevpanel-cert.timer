@@ -1,0 +1,10 @@
+[Unit]
+Description=IKEv2 panel - sync the web certificate every day
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

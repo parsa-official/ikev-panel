@@ -1,31 +1,82 @@
-{% load static %}<!DOCTYPE html>
-<html lang="fa" dir="rtl">
+{% load static i18n vpn_ui %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <title>{% block title %}پنل IKEv2{% endblock %}</title>
+  <meta name="theme-color" content="#0f766e">
+  <title>{% block title %}{% trans "IKEv2 Panel" %}{% endblock %}</title>
+  <script>(function(){try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){}})()</script>
+  {% if user.is_authenticated %}
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'vpn/icons/apple-touch-icon.png' %}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  {% endif %}
+  <link rel="icon" href="{% static 'vpn/icons/icon-192.png' %}" type="image/png">
   <link rel="stylesheet" href="{% static 'vpn/panel.css' %}">
   {% block head %}{% endblock %}
 </head>
-<body>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if user.is_authenticated %} data-sw="{% url 'sw' %}" data-sw-scope="{% url 'dashboard' %}"{% endif %}>
+  {% include "vpn/_icons.html" %}
   {% if user.is_authenticated %}
   <header class="topbar">
     <div class="wrap">
-      <a class="brand" href="{% url 'dashboard' %}">پنل IKEv2{% if panel_server %}<small class="ltr">{{ panel_server }}</small>{% endif %}</a>
-      <nav>
-        <a href="{% url 'dashboard' %}">داشبورد</a>
-        <a href="{% url 'live' %}">اتصال‌های زنده</a>
-        {% if server.psk_on %}<a href="{% url 'psk' %}">کلید مشترک (PSK)</a>{% endif %}
-        <a class="primary" href="{% url 'user_create' %}">+ یوزر جدید</a>
-        <form class="inline" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">خروج</button></form>
+      <a class="brand" href="{% url 'dashboard' %}">{% trans "IKEv2 Panel" %}{% if panel_server %}<small class="ltr hide-lg">{{ panel_server }}</small>{% endif %}</a>
+      <nav class="topnav">
+        <a href="{% url 'dashboard' %}" class="{% if nav == 'dashboard' %}on{% endif %}">{% trans "Dashboard" %}</a>
+        <a href="{% url 'users' %}" class="{% if nav == 'users' %}on{% endif %}">{% trans "Users" %}</a>
+        <a href="{% url 'live' %}" class="{% if nav == 'live' %}on{% endif %}">{% trans "Live connections" %}</a>
+        {% if server.psk_on %}<a href="{% url 'psk' %}" class="{% if nav == 'psk' %}on{% endif %}">{% trans "Shared key (PSK)" %}</a>{% endif %}
+        <a href="{% url 'settings' %}" class="{% if nav == 'settings' %}on{% endif %}">{% trans "Settings" %}</a>
       </nav>
+      <div class="top-actions">
+        <button class="btn primary sm hide-m" title="{% trans 'New user' %}" type="button" hx-get="{% url 'user_create' %}" hx-target="#sheet-body" hx-swap="innerHTML">{% icon "plus" %}<span class="hide-lg">{% trans "New user" %}</span></button>
+        {% include "vpn/_lang_switch.html" %}
+        <button class="icon-btn" type="button" data-theme-toggle title="{% trans 'Toggle dark / light theme' %}" aria-label="{% trans 'Toggle dark / light theme' %}">
+          <span class="theme-moon">{% icon "moon" %}</span><span class="theme-sun">{% icon "sun" %}</span>
+        </button>
+        <form class="inline" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" title="{% trans 'Log out' %}" aria-label="{% trans 'Log out' %}">{% icon "logout" %}<span class="hide-lg">{% trans "Log out" %}</span></button></form>
+      </div>
     </div>
   </header>
+  {% else %}
+  <div class="wrap login-top">{% include "vpn/_lang_switch.html" %}
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="{% trans 'Toggle dark / light theme' %}"><span class="theme-moon">{% icon "moon" %}</span><span class="theme-sun">{% icon "sun" %}</span></button>
+  </div>
   {% endif %}
+
   <main class="wrap">
-    {% for m in messages %}<div class="msg {% if m.tags == 'error' %}error{% endif %}">{{ m }}</div>{% endfor %}
     {% block content %}{% endblock %}
   </main>
+
+  {% if user.is_authenticated %}
+  <div class="moremenu" id="more-menu" hidden>
+    <div class="moremenu-row"><span class="small">{% trans "Language" %}</span>{% include "vpn/_lang_switch.html" %}</div>
+    <button class="moremenu-item" type="button" data-theme-toggle>{% icon "moon" %} {% trans "Toggle dark / light theme" %}</button>
+    {% if server.psk_on %}<a class="moremenu-item" href="{% url 'psk' %}">{% icon "link" %} {% trans "Shared key (PSK)" %}</a>{% endif %}
+    <a class="moremenu-item" href="{% url 'bulk_create' %}">{% icon "users" %} {% trans "Bulk create" %}</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="moremenu-item" type="submit">{% icon "logout" %} {% trans "Log out" %}</button></form>
+  </div>
+  <nav class="bottomnav" aria-label="{% trans 'Main menu' %}">
+    <a href="{% url 'dashboard' %}" class="{% if nav == 'dashboard' %}on{% endif %}">{% icon "home" %}<span>{% trans "Dashboard" %}</span></a>
+    <a href="{% url 'users' %}" class="{% if nav == 'users' %}on{% endif %}">{% icon "users" %}<span>{% trans "Users" %}</span></a>
+    <a href="{% url 'live' %}" class="{% if nav == 'live' %}on{% endif %}">{% icon "activity" %}<span>{% trans "Live" %}</span></a>
+    <a href="{% url 'settings' %}" class="{% if nav == 'settings' %}on{% endif %}">{% icon "sliders" %}<span>{% trans "Settings" %}</span></a>
+    <button type="button" class="bn-more" data-more aria-controls="more-menu" aria-expanded="false">{% icon "more" %}<span>{% trans "More" %}</span></button>
+  </nav>
+  <button class="fab" type="button" aria-label="{% trans 'New user' %}" hx-get="{% url 'user_create' %}" hx-target="#sheet-body" hx-swap="innerHTML">{% icon "plus" %}</button>
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-backdrop" data-sheet-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true"><div class="sheet-grip"></div><div id="sheet-body"></div></div>
+  </div>
+  {% endif %}
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  {% messages_json messages %}
+  {% js_catalog %}
+  <script src="{% static 'vpn/htmx.min.js' %}"></script>
+  <script src="{% static 'vpn/panel.js' %}"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

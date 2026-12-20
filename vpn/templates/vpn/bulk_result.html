@@ -1,0 +1,18 @@
+{% extends "vpn/base.html" %}
+{% load i18n vpn_ui %}
+{% block title %}{% trans "Bulk create result" %} - {% trans "IKEv2 Panel" %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="btn sm icon-only" href="{% url 'users' %}" aria-label="{% trans 'Back' %}">{% icon "back" "rtl-flip" %}</a>
+  <h1>{% blocktrans trimmed count counter=count with n=count|num %}{{ n }} user created{% plural %}{{ n }} users created{% endblocktrans %}</h1>
+  <div class="spacer">
+    <textarea class="sr-only" id="all-text" readonly>{{ all_text }}</textarea>
+    <button class="btn" type="button" data-copy="#all-text">{% icon "copy" %} {% trans "Copy all" %}</button>
+    <a class="btn" href="{% url 'bulk_csv' batch %}">{% icon "download" %} CSV</a>
+    {% if has_certs %}<a class="btn" href="{% url 'bulk_zip' batch %}" {% if not ready_p12 %}aria-disabled="true" title="{% trans 'The files are not ready yet' %}"{% endif %}>{% icon "download" %} {% trans "Android files (zip)" %}</a>{% endif %}
+    <a class="btn" href="{% url 'bulk_print' batch %}" target="_blank" rel="noopener">{% trans "Print" %}</a>
+  </div>
+</div>
+{% if has_certs %}<div class="banner info small-banner">{% trans "The Android files are made over several worker cycles (a few seconds each). Download the CSV and zip once everything is ready; each user's file password appears here too." %}</div>{% endif %}
+{% include "vpn/_bulk_table.html" %}
+{% endblock %}

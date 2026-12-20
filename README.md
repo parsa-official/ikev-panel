@@ -1,176 +1,257 @@
-# پنل IKEv2 برای brooog
+# IKEv2 panel for brooog
 
-پنل وب برای مدیریت یوزرهای «نام کاربری + رمز» روی سروری که با `brooog-ikev2` راه‌اندازی شده:
+A web panel for managing customers on a server set up with `brooog-ikev2` (strongSwan). English by default, with a complete Persian translation (right-to-left, EN / فا switch). Mobile first: it behaves like an app on a phone and like a dashboard on a computer.
 
-- سه روش ورود: نام کاربری و رمز، گواهی (.p12)، و کلید مشترک (PSK) (توضیح کامل پایین‌تر)
-- ساخت، ویرایش و حذف یوزر (رمز دلخواه یا تصادفی)
-- تاریخ انقضا: یوزر سر موعد خودکار قطع می‌شه
-- سقف حجم: مصرف هر یوزر شمرده می‌شه و بعد از تموم شدن حجم قطع می‌شه
-- یوزرهای آنلاین و تعداد دستگاه‌های وصل
-- تعداد یوزرهای فعال، منقضی و حجم‌تمام
-- تمدید سریع ۳۰ روزه، صفر کردن مصرف، متن آماده‌ی اطلاعات اتصال برای مشتری
-- تاریخ‌ها شمسی
+- **One customer = one user with up to two logins of the same name:** username + password (iPhone, iPad, Mac, Windows, and Android if you like) and a certificate file `NAME.p12` (Android). Traffic, expiry and the device limit are shared by both.
+- Live server status (CPU, RAM, disk, network, strongSwan), live connections with a disconnect button, usage charts, top users.
+- Create users from a phone in a bottom sheet with ready-made day and traffic buttons, then a delivery card with step-by-step setup for each device's **built-in VPN client** and a "copy full message" button for Telegram.
+- A status link for every customer (`/s/<token>/`), expiry that starts at the first connection, periodic traffic reset, bulk create (up to 200), device limit, importing logins that already exist on the server.
+- Sequential usernames (`user01`, `user02`, ...), short numeric passwords, and a per-address rate limit on new IKE connections to make those safe.
+- Light and dark themes, installable on the phone's home screen (PWA), nothing loaded from a CDN (htmx, Inter and Vazirmatn fonts and the icons are inside the project).
 
-## چطور کار می‌کنه
+## How it works
 
-پنل از دو بخش جدا تشکیل شده:
-
-| بخش | با چه کاربری اجرا می‌شه | کارش |
+| Part | Runs as | Does |
 |---|---|---|
-| `ikevpanel-web` | کاربر محدود `ikevpanel` | فقط صفحه‌ی وب. تغییرات رو توی دیتابیس می‌نویسه و هیچ دستوری روی سرور اجرا نمی‌کنه. |
-| `ikevpanel-worker` | root | هر ۳۰ ثانیه وضعیت سرور و اتصال‌ها رو از strongSwan و brooog می‌خونه، مصرف، انقضا، سقف حجم و سقف دستگاه رو اعمال می‌کنه، و با `brooog-ikev2 --add-user / --del-user / --add-cert / --del-cert / --psk new` کارهای سرور رو انجام می‌ده. هر چیزی که صفحه‌ی وب لازم داره (فایل گواهی، CA، کلید PSK) رو خودش توی پوشه‌ی داده کپی می‌کنه (گروه `ikevpanel`، مجوز 640). |
+| `ikevpanel-web` | the limited user `ikevpanel` | Only the web pages. It writes changes to the database and never runs a command on the server or reads root's files. |
+| `ikevpanel-worker` | root | Every 30 seconds reads the server and its connections, applies usage, expiry, traffic limits, device limits and resets, runs `brooog-ikev2` (`--add-user`, `--del-user`, `--add-cert`, `--del-cert`, `--psk new`), keeps the firewall rate limit in line with the settings, and copies what the web app needs (certificate files, CA, the PSK) into the data folder (group `ikevpanel`, mode 640). |
 
-این جدا بودن یعنی اگه کسی یه روز به صفحه‌ی وب نفوذ کنه، نمی‌تونه روی سرورت دستور اجرا کنه.
+So a break-in to the web page cannot run commands on your server. Even changing the panel's own port is a request row in the database that the worker carries out. An expired customer is not deleted: their logins are taken off the server and their connections cut, so they can be renewed later.
 
-وقتی یوزری منقضی می‌شه یا حجمش تموم می‌شه، پاک نمی‌شه. فقط از روی سرور برداشته و اتصالش قطع می‌شه، که بشه بعداً تمدیدش کرد.
+## Install and update
 
-## نصب
-
-روی کامپیوتر خودت:
+Fresh install (on the server):
 
 ```
-scp ikevpanel.zip root@80.253.255.177:/root/
-```
-
-روی سرور:
-
-```
-cd /root
-apt install -y unzip
-unzip ikevpanel.zip
-cd ikevpanel
+git clone https://github.com/parsa-official/ikev-panel.git
+cd ikev-panel
 sudo bash deploy/install.sh
 ```
 
-آخر نصب ازت یه نام کاربری و رمز برای ورود به پنل می‌خواد. رمز قوی بذار.
-
-اسکریپت آخر کار یه بررسی هم انجام می‌ده (`vpn_check`). اگه `all good` دیدی، یعنی پنل به strongSwan وصل شده.
-
-## باز کردن پنل
-
-پنل عمداً فقط روی خود سرور گوش می‌ده (`127.0.0.1`) و از اینترنت در دسترس نیست. برای باز کردنش، روی کامپیوتر خودت این رو بزن و پنجره‌ش رو باز نگه دار:
+**Update** (your settings, users and database are kept):
 
 ```
-ssh -L 8000:127.0.0.1:8000 root@80.253.255.177
+cd ikev-panel
+git pull
+sudo bash deploy/install.sh
 ```
 
-بعد توی مرورگر برو به `http://127.0.0.1:8000`.
+At the end of a fresh install it asks for the panel's admin username and password (for scripts, set `IKEVPANEL_ADMIN_USER` and `IKEVPANEL_ADMIN_PASSWORD` first). Then `vpn_check` runs: `all good` means the panel can reach strongSwan.
 
-اگه پورت ۸۰۰۰ روی سرور اشغال بوده باشه، اسکریپت نصب یه پورت دیگه انتخاب کرده و آخر نصب دستور درست رو بهت نشون می‌ده.
+### Opening the panel
 
-## چیزهایی که پنل خودش از سرور می‌خونه
-
-worker هر چرخه این‌ها رو از `/etc/brooog-ikev2.conf`، strongSwan و گواهی سرور می‌خونه و بالای داشبورد نشون می‌ده: روشن بودن strongSwan، نوع و انقضای گواهی سرور، روش‌های ورودِ روشن، و تعداد دستگاه‌های وصل از ظرفیت آدرس‌ها (`POOL`).
-
-- **آدرس سرور** خودکار از `HOST` برداشته می‌شه. `VPN_SERVER_ADDRESS` توی `/etc/ikevpanel.env` فقط اگه بخوای عوضش کنی لازمه.
-- هر روش ورودی که روی سرور خاموشه، از پنل مخفی می‌شه (توی فرم ساخت یوزر، منو و تب‌ها) و یه راهنما می‌گه چطور روشنش کنی.
-- **یوزرهای روی سرور که توی پنل نیستن** (مثل `vpnuser` که موقع نصب ساخته می‌شه، یا هر چی با دست ساختی) توی یه کارت توی داشبورد میان. با «اضافه به پنل» بدون انقضا و بدون سقف وارد پنل می‌شن و چیزی روی سرور عوض نمی‌شه (رمزشون دوباره ست نمی‌شه، گواهی دوباره ساخته نمی‌شه).
-- **حداکثر دستگاه:** برای هر یوزر می‌شه سقف دستگاه هم‌زمان گذاشت (خالی = نامحدود). چون یه یوزر می‌تونه هم‌زمان از چند دستگاه وصل بشه، اگه بیشتر وصل بشن، worker جدیدترین‌ها رو قطع می‌کنه.
-- **اتصال‌های زنده** (منوی بالا): هر اتصال با روش ورود، IP عمومی، IP داخلی، زمان وصل شدن، ترافیک و سرعت لحظه‌ای، و دکمه‌ی «قطع». دکمه فقط یه درخواست ثبت می‌کنه و worker توی چرخه‌ی بعدی (حداکثر ۳۰ ثانیه) قطعش می‌کنه. نوع اتصال از روی اسم کانکشن strongSwan (`brooog-eap` / `brooog-cert` / `brooog-psk`) تشخیص داده می‌شه، نه از اسمی که دستگاه ادعا می‌کنه.
-- **حریم خصوصی:** strongSwan عمداً لاگ اتصال نمی‌گیره، پس پنل هم IP کاربرها رو توی دیتابیس یا لاگ نمی‌ذاره. لیست زنده یه فایل کوچیکه که هر چرخه دوباره نوشته می‌شه و روی سرور توی `/run` (حافظه) هست، بدون تاریخچه.
-
-## سه روش ورود
-
-این پنل هر سه روشی که `brooog-ikev2` داره رو مدیریت می‌کنه. تفاوتشون مهمه:
-
-| روش | برای هر نفر جدا؟ | انقضا و سقف حجم | چطور ساخته می‌شه |
-|---|---|---|---|
-| نام کاربری و رمز | بله | بله | `--add-user NAME PASSWORD` |
-| گواهی (.p12) | بله، یکی برای هر دستگاه | بله | `--add-cert NAME` |
-| کلید مشترک (PSK) | **نه**، یه کلید برای همه | **نه** | `--psk new` |
-
-### ۱) نام کاربری و رمز
-همون که از اول بود. برای آیفون، آیپد، مک، اندروید و ویندوز.
-
-### ۲) گواهی (.p12)
-- موقع ساخت یوزر «گواهی (برای اندروید…)» رو انتخاب کن. رمز نمی‌خواد.
-- worker گواهی رو با `brooog-ikev2 --add-cert NAME` می‌سازه و فایل `NAME.p12` رو برای دانلود توی پنل می‌ذاره. رمز فایل p12 هم توی صفحه‌ی یوزر هست (دکمه‌ی کپی). روی اندروید فایل رو توی اپ IKEv2 VPN وارد کن و رمز رو بزن.
-- گواهی فقط برای **اندروید** ساخته می‌شه (نسخه‌ی ۲ اسکریپت brooog برای آیفون گواهی نمی‌سازه). برای آیفون، یوزر «نام کاربری و رمز» بساز.
-- **این روش باید روی سرور روشن باشه.** اگه موقع نصب brooog گواهی رو انتخاب نکردی، پنل این روش رو مخفی می‌کنه و دستور درستش رو نشون می‌ده، مثلاً:
+By default the panel listens on this server only (`127.0.0.1`). Open it through an SSH tunnel:
 
 ```
-brooog-ikev2 --auth eap,psk,cert
+ssh -L 8000:127.0.0.1:8000 root@YOUR_SERVER        # use the port the installer printed
 ```
 
-  حواست به این چند چیز باشه، چون `--auth` در واقع **نصب brooog رو دوباره اجرا می‌کنه** (نه یه دستور جدا):
-  - همه‌ی روش‌هایی که می‌خوای روشن بمونن رو بنویس. اگه `psk` رو ننویسی، فایل کلید PSK پاک می‌شه.
-  - strongSwan ری‌استارت می‌شه و همه‌ی اتصال‌ها یه لحظه قطع می‌شن.
-  - گواهی CA عوض نمی‌شه، پس دستگاه‌هایی که قبلاً نصبش کردن سر جاشون می‌مونن. (ولی گواهی خود سرور دوباره ساخته می‌شه.)
-  - اگه هیچ گواهی‌ای نباشه، خود brooog یه گواهی به اسم `vpnuser` می‌سازه. این توی کارت «یوزرهای روی سرور که توی پنل نیستن» دیده می‌شه.
+and browse to `http://127.0.0.1:8000`.
 
-- **انقضا و حجم برای گواهی هم اعمال می‌شه، چون `--del-cert` واقعاً گواهی رو باطل می‌کنه.** (توی اسکریپت brooog: گواهی توی لیست ابطال (CRL) می‌ره و اتصال گواهی `revocation = strict` داره، یعنی گواهی باطل‌شده دیگه وصل نمی‌شه.) اتصالی که از قبل بازه رو خود سرور قطع نمی‌کنه، پس worker قطعش می‌کنه.
-- گواهی باطل‌شده برنمی‌گرده. وقتی یوزر منقضی یا حجم‌تمام رو تمدید کنی، یه گواهی و فایل p12 **جدید** (با رمز جدید) ساخته می‌شه و دستگاه باید فایل جدید رو وارد کنه.
-- با حذف یوزر، فایل‌های دانلودیش هم از پنل پاک می‌شن.
+### Public access with HTTPS (optional)
 
-### ۳) کلید مشترک (PSK)
-- صفحه‌ی «کلید مشترک (PSK)» توی منوی بالا: کلید (پشت دکمه‌ی «نمایش»)، Remote ID (آدرس سرور)، و دکمه‌ی «ساختن کلید جدید».
-- **PSK دور پنل رو می‌زنه:** هر کسی کلید رو داشته باشه بدون انقضا و بدون سقف حجم وصل می‌شه و پنل نمی‌تونه محدودش کنه. این اتصال‌ها توی داشبورد «اتصال خارج از پنل» شمرده می‌شن.
-- کلید جدید همه‌ی دستگاه‌های PSK رو قطع می‌کنه و همه باید کلید جدید رو وارد کنن.
-- اگه برای هر نفر انقضا و حجم می‌خوای، PSK رو به کسی نده.
-
-### گواهی سرور (یک بار روی هر دستگاه)
-اگه سرورت CA اختصاصی داره (`CERT=own-ca`)، هر دستگاه یک بار گواهی خود سرور رو نصب می‌کنه. لینک دانلودش توی صفحه‌ی هر یوزر هست: آیفون/آیپد/مک `ca.mobileconfig`، اندروید `ca.pem`، ویندوز `ca.cer`، و برای ویندوز `windows-setup.ps1` (نصب خودکار توی تنظیمات VPN خود ویندوز). worker این فایل‌ها رو از `/root/ikev2-client` توی پوشه‌ی داده کپی می‌کنه و اگه عوض شدن، تازه‌شون می‌کنه. اگه سرورت با دامنه و Let's Encrypt راه افتاده باشه، نیازی بهشون نیست و پنل نشونشون نمی‌ده.
-
-## ⚠️ بعد از نصب، این‌ها رو دستی تست کن
-
-1. یه یوزر «نام کاربری و رمز» آزمایشی بساز (مثلاً `test1`)، یک دقیقه صبر کن تا ⏳ بره، با `sudo brooog-ikev2 --show` ببین ثبت شده، و با گوشی وصل شو و ببین مصرف بالا می‌ره.
-2. یه یوزر «گواهی» آزمایشی بساز (مثلاً `phone1`). اگه خطای «isn't turned on» دیدی، دستور `--auth` بالا رو بزن. فایل p12 رو دانلود کن، توی اندروید وارد کن، وصل شو و ببین مصرف بالا می‌ره (اسم یوزر باید همون `phone1` باشه و آنلاین بشه).
-3. همون یوزر گواهی رو غیرفعال کن (یا حذف). تا یک دقیقه‌ی دیگه اتصال قطع می‌شه. دوباره وصل شدن باید **رد** بشه. این مهم‌ترین تست است.
-4. توی صفحه‌ی PSK «ساختن کلید جدید» رو بزن. کلید باید با `sudo brooog-ikev2 --psk` یکی باشه و دستگاه PSK قبلی قطع بشه.
-5. دانلود فایل‌های گواهی سرور (`ca.*`) از صفحه‌ی یوزر رو امتحان کن.
-6. توی «اتصال‌های زنده» ببین دستگاهی که وصل کردی با روش درست (رمز / گواهی / PSK)، IP داخلی `10.10.10.x` و سرعت دیده می‌شه، و دکمه‌ی «قطع» تا نیم دقیقه‌ی بعد قطعش می‌کنه.
-7. برای یه یوزر «حداکثر دستگاه» رو ۱ بذار، با دو دستگاه وصل شو، و ببین دومی قطع می‌شه.
-8. کارت «یوزرهای روی سرور که توی پنل نیستن» باید `vpnuser` رو نشون بده؛ «اضافه به پنل» رو بزن و ببین هیچ‌چیزش تغییر نمی‌کنه و هنوز می‌تونه وصل بشه.
-
-اگه هنوز از `vpnuser` یا همون PSK لو رفته استفاده می‌کنی، عوضش کن: `sudo brooog-ikev2 --psk new` (یا همون دکمه‌ی پنل). یوزر `vpnuser` که موقع نصب ساخته شد توی پنل نیست و اتصالش «خارج از پنل» شمرده می‌شه.
-
-## دستورهای مفید
+In `/etc/ikevpanel.env`:
 
 ```
-systemctl status ikevpanel-worker ikevpanel-web   # وضعیت
-journalctl -u ikevpanel-worker -f                  # لاگ زنده‌ی worker
-sudo ikevpanel-manage --as-root vpn_check          # بررسی اتصال به strongSwan و روش‌های ورودِ روشن (چیزی رو تغییر نمی‌ده)
-sudo ikevpanel-manage changepassword NAME          # عوض کردن رمز ورود به پنل
-sudo nano /etc/ikevpanel.env                       # تنظیمات (بعدش هر دو سرویس رو restart کن)
+PANEL_BIND=0.0.0.0:8090
+PANEL_HTTPS=1
+PANEL_TLS_CERT=/var/lib/ikevpanel/panel.crt
+PANEL_TLS_KEY=/var/lib/ikevpanel/panel.key
+PANEL_TLS_SOURCE_DIR=/etc/letsencrypt/live/example.com      # optional: synced from here
+DJANGO_ALLOWED_HOSTS=example.com,127.0.0.1,localhost
+DJANGO_CSRF_TRUSTED_ORIGINS=https://example.com:8090
 ```
 
-**به‌روزرسانی:** نسخه‌ی جدید رو unzip کن و دوباره `sudo bash deploy/install.sh` رو بزن. تنظیمات، یوزرها و دیتابیس سر جاشون می‌مونن.
+then `sudo bash deploy/install.sh` (or `systemctl restart ikevpanel-web`).
 
-**حذف کامل پنل** (خود VPN و یوزرهای ساخته‌شده روی سرور دست نمی‌خورن):
+- With both `PANEL_TLS_CERT` and `PANEL_TLS_KEY` the web server speaks HTTPS (`deploy/run-web.sh`); with neither it speaks plain HTTP.
+- **`PANEL_TLS_SOURCE_DIR`** is a Let's Encrypt `live` folder. `ikevpanel-cert` (daily via `ikevpanel-cert.timer`, or `sudo ikevpanel-cert`) copies `fullchain.pem` and `privkey.pem` into the two files above and restarts the panel only when the certificate really changed. It refuses a certificate and key that do not belong together. It only reads certbot's files; for instant updates after a renewal add your own certbot deploy hook that calls `/usr/local/sbin/ikevpanel-cert`.
+- **Firewall:** `ikevpanel-fw` opens the TCP port of `PANEL_BIND` (when it is public) every time `ikevpanel-web` starts, and closes old ones. It touches only `INPUT` rules tagged `ikevpanel-web`. **Ports 80, 443 and 3000 belong to other projects on this server**: both the firewall helper and the Settings page refuse them, and Docker, nginx and certbot's configuration are never touched.
+- You can change the port and address later on the **Settings** page.
+
+### If you made it public by hand before
+
+If the panel was made public with a `ikevpanel-web.service.d/public.conf` drop-in (`--certfile`, `--keyfile` and an iptables line) and your own `ikevpanel-cert` script, the same `git pull` and `sudo bash deploy/install.sh` migrate it:
+
+1. The old setup is detected and **backed up** to `/root/ikevpanel-backup-<date>/` (env file, drop-in, certificate script and timer).
+2. Its values move into `/etc/ikevpanel.env`: `PANEL_TLS_CERT`, `PANEL_TLS_KEY`, `PANEL_TLS_SOURCE_DIR` (read from the old script). `PANEL_BIND`, the allowed hosts, the CSRF origins and `PANEL_HTTPS` stay exactly as they are.
+3. **The new launcher is tried first**, on a spare local port with the same certificate; only if the login page answers over HTTPS is the drop-in removed.
+4. After the switch the panel is restarted and checked again; if it does not answer, **the drop-in is put back** and you are told.
+5. The duplicate untagged firewall rule is removed after success; the managed one stays. certbot's own deploy hook is untouched and still works.
+
+If the new launcher cannot start, nothing is removed and the old way keeps running; the installer prints why.
+
+## Customers: two logins, shared limits
+
+| Login | For | On the server |
+|---|---|---|
+| Username + password | iPhone, iPad, Mac, Windows (and Android) | `--add-user NAME PASSWORD` |
+| Android file | Android | `--add-cert NAME` (a file `NAME.p12`) |
+
+Choose «Both» (default, configurable), «iPhone & Windows» or «Android» when creating, and change it later on the edit page.
+
+- **Traffic, expiry and the device limit are shared.** Usage from both logins adds to one number. The device limit counts every live connection of the customer, whatever login it used; extra devices (newest first) are disconnected, nothing is revoked.
+- Connections are matched to a customer by how they signed in (connection name `brooog-eap` / `brooog-cert`), never by the name a device claims. A PSK device calling itself "ali" is not customer ali. A certificate identity of `CN=NAME` or `NAME` both work.
+- **When a customer is not active** (expired, out of traffic, disabled, deleted) both logins are removed (`--del-user`, and `--del-cert` which revokes the certificate) and all their connections are cut.
+- **When they become active again** (renewal, more traffic, enabling, monthly reset) the password login returns with the **same password**. A revoked certificate never comes back, so a **new** certificate and `.p12` file (new file password) is issued and the card says «the Android file changed, send it again» until you open the delivery card. Extending someone who is still active never touches the certificate.
+- If certificate logins are off on the server (`AUTH` in `/etc/brooog-ikev2.conf` has no `cert`), the Android options are disabled and the panel shows the command to turn them on. It is re-checked every worker cycle:
 
 ```
-systemctl disable --now ikevpanel-web ikevpanel-worker
-rm -rf /opt/ikevpanel /var/lib/ikevpanel /etc/ikevpanel.env /usr/local/bin/ikevpanel-manage /etc/systemd/system/ikevpanel-*.service
+brooog-ikev2 --auth eap,psk,cert        # list every method you want to keep on
+```
+
+  This **re-runs brooog's install**: strongSwan restarts and connections drop for a moment, the PSK file is deleted if you leave `psk` out, and a certificate called `vpnuser` is made if there is none. The CA certificate does not change, so devices that trust it keep working.
+
+## New usernames and passwords
+
+- **Usernames:** Settings → New users has a **prefix** (default `user`) and the **number of digits** (default 2). The create form is pre-filled with the next free name: the highest existing number for that prefix plus one (`user01`, `user02`, ... after `user99` it grows to `user100`; gaps are not refilled). It counts panel users **and** logins that exist on the server but not in the panel, so it never suggests a taken name. The field stays editable and the **Next** button refills it. Bulk create uses the same prefix and continues from the next number. If a name is taken meanwhile (two browser tabs) saving shows an error with the next free name.
+- **Start on first connection** is on by default and pre-checked on the create and bulk forms (it applies when you set a number of days; without days there is no expiry). Un-check it for one user to count the days from creation.
+- **Passwords:** by default generated passwords are **digits only, 6 long**, from a cryptographically secure generator (`secrets`). Settings: «Numeric passwords only» and «Generated password length» (6 to 12; **8+ digits recommended**). Typed passwords need at least 6 characters, digits only while the numeric setting is on, otherwise English letters and digits. Existing users keep their passwords. The `.p12` file password is made by brooog and cannot be changed; it is shown as it is.
+
+### Brute-force protection
+
+Short numeric passwords and sequential usernames are easy to guess, so each source address is limited on **new** IKE connections with an iptables rule in the **raw** table (so brooog's own rules and their order cannot affect it):
+
+```
+iptables -t raw -I PREROUTING -p udp --dport 500 -m hashlimit --hashlimit-mode srcip --hashlimit-name ikevpanel-ike \
+  --hashlimit-above 12/minute --hashlimit-burst 24 -m comment --comment ikevpanel -j DROP
+```
+
+Defaults are 12 per minute with a burst of 24, which is generous for many customers behind one mobile-carrier address. It is on by default, switchable and adjustable on the Settings page, and the page shows whether it is active. The worker keeps it in line with the settings every cycle; `ikevpanel-fw.service` puts it back at boot. Only rules tagged `ikevpanel` in raw/`PREROUTING` are ever touched. To check by hand: `sudo ikevpanel-manage --as-root ike_limit status` (or `print`, `apply`, `remove`). Uninstalling (below) removes it.
+
+## The delivery card and the customer link
+
+After creating a user (and from the **Card** button of any user) a card opens with a tab for every device the customer has a login for. It shows the details with copy buttons and **step-by-step setup for the device's built-in VPN client**, no extra app needed:
+
+- **iPhone / iPad / Mac:** install `ca.mobileconfig` (only when the server has its own CA), turn on full trust if asked (Settings → General → About → Certificate Trust Settings), then Settings → General → VPN & Device Management → VPN → Add VPN Configuration: Type IKEv2, Server = Remote ID = the server address, Local ID empty, User Authentication = Username.
+- **Android 11+ with username and password:** install `ca.pem` as a CA certificate, then add a VPN of type IKEv2/IPSec MSCHAPv2 (server address and server identifier = the server address).
+- **Android 11+ with the file:** install `NAME.p12` as a VPN & app user certificate (it asks for the file password), then add a VPN of type IKEv2/IPSec RSA and pick that certificate (its CA comes with it).
+- **Android 10 and older** have no built-in IKEv2: use the strongSwan app from Google Play with the same details.
+- **Windows:** install `ca.cer` into Local Computer → Trusted Root Certification Authorities (only when needed), then run `windows-setup.ps1` as administrator, or add an IKEv2 VPN in Settings → Network & internet → VPN.
+
+Menu names differ a little between phone brands; the card says so once. **Copy the full message** builds one ready-to-paste message in the panel's current language.
+
+The customer's own page (`/s/<token>/`) needs no login, has no link to the admin area, is `noindex` and rate limited, and has its own EN / فا switch (default English, remembered in a cookie). Files are served by the same token and always the **current** `.p12`. "Make a new link" invalidates the old one. The user page has the link, a copy button and a QR code. **Anyone with the link can connect**, so send it only to the customer. If you open the panel through a tunnel, set the base address of customer links in Settings → Display.
+
+## More features
+
+- **Start on first connection**, **periodic traffic reset** (daily, weekly, monthly; a customer who ran out of traffic is active again, with a new certificate if they have one) and a **device limit**.
+- **Bulk create** (Users → Bulk create): prefix, count (up to 200), start number, digits, login type and all limits. The result page has "copy all", a CSV (name, password, file password, link, status), a zip of the Android files and a printable page. Server-side work is spread over several worker cycles so usage counting is never delayed.
+- **Logins on the server that are not in the panel** (such as `vpnuser` from the install) appear in a dashboard card; "Add to panel" imports them with no expiry or limit without changing anything on the server (a login of the other type is added to the existing customer of that name).
+- **Live connections:** login, method, public and internal IP, connected since, traffic, current speed, and a Disconnect button that the worker carries out within one cycle. The PSK page lists live PSK devices.
+- **Usage history:** per day (in the panel's time zone), per customer and for the whole VPN, kept 180 days: a 30-day chart on the dashboard and on every user page, and the top users of the month.
+- **Privacy:** strongSwan deliberately logs no connections, so the panel stores no customer IP in the database or logs. The live list is one small file (`/run/ikevpanel/live.json`, in memory) rewritten every cycle, with no history.
+
+## Settings
+
+- **Panel access:** current address, port and protocol. Choose a new port and address; **it shows the address you must open before you apply, and asks to confirm**. The worker edits `/etc/ikevpanel.env` (port, allowed hosts, CSRF origins), updates the firewall and restarts `ikevpanel-web`. Reserved ports (80, 443, 3000, SSH and the VPN's) and ports another program is using are refused, in the form and again in the worker.
+- **Admin account**, **New users** (username pattern, passwords, defaults, quick buttons), **Brute-force protection**, **Display** (time zone, Jalali dates in Persian, customer link base address).
+
+## Three sign-in methods on the server
+
+| Method | Per person? | Expiry and traffic limit |
+|---|---|---|
+| Username + password | yes | yes |
+| Certificate (.p12) | yes | yes (`--del-cert` really revokes: CRL and `revocation = strict`) |
+| Shared key (PSK) | **no** | **no** |
+
+**PSK bypasses the panel:** anyone with the key connects with no expiry and no limit, and the panel cannot restrict them (they appear as "outside the panel"). A new key disconnects every PSK device. If you need limits per person, do not give out the PSK.
+
+If the server has its own CA (`CERT=own-ca`) each device installs the server certificate once (`ca.mobileconfig`, `ca.pem`, `ca.cer`); with a domain and Let's Encrypt that is not needed.
+
+## Test by hand after installing
+
+1. Create a test customer with «Both», open the delivery card and try both logins from two phones. Usage must add up.
+2. Disable that customer: both connections drop within half a minute and connecting again is **refused** (the most important certificate test). Enable again: the password is unchanged, the Android file is new and must be installed again.
+3. Set «Max devices» to 1 and connect two devices: the second is disconnected.
+4. In «Live connections» check the method, the internal address and the speed, and try Disconnect.
+5. The dashboard card for server-only logins should show `vpnuser`; add it and check it still connects.
+6. Open the customer link in a private window and download the files.
+7. If you made the panel public: after `sudo ikevpanel-cert` (or a certificate renewal) the panel opens with the new certificate.
+8. Check the rate limit rule: `sudo iptables -t raw -S PREROUTING | grep ikevpanel` shows one rule, and the Settings page says Active.
+
+## Useful commands
+
+```
+systemctl status ikevpanel-worker ikevpanel-web ikevpanel-fw
+journalctl -u ikevpanel-worker -f                       # live worker log (English)
+sudo ikevpanel-manage --as-root vpn_check               # can it reach strongSwan; which methods are on; which files exist
+sudo ikevpanel-manage --as-root ike_limit status|print|apply|remove
+sudo ikevpanel-manage changepassword NAME               # or use Settings → Admin account
+sudo ikevpanel-cert                                     # sync the web certificate from Let's Encrypt now
+sudo ikevpanel-fw check                                 # what the firewall helper would do (changes nothing)
+sudo nano /etc/ikevpanel.env                            # settings (then restart ikevpanel-web and ikevpanel-worker)
+```
+
+**Uninstall** (the VPN itself and the logins it made are not touched):
+
+```
+systemctl disable --now ikevpanel-web ikevpanel-worker ikevpanel-cert.timer ikevpanel-fw   # stopping ikevpanel-fw removes the rate-limit rule
+sudo ikevpanel-fw remove                                 # also removes the web port rule
+rm -rf /opt/ikevpanel /var/lib/ikevpanel /etc/ikevpanel.env /usr/local/bin/ikevpanel-manage /usr/local/sbin/ikevpanel-fw /usr/local/sbin/ikevpanel-cert /etc/systemd/system/ikevpanel-*.service /etc/systemd/system/ikevpanel-cert.timer
 userdel ikevpanel
 ```
 
-## امتحان روی کامپیوتر خودت (بدون سرور)
+## Development
 
-با `VPN_BACKEND=fake` پنل به جای سرور واقعی از یه فایل JSON استفاده می‌کنه:
+Try it without a server: `VPN_BACKEND=fake` keeps users, certificates, the PSK, server settings, firewall rules and sessions in a JSON file.
 
 ```
-pip install -r requirements.txt
+pip install -r requirements.txt            # add -r requirements-dev.txt for the tools below
 export VPN_BACKEND=fake DJANGO_DEBUG=1
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py runserver          # یه ترمینال
-python manage.py run_worker         # ترمینال دیگه
+python manage.py runserver                 # one terminal
+python manage.py run_worker                # another
 ```
 
-برای شبیه‌سازی اتصال، فایل `data/fake_backend.json` رو باز کن و توی `sessions` اتصال اضافه کن (`"kind"` می‌تونه `eap`، `cert` یا `psk` باشه). فایل‌های گواهی آزمایشی توی `data/fake_client/` ساخته می‌شن.
+Edit `data/fake_backend.json` to add sessions (`"kind"`: `eap`, `cert` or `psk`).
 
-تست خودکار (بدون سرور):
+**Tests**
 
 ```
-VPN_BACKEND=fake python manage.py test
+VPN_BACKEND=fake python manage.py test vpn          # logic, worker, pages, both languages, customer link, settings, PWA, rate limit
+bash deploy/tests/test-install.sh                   # the installer on a sandbox server that was made public by hand (92 checks)
+python deploy/tests/ui_check.py http://127.0.0.1:8000 admin PASSWORD   # layout in a real browser: no sideways scroll at 375/1024/1440 px, menus
 ```
 
-## ساختار کد
+The installer test changes nothing outside a temporary folder: `systemctl` and `iptables` are fakes, but the real gunicorn starts, so "the panel answers over HTTPS" is really checked. The rate-limit test also runs the real `iptables` inside a throw-away user + network namespace when the machine allows it.
 
-- `vpn/backend.py`: تنها جایی که با سرور VPN حرف می‌زنه (یوزر، گواهی، PSK، فایل‌های CA). اگه سرورت فرق داشت، فقط همین فایل باید عوض بشه.
-- `vpn/worker.py`: شمردن مصرف، اعمال انقضا و حجم، و هماهنگ کردن سرور با پنل.
-- `vpn/views.py`، `vpn/forms.py`، `vpn/templates/`: خود پنل.
+**Translations.** English is the source language; the Persian catalog is `locale/fa/LC_MESSAGES/django.po`, and the compiled `django.mo` is committed so servers need no gettext. After changing any text:
 
-برای اضافه کردن نماینده‌ها در آینده، کافیه یه فیلد `owner` به `VPNUser` اضافه بشه و صفحه‌ها بر اساسش فیلتر بشن. منطق worker لازم نیست تغییر کنه.
+```
+python deploy/tools/i18n_tool.py update     # add new strings to django.po
+# translate the new entries in django.po
+python deploy/tools/i18n_tool.py compile    # write django.mo
+python deploy/tools/i18n_tool.py check      # fails on missing translations or mismatched %(placeholders)s
+```
 
-فونت Vazirmatn (مجوز OFL) داخل پنل هست و برای لود شدنش اینترنت لازم نیست.
+With gettext installed, `python manage.py makemessages -l fa` and `python manage.py compilemessages` do the same. A test fails if the catalog is incomplete or the `.mo` is stale. JavaScript strings come from a small JSON catalog rendered by `{% js_catalog %}`. Digits and dates follow the language: English uses Western digits and Gregorian dates; Persian uses Persian digits and Jalali dates (switchable); usernames, passwords, IPs and keys are always Western digits, left to right.
+
+**Code map:** `vpn/backend.py` (everything that talks to the VPN server), `vpn/worker.py` (the root worker), `vpn/ikelimit.py` (the rate-limit rule), `vpn/naming.py` and `vpn/passwords.py`, `vpn/delivery.py` (cards, guides, messages), `vpn/hostctl.py` (editing the env file), `vpn/sysstat.py` (server numbers from `/proc`), `vpn/views.py`, `vpn/views_public.py`, `vpn/forms.py`, `vpn/templates/`, `vpn/static/`, `deploy/`, and `docs/brooog-ikev2.sh` (the real brooog script every command was checked against). The admin area can be moved under a secret path with `PANEL_ADMIN_PREFIX=manage-x7k2`; customer links stay at `/s/...`. Terminal output (worker log, `vpn_check`, installer, backend errors) is always English.
+
+---
+
+# فارسی (خلاصه)
+
+پنل مدیریت مشتری‌های VPN روی سرور `brooog-ikev2`. زبان پیش‌فرض انگلیسی است و با دکمه‌ی «EN | فا» (بالای صفحه، منوی «More» موبایل و صفحه‌ی ورود) به فارسی راست‌به‌چپ عوض می‌شود. انتخاب برای هر ادمین ذخیره می‌شود و صفحه‌ی مشتری هم کلید و کوکی جدا دارد.
+
+**نصب و آپدیت روی سرور:**
+
+```
+git pull
+sudo bash deploy/install.sh
+```
+
+اگه قبلاً پنل رو دستی عمومی کرده بودی (drop-in با `--certfile`)، همین دستور همه‌چیز رو به تنظیم‌های `PANEL_TLS_*` منتقل می‌کنه، اول مکانیزم جدید رو روی یه پورت محلی امتحان می‌کنه، از قبلی پشتیبان می‌ذاره (`/root/ikevpanel-backup-*`) و اگه چیزی جواب نداد برش می‌گردونه. به پورت‌های ۸۰، ۴۴۳ و ۳۰۰۰، Docker، nginx و تنظیمات certbot دست نمی‌زنه.
+
+**چیزهای جدید:**
+
+- **نام کاربری پشت‌سرهم:** پیشوند (پیش‌فرض `user`) و تعداد رقم (پیش‌فرض ۲) توی تنظیمات. فرم ساخت، اسم بعدی (`user01`، `user02`، ...) رو خودش می‌نویسه؛ یوزرهای پنل و لاگین‌های فقط‌روی‌سرور رو می‌شمره. دکمه‌ی «Next» دوباره پر می‌کنه و ساخت گروهی از شماره‌ی بعدی ادامه می‌ده.
+- **شروع از اولین اتصال** به‌طور پیش‌فرض روشنه (فقط وقتی «روز» بذاری اثر داره).
+- **رمز ساده‌ی عددی:** پیش‌فرض ۶ رقم تصادفی با `secrets`؛ طول ۶ تا ۱۲ قابل تنظیمه (۸ رقم یا بیشتر پیشنهاد می‌شه). رمز دستی حداقل ۶ کاراکتر؛ تا وقتی «فقط عددی» روشنه فقط عدد. یوزرهای قدیمی رمزشون عوض نمی‌شه. رمز فایل p12 رو خود brooog می‌سازه و همون‌طور نشون داده می‌شه.
+- **محافظت در برابر حدس زدن رمز:** برای هر IP مبدأ، تعداد اتصال‌های **جدید** IKE محدوده (جدول `raw` در iptables با برچسب `ikevpanel`، پیش‌فرض ۱۲ در دقیقه با ظرفیت اولیه‌ی ۲۴). از تنظیمات روشن/خاموش و قابل تغییره و وضعیتش همون‌جا دیده می‌شه. بعد از ریبوت `ikevpanel-fw.service` برش می‌گردونه. به قانون‌های خود brooog دست نمی‌زنه.
+- **راهنمای اتصال با VPN داخلی گوشی و کامپیوتر** (بدون اپ اضافه) برای آیفون/آیپد/مک، اندروید ۱۱+ (یوزر و رمز یا فایل p12)، اندروید ۱۰ و قدیمی‌تر (اپ strongSwan) و ویندوز، هم توی کارت تحویل، هم توی صفحه‌ی مشتری و هم توی «کپی متن کامل» (به زبان فعلی پنل).
+- **رابط:** جدول یوزرها روی لپ‌تاپ اسکرول افقی نداره، منوی «⋯» همیشه بالای همه‌چیز باز می‌شه (نزدیک پایین صفحه به بالا برمی‌گرده و با کلیک بیرون یا Esc بسته می‌شه)، و هر ردیف فقط دکمه‌ی «کارت» و منوی «⋯» داره.
+
+**تست دستی بعد از آپدیت:** با `sudo iptables -t raw -S PREROUTING | grep ikevpanel` باید یه قانون ببینی؛ یه یوزر «هر دو» بساز و هر دو ورود رو امتحان کن؛ غیرفعالش کن و ببین وصل شدن دوباره رد می‌شه؛ لینک مشتری رو توی پنجره‌ی ناشناس باز کن؛ و اگه پنل رو عمومی کردی بعد از `sudo ikevpanel-cert` آدرس پنل با گواهی جدید باز بشه.

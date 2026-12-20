@@ -1,53 +1,170 @@
 #!/usr/bin/env bash
-# Installs or updates the IKEv2 panel. Run from the unpacked folder:  sudo bash deploy/install.sh
+# Installs or updates the IKEv2 panel. Run from the unpacked / cloned folder:  sudo bash deploy/install.sh
 # Running it again updates the code and keeps your settings, users and data.
+#
+# It also upgrades a panel that was set up by hand for public HTTPS access (a systemd drop-in with
+# --certfile/--keyfile, a hand-made firewall line and certificate script): the values are moved into
+# /etc/ikevpanel.env (PANEL_TLS_CERT, PANEL_TLS_KEY, PANEL_TLS_SOURCE_DIR), the new mechanism is tried
+# out first, and only then the hand-made drop-in is removed. A backup is kept in /root/ikevpanel-backup-*.
+#
+# Never touched: ports 80, 443 and 3000, Docker, nginx and certbot's own configuration.
 set -euo pipefail
 
-APP=/opt/ikevpanel
-DATA=/var/lib/ikevpanel
-ENVF=/etc/ikevpanel.env
+# --- where things live. IKEVPANEL_ROOT / IKEVPANEL_TEST exist only so deploy/tests/test-install.sh can run
+# --- this script against a sandbox; on a real server both are empty.
+ROOT="${IKEVPANEL_ROOT:-}"
+TEST="${IKEVPANEL_TEST:-0}"
+APP="$ROOT/opt/ikevpanel"
+DATA="$ROOT/var/lib/ikevpanel"
+ENVF="$ROOT/etc/ikevpanel.env"
+SBIN="$ROOT/usr/local/sbin"
+BIN="$ROOT/usr/local/bin"
+SYSD="$ROOT/etc/systemd/system"
+DROPIN_DIR="$SYSD/ikevpanel-web.service.d"
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+BACKUP="$ROOT/root/ikevpanel-backup-$STAMP"
+MIGRATION_NOTE=""
 
 say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m! %s\033[0m\n' "$*"; }
+ok()   { printf '\033[1;32m✓ %s\033[0m\n' "$*"; }
+die()  { printf '\033[1;31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
-[ "$(id -u)" -eq 0 ] || { echo "Run with sudo."; exit 1; }
+[ "$TEST" = 1 ] || [ "$(id -u)" -eq 0 ] || die "Run with sudo."
 
+# ------------------------------------------------------------------ small helpers
+env_get() { sed -n "s/^$1=//p" "$ENVF" 2>/dev/null | tail -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
+
+env_set() {   # env_set KEY VALUE: replace the line, or add it. Keeps the file's owner and mode.
+    local key="$1" val="$2" tmp
+    tmp="$(mktemp)"
+    if grep -q "^$key=" "$ENVF" 2>/dev/null; then
+        awk -v k="$key" -v v="$val" 'index($0, k "=") == 1 { print k "=" v; next } { print }' "$ENVF" > "$tmp"
+    else
+        { cat "$ENVF" 2>/dev/null || true; echo "$key=$val"; } > "$tmp"
+    fi
+    cat "$tmp" > "$ENVF"
+    rm -f "$tmp"
+}
+
+backup() {   # backup FILE...: copy into the backup folder (created on first use)
+    local f
+    for f in "$@"; do
+        [ -e "$f" ] || continue
+        mkdir -p "$BACKUP"
+        cp -a "$f" "$BACKUP/$(basename "$f")"
+    done
+}
+
+free_port() { python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
+
+free_port_from() {   # the first TCP port >= $1 that nothing listens on
+    python3 - "$1" <<'PY'
+import socket
+import sys
+
+port = int(sys.argv[1])
+while True:
+    s = socket.socket()
+    try:
+        s.bind(("0.0.0.0", port))
+        s.close()
+        print(port)
+        break
+    except OSError:
+        s.close()
+        port += 1
+PY
+}
+
+# HTTP status of the panel's login page
+probe() {   # probe HOST PORT SCHEME
+    curl -ks -o /dev/null -m 5 -w '%{http_code}' "$3://$1:$2/login/" 2>/dev/null || true
+}
+
+wait_for_panel() {   # wait_for_panel HOST PORT SCHEME SECONDS
+    local i code
+    for ((i = 0; i < $4; i++)); do
+        code="$(probe "$1" "$2" "$3")"
+        [ "$code" = 200 ] && return 0
+        sleep 1
+    done
+    return 1
+}
+
+local_host() {   # the address to knock on for a PANEL_BIND host: 0.0.0.0 / :: mean "every address", so use loopback
+    case "$1" in ''|0.0.0.0|::|'[::]') echo 127.0.0.1 ;; *) echo "$1" ;; esac
+}
+
+# ------------------------------------------------------------------ the VPN
 say "Checking the VPN"
 command -v brooog-ikev2 >/dev/null || warn "brooog-ikev2 not found - install the VPN first"
-if [ -f /etc/brooog-ikev2.conf ]; then
-  AUTHS="$(sed -n 's/^AUTH="\(.*\)"$/\1/p' /etc/brooog-ikev2.conf)"
-  case ",${AUTHS:-eap,psk,cert}," in *,cert,*) ;; *) warn "certificate logins are OFF on the server. To use them: brooog-ikev2 --auth ${AUTHS:+$AUTHS,}cert (re-runs its install; strongSwan restarts)";; esac
-  case ",${AUTHS:-eap,psk,cert}," in *,eap,*) ;; *) warn "username + password logins are OFF on the server. To use them: brooog-ikev2 --auth ${AUTHS:+$AUTHS,}eap";; esac
+if [ -f "$ROOT/etc/brooog-ikev2.conf" ]; then
+    AUTHS="$(sed -n 's/^AUTH="\(.*\)"$/\1/p' "$ROOT/etc/brooog-ikev2.conf")"
+    case ",${AUTHS:-eap,psk,cert}," in *,cert,*) ;; *) warn "certificate (Android file) logins are OFF on the server. To use them: brooog-ikev2 --auth ${AUTHS:+$AUTHS,}cert (re-runs its install; strongSwan restarts)";; esac
+    case ",${AUTHS:-eap,psk,cert}," in *,eap,*) ;; *) warn "username + password logins are OFF on the server. To use them: brooog-ikev2 --auth ${AUTHS:+$AUTHS,}eap";; esac
 fi
-[ -S /var/run/charon.vici ] || warn "strongSwan control socket /var/run/charon.vici not found - traffic counting won't work until it exists"
+[ "$TEST" = 1 ] || [ -S /var/run/charon.vici ] || warn "strongSwan control socket /var/run/charon.vici not found - traffic counting won't work until it exists"
 
-say "Packages"
-apt-get update -qq
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-pip >/dev/null
+# ------------------------------------------------------------------ packages, user, folders, code
+if [ "$TEST" != 1 ]; then
+    say "Packages"
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-pip curl >/dev/null
+fi
 
 say "User and folders"
 id ikevpanel >/dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin ikevpanel
-mkdir -p "$APP" "$DATA"
+mkdir -p "$APP" "$DATA" "$SBIN" "$BIN" "$SYSD"
 chown ikevpanel:ikevpanel "$DATA"
 chmod 2770 "$DATA"   # setgid: files the root worker creates here keep group ikevpanel
 
+# --- an existing public setup made by hand? Read it BEFORE anything is replaced.
+LEGACY_DROPIN=""
+LEGACY_CERT=""
+LEGACY_KEY=""
+LEGACY_RULE=""
+LEGACY_SRC=""
+if [ -d "$DROPIN_DIR" ]; then
+    LEGACY_DROPIN="$(grep -l -e '--certfile' -e '--keyfile' -e 'iptables' "$DROPIN_DIR"/*.conf 2>/dev/null | head -n 1 || true)"
+fi
+if [ -n "$LEGACY_DROPIN" ]; then
+    say "Found a hand-made public HTTPS setup ($LEGACY_DROPIN)"
+    LEGACY_CERT="$(sed -n 's/.*--certfile[ =]\([^ ]*\).*/\1/p' "$LEGACY_DROPIN" | head -n 1)"
+    LEGACY_KEY="$(sed -n 's/.*--keyfile[ =]\([^ ]*\).*/\1/p' "$LEGACY_DROPIN" | head -n 1)"
+    # the iptables rule its ExecStartPre adds, e.g. "-I INPUT -p tcp --dport 8090 -j ACCEPT" (kept to remove the duplicate later)
+    LEGACY_RULE="$(sed -n 's/.*iptables[^ ]* *-[IA] INPUT *\(.*-j ACCEPT\).*/\1/p' "$LEGACY_DROPIN" | tail -n 1 | sed 's/^[0-9][0-9]* *//')"
+    case "$LEGACY_RULE" in *--dport*) case "$LEGACY_RULE" in *--comment*) LEGACY_RULE="" ;; esac ;; *) LEGACY_RULE="" ;; esac
+    if [ -f "$SBIN/ikevpanel-cert" ]; then
+        # the first /path/.../letsencrypt/live/NAME in the old script (not the "SRC=" or "cp " in front of it)
+        LEGACY_SRC="$(grep -oE "/[^ \"'=]*/letsencrypt/live/[^/ \"']+" "$SBIN/ikevpanel-cert" | head -n 1 || true)"
+    fi
+    backup "$ENVF" "$LEGACY_DROPIN" "$SBIN/ikevpanel-cert" "$SYSD/ikevpanel-cert.service" "$SYSD/ikevpanel-cert.timer" "$SYSD/ikevpanel-web.service"
+    echo "    certificate: ${LEGACY_CERT:-?}"
+    echo "    key:         ${LEGACY_KEY:-?}"
+    echo "    sync source: ${LEGACY_SRC:-(none found)}"
+    echo "    backup:      $BACKUP"
+fi
+
 say "Code -> $APP"
-tar -C "$SRC" --exclude=./data --exclude=./staticfiles --exclude=./venv --exclude='__pycache__' --exclude='*.pyc' -cf - . | tar -C "$APP" -xf -
+tar -C "$SRC" --exclude=./data --exclude=./staticfiles --exclude=./venv --exclude=./.git --exclude='__pycache__' --exclude='*.pyc' -cf - . | tar -C "$APP" -xf -
 chown -R root:root "$APP"   # the web user can read the code but not change it
+chmod 755 "$APP/deploy/run-web.sh"
 
-say "Python packages"
-[ -x "$APP/venv/bin/python" ] || python3 -m venv "$APP/venv"
-"$APP/venv/bin/pip" install -q --upgrade pip
-"$APP/venv/bin/pip" install -q -r "$APP/requirements.txt"
+if [ "$TEST" != 1 ]; then
+    say "Python packages"
+    [ -x "$APP/venv/bin/python" ] || python3 -m venv "$APP/venv"
+    "$APP/venv/bin/pip" install -q --upgrade pip
+    "$APP/venv/bin/pip" install -q -r "$APP/requirements.txt"
+fi
 
+# ------------------------------------------------------------------ settings file
 if [ ! -f "$ENVF" ]; then
-  say "Settings -> $ENVF"
-  PORT=8000
-  while ss -tln | grep -q ":$PORT "; do PORT=$((PORT + 1)); done
-  ADDR="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')"
-  SECRET="$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')"
-  cat > "$ENVF" <<EOF
+    say "Settings -> $ENVF"
+    PORT="$(free_port_from 8000)"
+    SECRET="$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')"
+    cat > "$ENVF" <<EOF
 DJANGO_SECRET_KEY=$SECRET
 DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
 PANEL_DATA_DIR=$DATA
@@ -71,51 +188,215 @@ VPN_CONF_FILE=/etc/brooog-ikev2.conf
 VPN_SERVICE_NAME=strongswan
 # Live connections (they contain public IPs): kept in memory (/run), rewritten each cycle, never a history.
 PANEL_LIVE_FILE=/run/ikevpanel/live.json
-EOF
-  chown root:ikevpanel "$ENVF"
-  chmod 640 "$ENVF"
-fi
 
-cat > /usr/local/bin/ikevpanel-manage <<'EOF'
+# --- Opening the panel to the internet with HTTPS (optional; by default it listens on this server only) ---
+# 1. PANEL_BIND=0.0.0.0:8090   (the installer opens that TCP port in the firewall; 80, 443 and 3000 are refused)
+# 2. PANEL_HTTPS=1 and the two TLS files below. They can be synced from a Let's Encrypt folder by ikevpanel-cert.
+# 3. DJANGO_ALLOWED_HOSTS and DJANGO_CSRF_TRUSTED_ORIGINS must name the address you browse to.
+# Or change port and address later on the panel's Settings page.
+#PANEL_HTTPS=1
+#PANEL_TLS_CERT=/var/lib/ikevpanel/panel.crt
+#PANEL_TLS_KEY=/var/lib/ikevpanel/panel.key
+#PANEL_TLS_SOURCE_DIR=/etc/letsencrypt/live/example.com
+#DJANGO_CSRF_TRUSTED_ORIGINS=https://example.com:8090
+EOF
+    chown root:ikevpanel "$ENVF"
+    chmod 640 "$ENVF"
+else
+    # an existing install: keep every value, only add what the new mechanism needs
+    if [ -n "$LEGACY_DROPIN" ]; then
+        say "Moving the hand-made values into $ENVF"
+        [ -z "$(env_get PANEL_TLS_CERT)" ] && [ -n "$LEGACY_CERT" ] && env_set PANEL_TLS_CERT "$LEGACY_CERT"
+        [ -z "$(env_get PANEL_TLS_KEY)" ] && [ -n "$LEGACY_KEY" ] && env_set PANEL_TLS_KEY "$LEGACY_KEY"
+        [ -z "$(env_get PANEL_TLS_SOURCE_DIR)" ] && [ -n "$LEGACY_SRC" ] && env_set PANEL_TLS_SOURCE_DIR "$LEGACY_SRC"
+        if [ -z "$(env_get PANEL_BIND)" ]; then
+            LEGACY_BIND="$(sed -n 's/.*--bind[ =]\([^ ]*\).*/\1/p' "$LEGACY_DROPIN" | head -n 1)"
+            # shellcheck disable=SC2016  # the drop-in may contain the literal text ${PANEL_BIND}, which is not an address
+            [ -n "$LEGACY_BIND" ] && [ "$LEGACY_BIND" != '${PANEL_BIND}' ] && env_set PANEL_BIND "$LEGACY_BIND"
+        fi
+        [ -n "$(env_get PANEL_TLS_CERT)" ] && [ -z "$(env_get PANEL_HTTPS)" ] && env_set PANEL_HTTPS 1
+        ok "kept PANEL_BIND=$(env_get PANEL_BIND), the allowed hosts and the certificate paths"
+    fi
+    [ -n "$(env_get PANEL_LIVE_FILE)" ] || true   # the built-in default (/run/ikevpanel/live.json) applies
+fi
+chown root:ikevpanel "$ENVF" 2>/dev/null || true
+
+# ------------------------------------------------------------------ helper scripts and units
+say "Helper scripts and services"
+install -m 755 "$APP/deploy/ikevpanel-fw" "$SBIN/ikevpanel-fw"
+install -m 755 "$APP/deploy/ikevpanel-cert" "$SBIN/ikevpanel-cert"
+cp "$APP/deploy/ikevpanel-web.service" "$APP/deploy/ikevpanel-worker.service" "$APP/deploy/ikevpanel-fw.service" \
+   "$APP/deploy/ikevpanel-cert.service" "$APP/deploy/ikevpanel-cert.timer" "$SYSD/"
+
+cat > "$BIN/ikevpanel-manage" <<EOF
 #!/bin/sh
 # Django management commands with the panel's settings. Runs as the web user unless you pass --as-root first.
-set -a; . /etc/ikevpanel.env; set +a
-cd /opt/ikevpanel
-if [ "$1" = "--as-root" ]; then shift; exec /opt/ikevpanel/venv/bin/python manage.py "$@"; fi
-exec runuser -u ikevpanel -- /opt/ikevpanel/venv/bin/python manage.py "$@"
+set -a; . "$ENVF"; set +a
+cd "$APP"
+if [ "\$1" = "--as-root" ]; then shift; exec "$APP/venv/bin/python" manage.py "\$@"; fi
+exec runuser -u ikevpanel -- "$APP/venv/bin/python" manage.py "\$@"
 EOF
-chmod 755 /usr/local/bin/ikevpanel-manage
+chmod 755 "$BIN/ikevpanel-manage"
+
+# the helpers read the env file from IKEVPANEL_ENV (a real server uses the default /etc/ikevpanel.env)
+export IKEVPANEL_ENV="$ENVF"
 
 say "Database and static files"
-ikevpanel-manage migrate --noinput
-ikevpanel-manage --as-root collectstatic --noinput -v0
+"$BIN/ikevpanel-manage" migrate --noinput
+"$BIN/ikevpanel-manage" --as-root collectstatic --noinput -v0
 
-say "Services"
-cp "$APP/deploy/ikevpanel-web.service" "$APP/deploy/ikevpanel-worker.service" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now ikevpanel-web ikevpanel-worker >/dev/null
-systemctl restart ikevpanel-web ikevpanel-worker
+systemctl enable ikevpanel-web ikevpanel-worker ikevpanel-fw >/dev/null 2>&1 || true
 
-if ! ikevpanel-manage shell -c "from django.contrib.auth.models import User; import sys; sys.exit(0 if User.objects.filter(is_superuser=True).exists() else 1)"; then
-  say "Panel login (pick a username and a strong password)"
-  ikevpanel-manage createsuperuser --email ""
+say "Brute-force protection (rate limit on new IKE connections)"
+# Short numeric passwords are easy to guess, so each source address gets a limit on NEW IKE connections. The rule is in the
+# iptables raw table (tagged "ikevpanel"); ikevpanel-fw.service puts it back at every boot and the worker keeps it equal to
+# the Settings page. brooog's own rules are never touched.
+if "$BIN/ikevpanel-manage" --as-root ike_limit apply; then
+    ok "rate limit in place (change or turn it off on the Settings page)"
+else
+    warn "could not apply the rate limit now (is iptables available, as root?). The worker retries every cycle and shows the reason on the Settings page."
+fi
+
+# ------------------------------------------------------------------ certificate sync (Let's Encrypt -> the panel's files)
+if [ -n "$(env_get PANEL_TLS_SOURCE_DIR)" ]; then
+    say "Certificate sync from $(env_get PANEL_TLS_SOURCE_DIR)"
+    if "$SBIN/ikevpanel-cert"; then
+        systemctl enable --now ikevpanel-cert.timer >/dev/null 2>&1 || true
+        ok "ikevpanel-cert.timer syncs it every day (restarting the panel only when it changes)"
+    else
+        warn "the first certificate sync failed; the panel keeps using the files it has now"
+    fi
+fi
+
+# ------------------------------------------------------------------ moving off the hand-made drop-in
+check_new_mechanism() {
+    # Starts the panel with the NEW launcher (run-web.sh + the env file) on a spare local port and asks for the
+    # login page. The running panel is not touched.
+    local port scheme pid code=""
+    port="$(free_port)"
+    scheme=http
+    [ -n "$(env_get PANEL_TLS_CERT)" ] && scheme=https
+    if [ -n "$(env_get PANEL_TLS_CERT)" ]; then
+        local f
+        for f in "$(env_get PANEL_TLS_CERT)" "$(env_get PANEL_TLS_KEY)"; do
+            if ! runuser -u ikevpanel -- test -r "$f"; then
+                warn "the web user cannot read $f"
+                return 1
+            fi
+        done
+    fi
+    "$SBIN/ikevpanel-fw" check >/dev/null || { warn "ikevpanel-fw cannot use PANEL_BIND=$(env_get PANEL_BIND)"; return 1; }
+    ( set -a
+      # shellcheck source=/dev/null
+      . "$ENVF"
+      set +a
+      export PANEL_BIND="127.0.0.1:$port"
+      exec runuser -u ikevpanel -- "$APP/deploy/run-web.sh" >/dev/null 2>&1 ) &
+    pid=$!
+    if wait_for_panel 127.0.0.1 "$port" "$scheme" 25; then code=200; fi
+    pkill -TERM -P "$pid" 2>/dev/null || true
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    [ "$code" = 200 ]
+}
+
+remove_old_iptables_rule() {
+    [ -n "$LEGACY_RULE" ] || return 0
+    command -v iptables >/dev/null 2>&1 || return 0
+    local n=0
+    # shellcheck disable=SC2086  # the rule is a list of plain words taken from the old drop-in
+    while iptables -D INPUT $LEGACY_RULE 2>/dev/null && [ "$n" -lt 5 ]; do n=$((n + 1)); done
+    [ "$n" -gt 0 ] && ok "removed the old untagged firewall rule ($LEGACY_RULE); the managed one stays"
+    return 0
+}
+
+migrate_legacy() {
+    say "Trying the new web launcher before removing the hand-made drop-in"
+    if ! check_new_mechanism; then
+        warn "the new launcher did NOT come up on a test port: the hand-made drop-in is left in place, nothing was removed"
+        MIGRATION_NOTE="The hand-made drop-in $LEGACY_DROPIN is still active. See above why the new launcher failed, fix it, and run this installer again."
+        return 0
+    fi
+    ok "the new launcher serves the panel (certificate, key and settings work)"
+
+    local port scheme bind host
+    bind="$(env_get PANEL_BIND)"
+    port="${bind##*:}"
+    host="$(local_host "${bind%:*}")"
+    scheme=http
+    [ -n "$(env_get PANEL_TLS_CERT)" ] && scheme=https
+
+    backup "$LEGACY_DROPIN"
+    rm -f "$LEGACY_DROPIN"
+    rmdir "$DROPIN_DIR" 2>/dev/null || true
+    systemctl daemon-reload
+    systemctl restart ikevpanel-web
+
+    if wait_for_panel "$host" "$port" "$scheme" 30; then
+        ok "ikevpanel-web is running on the new mechanism (port $port, $scheme)"
+        remove_old_iptables_rule
+        MIGRATION_NOTE="Moved to PANEL_TLS_* in $ENVF. The old drop-in is saved in $BACKUP."
+    else
+        warn "ikevpanel-web did not answer on port $port after the switch: putting the hand-made drop-in back"
+        mkdir -p "$DROPIN_DIR"
+        cp -a "$BACKUP/$(basename "$LEGACY_DROPIN")" "$LEGACY_DROPIN"
+        systemctl daemon-reload
+        systemctl restart ikevpanel-web
+        MIGRATION_NOTE="The switch failed and was rolled back; the hand-made drop-in is active again. Check: journalctl -u ikevpanel-web -n 50"
+    fi
+}
+
+# ------------------------------------------------------------------ start
+say "Services"
+systemctl restart ikevpanel-worker
+if [ -n "$LEGACY_DROPIN" ]; then
+    # The old drop-in overrides ExecStart, so the new launcher is only tried on a spare port and the live
+    # service keeps running untouched until the new mechanism is proven.
+    systemctl restart ikevpanel-web
+    migrate_legacy
+else
+    systemctl restart ikevpanel-web
+fi
+
+if ! "$BIN/ikevpanel-manage" shell -c "from django.contrib.auth.models import User; import sys; sys.exit(0 if User.objects.filter(is_superuser=True).exists() else 1)"; then
+    if [ -n "${IKEVPANEL_ADMIN_USER:-}" ] && [ -n "${IKEVPANEL_ADMIN_PASSWORD:-}" ]; then
+        say "Panel login: creating the admin $IKEVPANEL_ADMIN_USER (from IKEVPANEL_ADMIN_USER / IKEVPANEL_ADMIN_PASSWORD)"
+        DJANGO_SUPERUSER_PASSWORD="$IKEVPANEL_ADMIN_PASSWORD" "$BIN/ikevpanel-manage" createsuperuser --noinput --username "$IKEVPANEL_ADMIN_USER" --email "${IKEVPANEL_ADMIN_EMAIL:-admin@localhost}"
+    else
+        say "Panel login (pick a username and a strong password)"
+        "$BIN/ikevpanel-manage" createsuperuser --email ""
+    fi
 fi
 
 say "Check"
-ikevpanel-manage --as-root vpn_check || true
+"$BIN/ikevpanel-manage" --as-root vpn_check || true
 
-BIND="$(grep '^PANEL_BIND=' "$ENVF" | cut -d= -f2)"
+BIND="$(env_get PANEL_BIND)"
 PORT="${BIND##*:}"
-ADDR="$(grep '^VPN_SERVER_ADDRESS=' "$ENVF" | cut -d= -f2)"
-[ -n "$ADDR" ] || ADDR="$(sed -n 's/^HOST="\(.*\)"$/\1/p' /etc/brooog-ikev2.conf 2>/dev/null)"
-cat <<EOF
+HOST_PART="${BIND%:*}"
+SCHEME=http
+[ -n "$(env_get PANEL_TLS_CERT)" ] && SCHEME=https
+ADDR="$(env_get VPN_SERVER_ADDRESS)"
+[ -n "$ADDR" ] || ADDR="$(sed -n 's/^HOST="\(.*\)"$/\1/p' "$ROOT/etc/brooog-ikev2.conf" 2>/dev/null || true)"
+FIRST_HOST="$(env_get DJANGO_ALLOWED_HOSTS | tr ',' '\n' | grep -v -e '^127\.' -e '^localhost$' | head -n 1 || true)"
 
-Done. The panel listens only on this server ($BIND), not on the internet.
-On your own computer run:
-
-    ssh -L $PORT:127.0.0.1:$PORT root@${ADDR:-YOUR_SERVER}
-
-and while that stays open, browse to  http://127.0.0.1:$PORT
-
-Logs:  journalctl -u ikevpanel-worker -f      journalctl -u ikevpanel-web -f
-EOF
+echo
+echo "Done."
+[ -z "$MIGRATION_NOTE" ] || echo "Note: $MIGRATION_NOTE"
+case "$HOST_PART" in
+    127.*|localhost)
+        echo "The panel listens only on this server ($BIND), not on the internet."
+        echo "On your own computer run:"
+        echo
+        echo "    ssh -L $PORT:127.0.0.1:$PORT root@${ADDR:-YOUR_SERVER}"
+        echo
+        echo "and while that stays open, browse to  $SCHEME://127.0.0.1:$PORT"
+        ;;
+    *)
+        echo "The panel is public: $SCHEME://${FIRST_HOST:-${ADDR:-YOUR_SERVER}}:$PORT/"
+        echo "(The firewall rule for TCP $PORT is managed by ikevpanel-fw; the Settings page can change port and address.)"
+        ;;
+esac
+echo
+echo "Logs:  journalctl -u ikevpanel-worker -f      journalctl -u ikevpanel-web -f"

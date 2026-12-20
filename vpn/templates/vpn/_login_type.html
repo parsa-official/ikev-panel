@@ -1,0 +1,21 @@
+{% load i18n %}
+<div class="field">
+  <label>{{ form.login_type.label }}</label>
+  <div class="choices">
+    {% for radio in form.login_type %}
+      <label class="choice">
+        <input type="radio" name="login_type" value="{{ radio.data.value }}" {% if radio.data.selected %}checked{% endif %}
+          {% if radio.data.value == "cert" and "cert" not in methods and not u.has_cert %}disabled{% endif %}
+          {% if radio.data.value == "eap" and "eap" not in methods and not u.has_eap %}disabled{% endif %}
+          {% if radio.data.value == "both" and "eap" not in methods and not u.has_eap %}disabled{% endif %}
+          {% if radio.data.value == "both" and "cert" not in methods and not u.has_cert %}disabled{% endif %}>
+        <span>{{ radio.data.label }}</span>
+      </label>
+    {% endfor %}
+  </div>
+  {% if "cert" not in methods and not u.has_cert %}
+    <div class="banner warn small-banner">{% trans "For the Android file, run this once on the server:" %} <code>{{ info.enable_command_cert }}</code> {% trans "(connections drop for a moment)" %}</div>
+  {% endif %}
+  {% if form.login_type.help_text %}<div class="help">{{ form.login_type.help_text }}</div>{% endif %}
+  {% for e in form.login_type.errors %}<div class="err">{{ e }}</div>{% endfor %}
+</div>

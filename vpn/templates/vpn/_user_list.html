@@ -1,0 +1,81 @@
+{% load i18n vpn_ui %}
+<div id="user-list" hx-get="{% url 'users_list' %}" hx-trigger="usersChanged from:body" hx-include="#list-state" hx-target="#user-list" hx-swap="outerHTML">
+  <form id="list-state" hidden><input type="hidden" name="f" value="{{ current }}"><input type="hidden" name="q" value="{{ q }}"></form>
+
+  {% if users %}
+  <div class="card desk">
+    <table class="users">
+      <thead><tr>
+        <th>{% trans "User" %}</th><th>{% trans "Status" %}</th><th>{% trans "Usage" %}</th><th>{% trans "Expiry" %}</th><th class="th-actions"><span class="sr-only">{% trans "Actions" %}</span></th>
+      </tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td class="c-user">
+            <div class="uline"><a href="{% url 'user_detail' u.pk %}" class="uname ltr">{{ u.username }}</a>
+              <span class="logins" title="{% if u.has_eap %}{% trans 'Username and password' %}{% endif %}{% if u.has_eap and u.has_cert %} + {% endif %}{% if u.has_cert %}{% trans 'Android file' %}{% endif %}">{% if u.has_eap %}📱{% endif %}{% if u.has_cert %}🤖{% endif %}</span></div>
+            {% if u.note %}<div class="note hide-md">{{ u.note|truncatechars:48 }}</div>{% endif %}
+          </td>
+          <td class="c-status">
+            <div><span class="badge {{ u.status }}">{{ u.get_status_display }}</span>
+              {% if u.last_error %}<span class="sync" title="{{ u.last_error }}">⚠ {% trans "error" %}</span>{% elif not u.in_sync %}<span class="sync" title="{% trans 'Waiting to be applied on the server' %}">⏳</span>{% endif %}
+              {% if u.android_file_changed %}<span class="badge warn" title="{% trans 'A new certificate was issued: send the Android file again' %}">{% trans "New file" %}</span>{% endif %}</div>
+            <div class="conn small">
+              {% if u.online %}<span class="dot on"></span>{% if u.max_devices %}{% blocktrans trimmed with n=u.online|num m=u.max_devices|num %}{{ n }} of {{ m }} devices{% endblocktrans %}{% else %}{% blocktrans trimmed count counter=u.online with n=u.online|num %}{{ n }} device{% plural %}{{ n }} devices{% endblocktrans %}{% endif %}
+              {% elif u.never_connected %}<span class="dot"></span>{% trans "Not connected yet" %}
+              {% else %}<span class="dot"></span>{% blocktrans trimmed with ago=u.last_seen|ago %}Seen {{ ago }}{% endblocktrans %}{% endif %}
+              {% if u.max_devices and not u.online %}<span class="hide-md">· {% blocktrans trimmed with m=u.max_devices|num %}limit {{ m }}{% endblocktrans %}</span>{% endif %}
+            </div>
+          </td>
+          <td class="c-usage">
+            <div class="num">{{ u.used_bytes|size }}{% if u.traffic_limit %} <span class="small">/ {{ u.traffic_limit|size }}</span>{% else %} <span class="small">/ {% trans "unlimited" %}</span>{% endif %}</div>
+            {% if u.usage_percent is not None %}<div class="bar thin {% if u.usage_percent >= 100 %}full{% elif u.usage_percent >= 80 %}high{% endif %}"><span style="width:{{ u.usage_percent }}%"></span></div>{% endif %}
+          </td>
+          <td class="c-expiry">
+            {% if u.waiting_first_use %}<div>{% trans "From first connection" %}</div><div class="small">{% blocktrans trimmed count counter=u.first_use_days with n=u.first_use_days|num %}{{ n }} day{% plural %}{{ n }} days{% endblocktrans %}</div>
+            {% elif u.expires_at %}
+              <div class="num">{% if u.days_left %}{% blocktrans trimmed count counter=u.days_left with n=u.days_left|num %}{{ n }} day left{% plural %}{{ n }} days left{% endblocktrans %}{% else %}{% trans "Expired" %}{% endif %}</div>
+              <div class="small hide-md">{{ u.expires_at|jdate }}</div>
+              <div class="bar thin hide-md {% if u.time_percent >= 90 %}high{% endif %}"><span style="width:{{ u.time_percent }}%"></span></div>
+            {% else %}<span class="small">{% trans "No expiry" %}</span>{% endif %}
+          </td>
+          <td class="c-actions">{% include "vpn/_user_actions.html" %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cards">
+    {% for u in users %}
+    <article class="ucard">
+      <div class="top">
+        <div class="name">{% if u.online %}<span class="dot on"></span>{% else %}<span class="dot"></span>{% endif %}<a class="ltr" href="{% url 'user_detail' u.pk %}">{{ u.username }}</a>
+          <span class="logins">{% if u.has_eap %}📱{% endif %}{% if u.has_cert %}🤖{% endif %}</span></div>
+        <span class="badge {{ u.status }}">{{ u.get_status_display }}</span>
+      </div>
+      {% if u.note %}<div class="note">{{ u.note|truncatechars:60 }}</div>{% endif %}
+      <div class="meta">
+        <span>{% if u.online %}{% if u.max_devices %}{% blocktrans trimmed with n=u.online|num m=u.max_devices|num %}{{ n }} of {{ m }} devices connected{% endblocktrans %}{% else %}{% blocktrans trimmed count counter=u.online with n=u.online|num %}{{ n }} device connected{% plural %}{{ n }} devices connected{% endblocktrans %}{% endif %}{% elif u.never_connected %}{% trans "Not connected yet" %}{% else %}{% blocktrans trimmed with ago=u.last_seen|ago %}Last seen {{ ago }}{% endblocktrans %}{% endif %}</span>
+        <span>{% if u.waiting_first_use %}{% blocktrans trimmed with n=u.first_use_days|num %}From first connection ({{ n }} days){% endblocktrans %}{% elif u.expires_at %}{% if u.days_left %}{% blocktrans trimmed count counter=u.days_left with n=u.days_left|num %}{{ n }} day left{% plural %}{{ n }} days left{% endblocktrans %}{% else %}{% trans "Expired" %}{% endif %}{% else %}{% trans "No expiry" %}{% endif %}</span>
+        {% if u.last_error %}<span class="sync" title="{{ u.last_error }}">⚠ {% trans "error" %}</span>{% elif not u.in_sync %}<span class="sync">⏳ {% trans "waiting for the server" %}</span>{% endif %}
+        {% if u.android_file_changed %}<span class="badge warn">{% trans "New file" %}</span>{% endif %}
+      </div>
+      <div class="num">{{ u.used_bytes|size }}{% if u.traffic_limit %} <span class="small">/ {{ u.traffic_limit|size }}</span>{% else %} <span class="small">/ {% trans "unlimited" %}</span>{% endif %}</div>
+      {% if u.usage_percent is not None %}<div class="bar {% if u.usage_percent >= 100 %}full{% elif u.usage_percent >= 80 %}high{% endif %}"><span style="width:{{ u.usage_percent }}%"></span></div>{% endif %}
+      <div class="qa">{% include "vpn/_user_actions.html" %}</div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="card empty">
+      <div class="empty-icon">{% icon "users" %}</div>
+      {% if q or current != "all" %}
+        <p>{% trans "No users match this filter." %}</p>
+      {% else %}
+        <p>{% trans "You have no users yet." %}</p>
+        <button class="btn primary" type="button" hx-get="{% url 'user_create' %}" hx-target="#sheet-body" hx-swap="innerHTML">{% icon "plus" %} {% trans "Create the first user" %}</button>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

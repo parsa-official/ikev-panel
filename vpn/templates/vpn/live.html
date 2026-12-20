@@ -1,64 +1,74 @@
 {% extends "vpn/base.html" %}
-{% load vpn_fa %}
-{% block title %}اتصال‌های زنده - پنل IKEv2{% endblock %}
+{% load i18n vpn_ui %}
+{% block title %}{% trans "Live connections" %} - {% trans "IKEv2 Panel" %}{% endblock %}
 {% block head %}<meta http-equiv="refresh" content="30">{% endblock %}
 
 {% block content %}
 <div class="page-head">
-  <h1>اتصال‌های زنده</h1>
-  <span class="small">هر ۳۰ ثانیه خودش تازه می‌شه</span>
+  <h1>{% trans "Live connections" %}</h1>
+  <span class="small">{% trans "Refreshes by itself every 30 seconds" %}</span>
 </div>
 
 {% if not live %}
-  <div class="banner warn">هنوز لیستی از worker نرسیده. اگه الان راه‌اندازی کردی، یکی دو دقیقه صبر کن. وضعیتش: <code>systemctl status ikevpanel-worker</code></div>
+  <div class="banner warn">{% trans "No list from the worker yet. If you just set up, wait a minute or two. Status:" %} <code>systemctl status ikevpanel-worker</code></div>
 {% elif live.stale %}
-  <div class="banner bad">این لیست قدیمیه (worker از {{ live.updated|ago_epoch }} چیزی ننوشته). <code>journalctl -u ikevpanel-worker -n 50</code></div>
+  <div class="banner bad">{% blocktrans trimmed with ago=live.updated|ago_epoch %}This list is out of date (the worker wrote nothing since {{ ago }}).{% endblocktrans %} <code>journalctl -u ikevpanel-worker -n 50</code></div>
 {% endif %}
 
-<section class="stats">
+<section class="stats two">
   <div class="stat hero">
-    <div class="label">دستگاه وصل</div>
-    <div class="value">{{ pool_used|fa }}</div>
-    <div class="sub">{% if pool_size %}از {{ pool_size|fa }} آدرس{% else %}ظرفیت نامعلوم{% endif %}</div>
+    <div class="label">{% trans "Connected devices" %}</div>
+    <div class="value">{{ pool_used|num }}</div>
+    <div class="sub">{% if pool_size %}{% blocktrans trimmed with total=pool_size|num %}of {{ total }} addresses{% endblocktrans %}{% else %}{% trans "capacity unknown" %}{% endif %}</div>
   </div>
   <div class="stat">
-    <div class="label">سرعت کل الان</div>
-    <div class="value" style="font-size:1.5rem">{{ total_speed|speed }}</div>
-    <div class="sub">میانگین همین چرخه</div>
+    <div class="label">{% trans "Total speed now" %}</div>
+    <div class="value value-sm">{{ total_speed|speed }}</div>
+    <div class="sub">{% trans "average over this cycle" %}</div>
   </div>
 </section>
 
-<div class="card table-wrap">
-  {% if rows %}
-  <table>
+{% if rows %}
+<div class="card desk">
+  <table class="live">
     <thead>
-      <tr>
-        <th>ورود</th><th>روش</th><th>IP عمومی</th><th>IP داخلی</th><th>وصل از</th><th>ترافیک</th><th>سرعت</th><th></th>
-      </tr>
+      <tr><th>{% trans "Login" %}</th><th>{% trans "Method" %}</th><th>{% trans "Public IP" %}</th><th>{% trans "Internal IP" %}</th><th>{% trans "Connected" %}</th><th>{% trans "Traffic" %}</th><th>{% trans "Speed" %}</th><th class="th-actions"><span class="sr-only">{% trans "Actions" %}</span></th></tr>
     </thead>
     <tbody>
     {% for r in rows %}
       <tr>
-        <td>{% if r.user %}<a class="ltr" href="{% url 'user_detail' r.user.pk %}">{{ r.login }}</a>{% elif r.kind == "psk" or r.login == "ناشناس" %}{{ r.login }}{% else %}<span class="ltr">{{ r.login }}</span> <span class="small">(خارج از پنل)</span>{% endif %}</td>
+        <td>{% if r.user %}<a class="ltr" href="{% url 'user_detail' r.user.pk %}">{{ r.login }}</a>{% elif r.kind == "psk" or r.kind == "other" or not r.raw_login %}{{ r.login }}{% else %}<span class="ltr">{{ r.login }}</span> <span class="small">({% trans "outside the panel" %})</span>{% endif %}</td>
         <td><span class="badge type {{ r.kind }}">{{ r.method }}</span></td>
         <td class="ltr">{{ r.remote_host }}</td>
         <td class="ltr">{{ r.virtual_ip|default:"-" }}</td>
         <td>{{ r.since|ago }}</td>
-        <td>{{ r.bytes|size }}</td>
-        <td>{{ r.speed|speed }}</td>
-        <td>
-          <form class="inline" method="post" action="{% url 'live_disconnect' %}" onsubmit="return confirm('این اتصال قطع بشه؟');">
+        <td class="num">{{ r.bytes|size }}</td>
+        <td class="num">{{ r.speed|speed }}</td>
+        <td class="c-actions">
+          <form class="inline" method="post" action="{% url 'live_disconnect' %}" data-confirm="{% trans 'Disconnect this connection?' %}">
             {% csrf_token %}<input type="hidden" name="ike_id" value="{{ r.ike_id }}"><input type="hidden" name="started" value="{{ r.started }}">
-            <button class="btn sm danger" type="submit">قطع</button>
+            <button class="btn sm danger" type="submit">{% trans "Disconnect" %}</button>
           </form>
         </td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
-  {% else %}
-    <div class="empty">الان هیچ دستگاهی وصل نیست.</div>
-  {% endif %}
 </div>
-<p class="small">آی‌پی عمومی فقط همین‌جا و از روی حافظه‌ی سرور نشون داده می‌شه؛ توی دیتابیس یا لاگ ذخیره نمی‌شه.</p>
+<div class="cards">
+  {% for r in rows %}
+  <article class="ucard">
+    <div class="top"><div class="name">{% if r.user %}<a class="ltr" href="{% url 'user_detail' r.user.pk %}">{{ r.login }}</a>{% else %}<span class="ltr">{{ r.login }}</span>{% endif %}</div><span class="badge type {{ r.kind }}">{{ r.method }}</span></div>
+    <div class="meta"><span class="ltr">{{ r.remote_host }}</span><span class="ltr">{{ r.virtual_ip|default:"-" }}</span><span>{{ r.since|ago }}</span></div>
+    <div class="num">{{ r.bytes|size }} · {{ r.speed|speed }}</div>
+    <div class="qa"><form class="inline" method="post" action="{% url 'live_disconnect' %}" data-confirm="{% trans 'Disconnect this connection?' %}">
+      {% csrf_token %}<input type="hidden" name="ike_id" value="{{ r.ike_id }}"><input type="hidden" name="started" value="{{ r.started }}">
+      <button class="btn sm danger" type="submit">{% trans "Disconnect" %}</button></form></div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="card empty"><div class="empty-icon">{% icon "activity" %}</div><p>{% trans "No device is connected right now." %}</p></div>
+{% endif %}
+<p class="small foot-note">{% trans "Public IPs are shown only here, from the server's memory. They are not stored in the database or in logs." %}</p>
 {% endblock %}

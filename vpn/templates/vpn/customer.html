@@ -1,0 +1,28 @@
+{% extends "vpn/public_base.html" %}
+{% load i18n vpn_ui %}
+{% block title %}{% blocktrans trimmed with name=u.username %}Connection status of {{ name }}{% endblocktrans %}{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>{% blocktrans trimmed with name=u.username %}Hello <span class="ltr">{{ name }}</span> 👋{% endblocktrans %}</h1>
+  <span class="badge {{ u.status }}">{{ u.get_status_display }}</span>
+  <div class="meter">
+    <div class="row"><span>{% trans "Remaining traffic" %}</span><b class="num">{% if u.traffic_limit %}{{ u.remaining_bytes|size }}{% else %}{% trans "Unlimited" %}{% endif %}</b></div>
+    {% if u.usage_percent is not None %}<div class="bar"><span style="width:{{ u.usage_percent }}%"></span></div>{% endif %}
+    <div class="row mt-sm"><span>{% trans "Used" %}</span><span class="num">{{ u.used_bytes|size }}{% if u.traffic_limit %} {% blocktrans trimmed with total=u.traffic_limit|size %}of {{ total }}{% endblocktrans %}{% endif %}</span></div>
+  </div>
+  <div class="row mt"><span>{% trans "Time left" %}</span>
+    <b>{% if u.waiting_first_use %}{% blocktrans trimmed with n=u.first_use_days|num %}Starts on your first connection ({{ n }} days){% endblocktrans %}{% elif u.expires_at %}{% if u.days_left %}{% blocktrans trimmed count counter=u.days_left with n=u.days_left|num %}{{ n }} day{% plural %}{{ n }} days{% endblocktrans %} <span class="dim">({{ u.expires_at|jdate }})</span>{% else %}{% trans "Expired" %}{% endif %}{% else %}{% trans "No expiry" %}{% endif %}</b></div>
+  {% if u.max_devices %}<div class="row"><span>{% trans "Simultaneous devices" %}</span><b class="num">{% blocktrans trimmed with n=u.online|num m=u.max_devices|num %}{{ n }} of {{ m }}{% endblocktrans %}</b></div>{% endif %}
+  {% if u.reset_interval != "none" and u.next_reset_at %}<div class="row"><span>{% trans "Next traffic reset" %}</span><span>{{ u.next_reset_at|jdate }}</span></div>{% endif %}
+</section>
+
+{% if u.status != "active" %}
+  <div class="banner bad">{% blocktrans trimmed with status=u.get_status_display %}Your connection is not active right now ({{ status }}). Contact support to renew it.{% endblocktrans %}</div>
+{% else %}
+  <section class="card panel mb">
+    <h2>{% trans "Connection details" %}</h2>
+    {% include "vpn/_delivery.html" with u=u d=d %}
+  </section>
+{% endif %}
+<p class="small center">{% trans "This page is only for you; do not share its link." %}</p>
+{% endblock %}

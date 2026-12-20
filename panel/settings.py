@@ -43,6 +43,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "vpn.prefs.PanelSettingsMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -56,6 +57,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "vpn.context.panel_context",
@@ -81,7 +83,12 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
 
-LANGUAGE_CODE = "fa"
+# English is the source language and the default. Persian is a full translation (locale/fa). The language is
+# chosen per admin (stored in the database and in a cookie) by vpn.prefs.PanelSettingsMiddleware, never from
+# the browser's Accept-Language header.
+LANGUAGE_CODE = "en"
+LANGUAGES = [("en", "English"), ("fa", "فارسی")]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = env("PANEL_TIME_ZONE", "Asia/Tehran")
 USE_I18N = True
 USE_TZ = True
@@ -133,6 +140,23 @@ VPN_USERS_FILE = Path(env("VPN_USERS_FILE", "/etc/swanctl/conf.d/brooog-users.co
 # Files the worker copies for the web app to serve (group PANEL_GROUP, mode 640).
 CERTS_DIR = DATA_DIR / "certs"  # <username>/<username>.p12
 CLIENT_FILES_DIR = DATA_DIR / "client"  # ca.mobileconfig, ca.pem, ca.cer, windows-setup.ps1
+
+# Panel self-management (the worker, running as root, edits these; the web app never does).
+PANEL_ENV_FILE = Path(env(
+    "PANEL_ENV_FILE",
+    "/etc/ikevpanel.env" if VPN_BACKEND == "brooog" else str(DATA_DIR / "fake_panel.env"),
+))
+PANEL_FW_CMD = shlex.split(env("PANEL_FW_CMD", "/usr/local/sbin/ikevpanel-fw apply"))
+PANEL_RESTART_CMD = shlex.split(env("PANEL_RESTART_CMD", "systemctl --no-block restart ikevpanel-web"))
+# Ports the settings page refuses: web, other projects on this server, and the VPN itself.
+PANEL_RESERVED_PORTS = {int(p) for p in env("PANEL_RESERVED_PORTS", "22,53,80,443,500,3000,4500").split(",") if p.strip()}
+
+# TLS for the panel's own web server (see deploy/run-web.sh). Empty = plain HTTP (use an SSH tunnel then).
+PANEL_TLS_CERT = env("PANEL_TLS_CERT")
+PANEL_TLS_KEY = env("PANEL_TLS_KEY")
+
+# Optional secret base path for the admin area, e.g. "manage-x7k2/". Customer links (/s/<token>/) stay at the root.
+PANEL_ADMIN_PREFIX = env("PANEL_ADMIN_PREFIX", "").strip("/")
 
 # Live connections (includes users' public IPs): rewritten every cycle, never a history. On the
 # real server it lives in /run (memory), not on disk.

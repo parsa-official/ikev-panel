@@ -1,0 +1,23 @@
+{% load i18n vpn_ui %}
+<div class="sheet-head"><h2>{% trans "New user" %}</h2><button class="icon-btn" type="button" data-sheet-close aria-label="{% trans 'Close' %}">{% icon "x" %}</button></div>
+{% if no_methods %}<div class="banner bad">{% trans "Neither “Username and password” nor “Android file” login is turned on on the server, so no user can be created." %}</div>{% endif %}
+<form method="post" action="{% url 'user_create' %}" hx-post="{% url 'user_create' %}" hx-target="#sheet-body" hx-swap="innerHTML" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="error-box">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="field">
+    <label for="id_username">{{ form.username.label }}</label>
+    <div class="input-row">{{ form.username }}
+      <button class="btn" type="button" data-next-name="#id_username" data-url="{% url 'next_username' %}" title="{% trans 'Fill in the next free username' %}">{% icon "reset" %} {% trans "Next" %}</button>
+      <button class="btn icon-only" type="button" data-random-name="#id_username" title="{% trans 'Random name' %}" aria-label="{% trans 'Random name' %}">{% icon "dice" %}</button>
+    </div>
+    {% for e in form.username.errors %}<div class="err">{{ e }}</div>{% endfor %}
+  </div>
+  {% include "vpn/_login_type.html" with u=None %}
+  <div id="password-row">{% include "vpn/_field.html" with field=form.password %}</div>
+  {% include "vpn/_limits_fields.html" with u=None %}
+  <div class="actions form-actions">
+    <button class="btn primary" type="submit" {% if no_methods %}disabled{% endif %}>{% trans "Create user" %}</button>
+    <button class="btn" type="button" data-sheet-close>{% trans "Cancel" %}</button>
+    <a class="btn push" href="{% url 'bulk_create' %}">{% trans "Bulk create" %}</a>
+  </div>
+</form>

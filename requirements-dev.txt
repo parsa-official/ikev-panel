@@ -1,0 +1,5 @@
+# Only for developing the panel; the server needs requirements.txt alone.
+polib>=1.2            # deploy/tools/i18n_tool.py: builds the Persian catalog without gettext installed
+pillow>=10            # deploy/tools/make_icons.py: the PWA icons
+playwright>=1.40      # deploy/tests/ui_check.py: measures the layout in a real browser (also needs Google Chrome)
+shellcheck-py>=0.9    # lints the install scripts

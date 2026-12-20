@@ -1,0 +1,15 @@
+[Unit]
+Description=IKEv2 panel - firewall: rate limit on new IKE connections (per source address)
+After=network.target local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Puts the rule back at every boot (iptables rules do not survive a reboot). The numbers and the on/off switch come
+# from the panel's Settings page. Only rules tagged "ikevpanel" in the raw table are ever touched; brooog's are not.
+ExecStart=/usr/local/bin/ikevpanel-manage --as-root ike_limit apply
+# Stopping or disabling the unit (for example when uninstalling the panel) takes the rule away again.
+ExecStop=/usr/local/bin/ikevpanel-manage --as-root ike_limit remove
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+{% extends "vpn/base.html" %}
+{% load i18n vpn_ui %}
+{% block title %}{% trans "Users" %} - {% trans "IKEv2 Panel" %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{% trans "Users" %}</h1>
+  <div class="spacer">
+    <a class="btn sm" href="{% url 'bulk_create' %}">{% trans "Bulk create" %}</a>
+  </div>
+</div>
+{% if health == "stale" or health == "never" %}<div class="banner warn">{% trans "The background service (worker) is not running: changes are not applied on the server." %} <code>systemctl status ikevpanel-worker</code></div>{% endif %}
+<div class="toolbar">
+  <nav class="tabs">
+    {% for key, label in filters %}<a href="?f={{ key }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="{% if key == current %}on{% endif %}">{{ label }}</a>{% endfor %}
+  </nav>
+  <form class="search" method="get">
+    <input type="hidden" name="f" value="{{ current }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="{% trans 'Search name or note' %}">
+  </form>
+</div>
+{% include "vpn/_user_list.html" %}
+{% endblock %}

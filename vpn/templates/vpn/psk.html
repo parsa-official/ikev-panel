@@ -1,68 +1,67 @@
 {% extends "vpn/base.html" %}
-{% load vpn_fa %}
-{% block title %}کلید مشترک (PSK) - پنل IKEv2{% endblock %}
+{% load i18n vpn_ui %}
+{% block title %}{% trans "Shared key (PSK)" %} - {% trans "IKEv2 Panel" %}{% endblock %}
 
 {% block content %}
-<div class="page-head"><h1>کلید مشترک (PSK)</h1></div>
+<div class="page-head"><h1>{% trans "Shared key (PSK)" %}</h1></div>
 
 {% if not enabled %}
-  <div class="banner warn">روش PSK روی سرور خاموشه. برای روشن کردنش روی سرور بزن (روش‌های روشنِ الان رو هم نگه می‌داره): <code>{{ enable_cmd }}</code>
-    <div class="small">این دستور نصب brooog رو دوباره اجرا می‌کنه: strongSwan ری‌استارت می‌شه و اتصال‌ها یه لحظه قطع می‌شن.</div></div>
+  <div class="banner warn">{% trans "The PSK method is off on the server. To turn it on, run this on the server (it keeps the methods that are on now):" %} <code>{{ enable_cmd }}</code>
+    <div class="small">{% trans "This re-runs the brooog install: strongSwan restarts and connections drop for a moment." %}</div></div>
 {% else %}
 
 <div class="banner bad">
-  <b>حواست باشه:</b> برای PSK هیچ انقضا یا سقف حجمی ممکن نیست. هر کسی که این کلید رو داشته باشه، بدون محدودیت وصل می‌شه و پنل نمی‌تونه محدودش کنه.
-  با ساختن کلید جدید، <b>همه‌ی دستگاه‌هایی که با PSK وصل‌اند قطع می‌شن</b> و همه باید کلید جدید رو وارد کنن.
-  اگه برای هر نفر انقضا و حجم می‌خوای، یوزر «نام کاربری و رمز» یا «گواهی» بساز و PSK رو به کسی نده.
+  <b>{% trans "Careful:" %}</b> {% trans "PSK cannot have an expiry or a traffic limit. Anyone who has this key can connect without limits, and the panel cannot restrict them." %}
+  {% trans "Making a new key disconnects every device connected with PSK, and all of them must enter the new key." %}
+  {% trans "If you want expiry and traffic limits per person, create “username and password” or “file” users and do not give PSK to anyone." %}
 </div>
 
-{% if psk.last_error %}<div class="banner warn">ساخت کلید جدید خطا داد: <code>{{ psk.last_error }}</code></div>{% endif %}
-{% if psk.regenerate_requested %}<div class="banner warn">⏳ ساخت کلید جدید در صفِ worker است؛ تا یکی دو دقیقه‌ی دیگه این صفحه رو تازه کن.</div>{% endif %}
+{% if psk.last_error %}<div class="banner warn">{% trans "Making a new key failed:" %} <code>{{ psk.last_error }}</code></div>{% endif %}
+{% if psk.regenerate_requested %}<div class="banner warn">⏳ {% trans "A new key is waiting for the worker; refresh this page in a minute or two." %}</div>{% endif %}
 
-<div class="layout single">
+<div class="layout single stack">
   <section class="card panel">
-    <h2>اطلاعات اتصال با PSK</h2>
+    <h2>{% trans "Connection details for PSK" %}</h2>
     {% if psk.key %}
     <dl class="info">
-      <dt>کلید مشترک</dt>
-      <dd>
-        <span class="ltr" id="psk-val" data-key="{{ psk.key }}">••••••••••••••••</span>
-        <button class="btn sm" type="button" id="psk-toggle">نمایش</button>
-        <button class="btn sm" type="button" id="psk-copy">کپی</button>
+      <dt>{% trans "Shared key" %}</dt>
+      <dd class="dd-actions">
+        <span class="ltr" id="psk-val" data-secret="{{ psk.key }}" data-shown="0">••••••••••••••••</span>
+        <button class="btn sm" type="button" data-reveal="#psk-val">{% trans "Show" %}</button>
+        <button class="btn sm" type="button" data-copy-text="{{ psk.key }}">{% trans "Copy" %}</button>
       </dd>
-      <dt>Remote ID</dt>
-      <dd><span class="ltr">{{ server_address|default:"(آدرس سرور هنوز خونده نشده)" }}</span> <span class="small">(همون آدرس سرور)</span></dd>
-      <dt>Local ID</dt>
-      <dd>هر چیزی، مثلاً اسم خودت</dd>
-      <dt>آخرین تغییر</dt>
-      <dd>{% if psk.changed_at %}{{ psk.changed_at|jdate:True }}{% else %}<span class="small">نامشخص</span>{% endif %}</dd>
+      <dt>{% trans "Remote ID" %}</dt>
+      <dd><span class="ltr">{{ server_address|default:"?" }}</span> <span class="small">({% trans "the server address" %})</span></dd>
+      <dt>{% trans "Local ID" %}</dt>
+      <dd>{% trans "anything, for example your name" %}</dd>
+      <dt>{% trans "Last changed" %}</dt>
+      <dd>{% if psk.changed_at %}{{ psk.changed_at|jdate:True }}{% else %}<span class="small">{% trans "unknown" %}</span>{% endif %}</dd>
     </dl>
     {% else %}
-      <p class="small">کلیدی خونده نشد. یا worker هنوز اجرا نشده، یا فایل کلید روی سرور نیست.</p>
+      <p class="small">{% trans "No key was read. Either the worker has not run yet, or the key file is not on the server." %}</p>
     {% endif %}
 
-    <form method="post" action="{% url 'psk_regenerate' %}" style="margin-top:22px"
-          onsubmit="return confirm('کلید جدید ساخته بشه؟ همه‌ی دستگاه‌هایی که با PSK وصل‌اند قطع می‌شن و باید کلید جدید رو وارد کنن.');">
+    <form method="post" action="{% url 'psk_regenerate' %}" class="mt" data-confirm="{% trans 'Make a new key? Every device connected with PSK is disconnected and must enter the new key.' %}">
       {% csrf_token %}
-      <button class="btn danger" type="submit"{% if psk.regenerate_requested %} disabled{% endif %}>ساختن کلید جدید</button>
+      <button class="btn danger" type="submit"{% if psk.regenerate_requested %} disabled{% endif %}>{% trans "Make a new key" %}</button>
     </form>
   </section>
 
   <section class="card panel">
-    <h2>دستگاه‌های PSK که الان وصل‌اند ({{ rows|length|fa }})</h2>
+    <h2>{% blocktrans trimmed with n=rows|length|num %}PSK devices connected now ({{ n }}){% endblocktrans %}</h2>
     {% if rows %}
     <div class="table-wrap">
-    <table>
-      <thead><tr><th>IP عمومی</th><th>IP داخلی</th><th>وصل از</th><th>ترافیک</th><th></th></tr></thead>
+    <table class="plain">
+      <thead><tr><th>{% trans "Public IP" %}</th><th>{% trans "Internal IP" %}</th><th>{% trans "Connected" %}</th><th>{% trans "Traffic" %}</th><th class="th-actions"><span class="sr-only">{% trans "Actions" %}</span></th></tr></thead>
       <tbody>
       {% for r in rows %}
         <tr>
           <td class="ltr">{{ r.remote_host }}</td><td class="ltr">{{ r.virtual_ip|default:"-" }}</td>
-          <td>{{ r.since|ago }}</td><td>{{ r.bytes|size }}</td>
-          <td>
-            <form class="inline" method="post" action="{% url 'live_disconnect' %}" onsubmit="return confirm('این اتصال قطع بشه؟');">
+          <td>{{ r.since|ago }}</td><td class="num">{{ r.bytes|size }}</td>
+          <td class="c-actions">
+            <form class="inline" method="post" action="{% url 'live_disconnect' %}" data-confirm="{% trans 'Disconnect this connection?' %}">
               {% csrf_token %}<input type="hidden" name="ike_id" value="{{ r.ike_id }}"><input type="hidden" name="started" value="{{ r.started }}"><input type="hidden" name="next" value="psk">
-              <button class="btn sm danger" type="submit">قطع</button>
+              <button class="btn sm danger" type="submit">{% trans "Disconnect" %}</button>
             </form>
           </td>
         </tr>
@@ -71,32 +70,9 @@
     </table>
     </div>
     {% else %}
-      <p class="small">الان دستگاه PSK وصل نیست.</p>
+      <p class="small">{% trans "No PSK device is connected right now." %}</p>
     {% endif %}
   </section>
 </div>
-
-<script>
-(function () {
-  var val = document.getElementById("psk-val");
-  if (!val) return;
-  var shown = false, mask = val.textContent;
-  document.getElementById("psk-toggle").addEventListener("click", function () {
-    shown = !shown;
-    val.textContent = shown ? val.dataset.key : mask;
-    this.textContent = shown ? "پنهان" : "نمایش";
-  });
-  document.getElementById("psk-copy").addEventListener("click", function () {
-    var btn = this, text = val.dataset.key;
-    function done() { btn.textContent = "کپی شد ✓"; setTimeout(function () { btn.textContent = "کپی"; }, 1500); }
-    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done); }
-    else {
-      var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
-      try { document.execCommand("copy"); done(); } catch (e) {}
-      document.body.removeChild(t);
-    }
-  });
-})();
-</script>
 {% endif %}
 {% endblock %}

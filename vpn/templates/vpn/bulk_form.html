@@ -1,0 +1,27 @@
+{% extends "vpn/base.html" %}
+{% load i18n vpn_ui %}
+{% block title %}{% trans "Bulk create" %} - {% trans "IKEv2 Panel" %}{% endblock %}
+{% block content %}
+<div class="page-head"><a class="btn sm icon-only" href="{% url 'users' %}" aria-label="{% trans 'Back' %}">{% icon "back" "rtl-flip" %}</a><h1>{% trans "Create many users" %}</h1></div>
+<div class="layout single">
+  <form method="post" class="card panel" novalidate>
+    {% csrf_token %}
+    <p class="small">{% trans "Up to 200 users with consecutive names and random passwords. The result page has the list, a CSV file, a zip of the Android files and a printable version." %}</p>
+    {% if form.non_field_errors %}<div class="error-box">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="row2">
+      {% include "vpn/_field.html" with field=form.prefix %}
+      {% include "vpn/_field.html" with field=form.count %}
+    </div>
+    <div class="row2">
+      {% include "vpn/_field.html" with field=form.start %}
+      {% include "vpn/_field.html" with field=form.padding %}
+    </div>
+    {% include "vpn/_login_type.html" with u=None %}
+    {% include "vpn/_limits_fields.html" with u=None always_open=True %}
+    <div class="actions form-actions">
+      <button class="btn primary" type="submit" {% if no_methods %}disabled{% endif %}>{% trans "Create" %}</button>
+      <a class="btn" href="{% url 'users' %}">{% trans "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

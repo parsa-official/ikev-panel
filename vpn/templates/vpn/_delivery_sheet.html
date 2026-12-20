@@ -1,0 +1,10 @@
+{% load i18n vpn_ui %}
+<div class="sheet-head">
+  <h2>{% if created %}{% trans "User created:" %}{% else %}{% trans "Connection details:" %}{% endif %} <span class="ltr">{{ u.username }}</span></h2>
+  <button class="icon-btn" type="button" data-sheet-close aria-label="{% trans 'Close' %}">{% icon "x" %}</button>
+</div>
+{% include "vpn/_delivery.html" %}
+<div class="actions form-actions">
+  <a class="btn" href="{% url 'user_detail' u.pk %}">{% trans "User page" %}</a>
+  <button class="btn" type="button" data-sheet-close>{% trans "Close" %}</button>
+</div>

@@ -17,6 +17,7 @@ import json
 import logging
 import re
 import secrets
+import shutil
 import socket
 import string
 import subprocess
@@ -27,6 +28,8 @@ from pathlib import Path
 from typing import Dict, List
 
 from django.conf import settings
+
+from . import hostctl, ikelimit
 
 log = logging.getLogger("vpn.backend")
 
@@ -173,9 +176,9 @@ class BrooogBackend:
                 check=False,
             )
         except FileNotFoundError:
-            raise BackendError("دستور پیدا نشد: %s" % cmd[0])
+            raise BackendError("command not found: %s" % cmd[0])
         except subprocess.TimeoutExpired:
-            raise BackendError("دستور بیش از %s ثانیه طول کشید: %s" % (self.timeout, shown))
+            raise BackendError("command timed out after %s s: %s" % (self.timeout, shown))
         output = proc.stdout.decode("utf-8", "replace").strip()
         if secret:
             output = output.replace(secret, "***")
@@ -183,7 +186,7 @@ class BrooogBackend:
             if already_ok and already_ok in output:  # already gone: that is what we wanted
                 log.info("ran %s (%s)", shown, already_ok)
                 return output
-            raise BackendError("%s (کد %s): %s" % (shown, proc.returncode, output[-300:]))
+            raise BackendError("%s (exit %s): %s" % (shown, proc.returncode, output[-300:]))
         log.info("ran %s", shown)  # never the output: it contains passwords
         return output
 
@@ -201,7 +204,7 @@ class BrooogBackend:
         try:
             return (settings.VPN_CERT_CLIENTS_DIR / ("%s.pass" % username)).read_text("utf-8").strip()
         except OSError as exc:
-            raise BackendError("رمز فایل p12 خوانده نشد: %s" % exc)
+            raise BackendError("could not read the .p12 password file: %s" % exc)
 
     def del_cert(self, username):
         """brooog REVOKES it (CRL, revocation = strict), so it can never connect again. Open sessions are cut by the worker."""
@@ -272,19 +275,54 @@ class BrooogBackend:
     def psk_new(self):
         self._run(self.psk_new_cmd)
 
+    # ------------------------------------------------------------ rate limit on new IKE connections (iptables raw)
+    def _iptables(self, args):
+        try:
+            proc = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  timeout=20, check=False)
+        except FileNotFoundError:
+            return 127, "iptables not found"
+        except subprocess.TimeoutExpired:
+            return 124, "iptables timed out"
+        return proc.returncode, proc.stdout.decode("utf-8", "replace")
+
+    def ike_limit_sync(self, enabled, rate, burst):
+        try:
+            return ikelimit.sync(self._iptables, enabled, rate, burst)
+        except ikelimit.LimitError as exc:
+            raise BackendError("IKE rate limit: %s" % exc)
+
+    def ike_limit_remove(self):
+        try:
+            return ikelimit.remove(self._iptables)
+        except ikelimit.LimitError as exc:
+            raise BackendError("IKE rate limit: %s" % exc)
+
+    # ------------------------------------------------------------ the panel itself
+    def apply_panel_access(self, port, address):
+        """New port/address: edit the env file, open the firewall for the port. The caller restarts the web unit."""
+        if not shutil.which(settings.PANEL_FW_CMD[0]):
+            raise BackendError("firewall helper not found: %s (run deploy/install.sh again)" % settings.PANEL_FW_CMD[0])
+        url = hostctl.update_access(settings.PANEL_ENV_FILE, port, address)
+        self._run(settings.PANEL_FW_CMD)
+        return url
+
+    def restart_panel_web(self):
+        self._run(settings.PANEL_RESTART_CMD)
+
     # ------------------------------------------------------------ sessions
     def _session(self):
         try:
             import vici
         except ImportError:
-            raise BackendError("پکیج vici نصب نیست (pip install vici)")
+            raise BackendError("the vici package is not installed (pip install vici)")
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         sock.settimeout(15)
         try:
             sock.connect(self.socket_path)
         except OSError as exc:
             sock.close()
-            raise BackendError("وصل شدن به strongSwan (%s) نشد: %s" % (self.socket_path, exc))
+            raise BackendError("could not connect to strongSwan (%s): %s" % (self.socket_path, exc))
         return vici.Session(sock), sock
 
     @staticmethod
@@ -328,7 +366,7 @@ class BrooogBackend:
                         item.children.append(ChildCounter(key="%s:%s" % (ike_id, t(child.get("uniqueid"))), bytes_total=total))
                     result.append(item)
         except Exception as exc:  # vici raises its own exception types
-            raise BackendError("خواندن اتصال‌ها از strongSwan نشد: %s" % exc)
+            raise BackendError("could not read connections from strongSwan: %s" % exc)
         finally:
             sock.close()
         return result
@@ -339,7 +377,7 @@ class BrooogBackend:
             for _ in session.terminate({"ike-id": str(ike_id), "timeout": "5000"}):
                 pass
         except Exception as exc:
-            raise BackendError("قطع اتصال %s نشد: %s" % (ike_id, exc))
+            raise BackendError("could not terminate connection %s: %s" % (ike_id, exc))
         finally:
             sock.close()
 
@@ -445,6 +483,48 @@ class FakeBackend:
         state["psk"] = self._random(24)
         self._save(state)
 
+    # rate limit on new IKE connections: a tiny fake raw table kept in the state file
+    def _fake_iptables(self, args):
+        state = self._load()
+        rules = state.setdefault("raw_rules", [])
+        if args[:3] != ["iptables", "-t", "raw"]:
+            return 1, "fake iptables only knows the raw table"
+        action, rest = args[3], args[4:]
+        if action == "-S":
+            return 0, "-P PREROUTING ACCEPT\n" + "".join("-A PREROUTING %s\n" % r for r in rules)
+        spec = " ".join(rest[1:])
+        if action == "-C":
+            return (0, "") if spec in rules else (1, "no such rule")
+        if action == "-I":
+            rules.insert(0, spec)
+        elif action == "-D":
+            if spec not in rules:
+                return 1, "no such rule"
+            rules.remove(spec)
+        self._save(state)
+        return 0, ""
+
+    def ike_limit_sync(self, enabled, rate, burst):
+        try:
+            return ikelimit.sync(self._fake_iptables, enabled, rate, burst)
+        except ikelimit.LimitError as exc:
+            raise BackendError("IKE rate limit: %s" % exc)
+
+    def ike_limit_remove(self):
+        try:
+            return ikelimit.remove(self._fake_iptables)
+        except ikelimit.LimitError as exc:
+            raise BackendError("IKE rate limit: %s" % exc)
+
+    # the panel itself: only the (fake) env file is edited
+    def apply_panel_access(self, port, address):
+        return hostctl.update_access(settings.PANEL_ENV_FILE, port, address)
+
+    def restart_panel_web(self):
+        state = self._load()
+        state["web_restarts"] = state.get("web_restarts", 0) + 1
+        self._save(state)
+
     def list_sessions(self):
         state = self._load()
         out = []
@@ -510,4 +590,4 @@ def get_backend():
         return FakeBackend()
     if settings.VPN_BACKEND == "brooog":
         return BrooogBackend()
-    raise BackendError("VPN_BACKEND نامعتبر است: %s" % settings.VPN_BACKEND)
+    raise BackendError("invalid VPN_BACKEND: %s" % settings.VPN_BACKEND)

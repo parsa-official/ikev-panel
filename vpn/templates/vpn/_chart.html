@@ -1,0 +1,5 @@
+{% load i18n vpn_ui %}
+<svg class="chart" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="{% trans 'Daily traffic' %}">
+  {% for b in chart.bars %}<rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="1.2" {% if not b.bytes %}class="zero"{% endif %}><title>{{ b.date|jdate }} · {{ b.bytes|size }}</title></rect>{% endfor %}
+</svg>
+<div class="small chart-legend"><span>{% trans "30 days ago" %}</span><span>{% blocktrans trimmed with peak=chart.peak|size %}Busiest day: {{ peak }}{% endblocktrans %}</span><span>{% trans "Today" %}</span></div>

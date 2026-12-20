@@ -1,163 +1,77 @@
 {% extends "vpn/base.html" %}
-{% load vpn_fa %}
+{% load i18n vpn_ui %}
+{% block title %}{% trans "Dashboard" %} - {% trans "IKEv2 Panel" %}{% endblock %}
 {% block content %}
 
 {% if health == "never" %}
-  <div class="banner warn">سرویس پس‌زمینه (worker) هنوز یه بار هم اجرا نشده. تا وقتی اجرا نشه، یوزرها روی سرور ساخته نمی‌شن و مصرف شمرده نمی‌شه. وضعیتش: <code>systemctl status ikevpanel-worker</code></div>
+  <div class="banner warn">{% trans "The background service (worker) has never run. Until it does, users are not created on the server and usage is not counted. Status:" %} <code>systemctl status ikevpanel-worker</code></div>
 {% elif health == "stale" %}
-  <div class="banner bad">سرویس پس‌زمینه از {{ worker.last_run|ago }} اجرا نشده. انقضا و سقف حجم الان اعمال نمی‌شن. بررسی کن: <code>journalctl -u ikevpanel-worker -n 50</code></div>
+  <div class="banner bad">{% blocktrans trimmed with ago=worker.last_run|ago %}The background service has not run since {{ ago }}. Expiry and traffic limits are not being applied right now. Check:{% endblocktrans %} <code>journalctl -u ikevpanel-worker -n 50</code></div>
 {% elif health == "error" %}
-  <div class="banner warn">سرویس پس‌زمینه اجرا می‌شه ولی خطا داد: <code>{{ worker.last_error }}</code></div>
+  <div class="banner warn">{% trans "The background service is running but reported an error:" %} <code>{{ worker.last_error }}</code></div>
 {% endif %}
-
-{% if not server.known %}
-  <div class="banner warn">هنوز اطلاعات سرور خونده نشده. بعد از اولین اجرای worker اینجا وضعیت strongSwan، گواهی و روش‌های ورود نشون داده می‌شه.</div>
-{% else %}
-<section class="strip card">
-  <div><span class="dot {% if server.strongswan_active %}on{% endif %}"></span>strongSwan: <b>{% if server.strongswan_active %}روشن{% else %}خاموش!{% endif %}</b></div>
-  <div>گواهی سرور:
-    <b>{% if server.own_ca %}CA اختصاصی{% elif server.cert_type == "letsencrypt" %}Let's Encrypt{% else %}نامعلوم{% endif %}</b>
-    {% if server.cert_expires_at %}<span class="small {% if server.cert_days_left < 30 %}warn-text{% endif %}">تا {{ server.cert_expires_at|jdate }} ({{ server.cert_days_left|fa }} روز)</span>{% endif %}
-  </div>
-  <div>روش‌های ورود:
-    <span class="chip {% if server.eap_on %}on{% endif %}">رمز</span>
-    <span class="chip {% if server.cert_on %}on{% endif %}">گواهی</span>
-    <span class="chip {% if server.psk_on %}on{% endif %}">PSK</span>
-  </div>
-  <div>دستگاه‌های وصل: <b>{{ server.devices_online|fa }}</b>{% if server.pool_size %} از {{ server.pool_size|fa }} <span class="small">(آدرس‌های {{ server.pool }})</span>{% endif %}</div>
-</section>
+{% if info.known and not info.strongswan_active %}<div class="banner bad">{% trans "strongSwan is stopped on the server, so nobody can connect." %}</div>{% endif %}
 {% for h in hints %}
-  <div class="banner warn">روش «{{ h.label }}» روی سرور خاموشه. برای روشن کردنش روی سرور بزن (روش‌های روشنِ الان رو هم نگه می‌داره): <code>{{ h.command }}</code>
-    <div class="small">حواست باشه: این دستور نصب brooog رو دوباره اجرا می‌کنه و strongSwan ری‌استارت می‌شه؛ اتصال‌ها یه لحظه قطع می‌شن (گواهی CA عوض نمی‌شه).</div></div>
+  <div class="banner warn">{% blocktrans trimmed with label=h.label %}The sign-in method “{{ label }}” is off on the server. To turn it on, run this on the server (it keeps the methods that are on now):{% endblocktrans %} <code>{{ h.command }}</code>
+    <div class="small">{% trans "This re-runs the brooog install: strongSwan restarts and connections drop for a moment (the CA certificate does not change)." %}</div></div>
 {% endfor %}
-{% endif %}
 
+<h2 class="section-title first">{% trans "Server status" %}</h2>
+{% include "vpn/_status_cards.html" %}
+
+<h2 class="section-title">{% trans "Users" %}</h2>
 <section class="stats">
-  <div class="stat hero">
-    <div class="label">یوزر فعال</div>
-    <div class="value">{{ counts.active|fa }}</div>
-    <div class="sub">از {{ counts.total|fa }} یوزر</div>
-  </div>
-  <div class="stat">
-    <div class="label">آنلاین</div>
-    <div class="value">{{ counts.online_users|fa }}</div>
-    <div class="sub">{{ counts.online_devices|fa }} دستگاه وصل{% if worker.unmanaged_online %}، {{ worker.unmanaged_online|fa }} اتصال خارج از پنل (مثلاً PSK){% endif %}</div>
-  </div>
-  <div class="stat">
-    <div class="label">منقضی</div>
-    <div class="value">{{ counts.expired|fa }}</div>
-    <div class="sub">حجم تمام: {{ counts.quota|fa }}</div>
-  </div>
-  <div class="stat">
-    <div class="label">غیرفعال</div>
-    <div class="value">{{ counts.disabled|fa }}</div>
-    <div class="sub">دستی خاموش شده</div>
-  </div>
-  <div class="stat">
-    <div class="label">مصرف کل</div>
-    <div class="value" style="font-size:1.5rem">{{ counts.traffic|size }}</div>
-    <div class="sub">آخرین بررسی: {{ worker.last_ok|ago }}</div>
-  </div>
+  <div class="stat hero"><div class="label">{% trans "Active users" %}</div><div class="value">{{ counts.active|num }}</div><div class="sub">{% blocktrans trimmed with total=counts.total|num %}of {{ total }} users{% endblocktrans %}</div></div>
+  <div class="stat"><div class="label">{% trans "Online" %}</div><div class="value">{{ counts.online_users|num }}</div>
+    <div class="sub">{% blocktrans trimmed with n=counts.online_devices|num %}{{ n }} devices{% endblocktrans %}{% if worker.unmanaged_online %}, {% blocktrans trimmed with n=worker.unmanaged_online|num %}{{ n }} outside the panel{% endblocktrans %}{% endif %}</div></div>
+  <div class="stat"><div class="label">{% trans "Expired" %}</div><div class="value">{{ counts.expired|num }}</div><div class="sub">{% blocktrans trimmed with n=counts.quota|num %}Out of traffic: {{ n }}{% endblocktrans %}</div></div>
+  <div class="stat"><div class="label">{% trans "Disabled" %}</div><div class="value">{{ counts.disabled|num }}</div><div class="sub">{% trans "Turned off by hand" %}</div></div>
+  <div class="stat"><div class="label">{% trans "Total user traffic" %}</div><div class="value value-sm">{{ counts.traffic|size }}</div><div class="sub">{% blocktrans trimmed with ago=worker.last_ok|ago %}Last check: {{ ago }}{% endblocktrans %}</div></div>
 </section>
 
 {% if unmanaged %}
 <div class="card panel unmanaged">
-  <h2>یوزرهای روی سرور که توی پنل نیستن</h2>
-  <p class="small">این‌ها روی سرور هستن (مثلاً موقع نصب یا با دست ساخته شدن) ولی پنل مدیریتشون نمی‌کنه. با «اضافه به پنل» بدون انقضا و بدون سقف وارد پنل می‌شن و چیزی روی سرور عوض نمی‌شه.</p>
-  <table>
-    <tbody>
+  <h2>{% trans "Logins on the server that are not in the panel" %}</h2>
+  <p class="small">{% trans "These exist on the server (made at install time or by hand) but the panel does not manage them. “Add to panel” brings them in with no expiry and no limit, and changes nothing on the server. If a customer with the same name and the other login type is already in the panel, the login is added to that customer." %}</p>
+  <div class="urows">
     {% for item in unmanaged %}
-      <tr>
-        <td><span class="ltr">{{ item.row.name }}</span></td>
-        <td><span class="badge type {{ item.row.kind }}">{% if item.row.kind == "cert" %}گواهی{% else %}رمز{% endif %}</span></td>
-        <td>
-          {% if item.conflict %}<span class="small">یوزری با این نام توی پنل هست</span>
-          {% else %}
-          <form class="inline" method="post" action="{% url 'unmanaged_import' item.row.pk %}">{% csrf_token %}<button class="btn sm" type="submit">اضافه به پنل</button></form>
-          {% endif %}
-        </td>
-      </tr>
+      <div class="urow">
+        <span class="uname ltr">{{ item.row.name }}</span>
+        <span class="badge type {{ item.row.kind }}">{% if item.row.kind == "cert" %}{% trans "Android file" %}{% else %}{% trans "Username & password" %}{% endif %}</span>
+        <span class="push">
+          {% if item.conflict %}<span class="small">{% trans "A user with this name is already in the panel" %}</span>
+          {% else %}<form class="inline" method="post" action="{% url 'unmanaged_import' item.row.pk %}">{% csrf_token %}<button class="btn sm" type="submit">{% if item.merge %}{% trans "Add to existing user" %}{% else %}{% trans "Add to panel" %}{% endif %}</button></form>{% endif %}
+        </span>
+      </div>
     {% endfor %}
-    </tbody>
-  </table>
+  </div>
 </div>
 {% endif %}
 
-<div class="toolbar">
-  <nav class="tabs">
-    {% for key, label in filters %}
-      <a href="?f={{ key }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="{% if key == current %}on{% endif %}">{{ label }}</a>
-    {% endfor %}
-  </nav>
-  <form class="search" method="get">
-    <input type="hidden" name="f" value="{{ current }}">
-    <input type="search" name="q" value="{{ q }}" placeholder="جستجوی نام یا یادداشت">
-  </form>
+<div class="dash-cols">
+  <section class="card panel">
+    <h2>{% trans "VPN traffic, last 30 days" %} <span class="small fw-normal">· {% blocktrans trimmed with total=chart.total|size %}total {{ total }}{% endblocktrans %}</span></h2>
+    {% include "vpn/_chart.html" %}
+  </section>
+  <section class="card panel">
+    <h2>{% trans "Top users this month" %}</h2>
+    {% if top %}
+      <div class="toplist">
+        {% for t in top %}
+          <div class="toprow"><a href="{% url 'user_detail' t.id %}" class="ltr">{{ t.name }}</a><span class="num">{{ t.bytes|size }}</span>
+            <div class="bar"><span style="width:{{ t.pct }}%"></span></div></div>
+        {% endfor %}
+      </div>
+    {% else %}<p class="small">{% trans "No usage recorded yet (it is recorded daily once the worker runs)." %}</p>{% endif %}
+  </section>
 </div>
 
-<div class="card table-wrap">
-  {% if users %}
-  <table>
-    <thead>
-      <tr>
-        <th>نام کاربری</th>
-        <th>روش</th>
-        <th>وضعیت</th>
-        <th>اتصال</th>
-        <th>مصرف</th>
-        <th>انقضا</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-    {% for u in users %}
-      <tr>
-        <td>
-          <a href="{% url 'user_detail' u.pk %}" class="ltr">{{ u.username }}</a>
-          {% if u.note %}<div class="note">{{ u.note|truncatechars:40 }}</div>{% endif %}
-        </td>
-        <td><span class="badge type {{ u.auth_type }}">{% if u.is_cert %}گواهی{% else %}رمز{% endif %}</span></td>
-        <td>
-          <span class="badge {{ u.status }}">{{ u.get_status_display }}</span>
-          {% if u.last_error %}<span class="sync" title="{{ u.last_error }}">⚠ خطا</span>
-          {% elif not u.in_sync %}<span class="sync" title="منتظر اعمال روی سرور">⏳</span>{% endif %}
-        </td>
-        <td>
-          {% if u.online %}<span class="dot on"></span>{{ u.online|fa }}{% if u.max_devices %} از {{ u.max_devices|fa }}{% endif %} دستگاه
-          {% else %}<span class="dot"></span><span class="small">{{ u.last_seen|ago }}</span>{% if u.max_devices %} <span class="small">· سقف {{ u.max_devices|fa }} دستگاه</span>{% endif %}{% endif %}
-        </td>
-        <td>
-          {{ u.used_bytes|size }}{% if u.traffic_limit %} <span class="small">از {{ u.traffic_limit|size }}</span>{% else %} <span class="small">/ نامحدود</span>{% endif %}
-          {% if u.usage_percent is not None %}
-            <div class="bar {% if u.usage_percent >= 100 %}full{% elif u.usage_percent >= 80 %}high{% endif %}"><span style="width:{{ u.usage_percent }}%"></span></div>
-          {% endif %}
-        </td>
-        <td>
-          {% if u.expires_at %}
-            {% if u.days_left %}{{ u.days_left|fa }} روز{% else %}تمام شده{% endif %}
-            <div class="small">{{ u.expires_at|jdate }}</div>
-          {% else %}<span class="small">بدون انقضا</span>{% endif %}
-        </td>
-        <td>
-          <div class="actions">
-            {% if u.expires_at %}
-            <form class="inline" method="post" action="{% url 'user_extend' u.pk %}">
-              {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-              <button class="btn sm" type="submit" title="سی روز به انقضا اضافه می‌شه">تمدید ۳۰ روز</button>
-            </form>
-            {% endif %}
-            <a class="btn sm" href="{% url 'user_detail' u.pk %}">ویرایش</a>
-          </div>
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-    <div class="empty">
-      {% if q or current != "all" %}یوزری با این فیلتر پیدا نشد.
-      {% else %}هنوز یوزری نساختی. <a href="{% url 'user_create' %}">اولین یوزر رو بساز</a>{% endif %}
-    </div>
-  {% endif %}
+{% if online_now %}
+<h2 class="section-title">{% trans "Online now" %} <span class="spacer"><a href="{% url 'live' %}">{% trans "All connections" %} {% icon "forward" "rtl-flip" %}</a></span></h2>
+<div class="card panel list-panel">
+  {% for u in online_now %}
+    <div class="frow"><span class="dot on"></span><a class="fv ltr" href="{% url 'user_detail' u.pk %}">{{ u.username }}</a><span class="small num">{% blocktrans trimmed with n=u.online|num %}{{ n }} devices{% endblocktrans %} · {{ u.used_bytes|size }}</span></div>
+  {% endfor %}
 </div>
+{% endif %}
 {% endblock %}

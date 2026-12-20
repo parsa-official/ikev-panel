@@ -1,0 +1,7 @@
+[Unit]
+Description=IKEv2 panel - sync the web certificate from Let's Encrypt
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ikevpanel-cert

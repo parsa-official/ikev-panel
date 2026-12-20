@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Firewall rule for the panel's own port (the port in PANEL_BIND), managed by the installer.
+#
+#   ikevpanel-fw apply    open TCP <port> (when the panel listens on a public address) and drop rules for old ports
+#   ikevpanel-fw remove   drop every rule this panel made: the web port rule here, and the IKE rate-limit rule in the raw table
+#   ikevpanel-fw check    only read the settings and say what apply would do (exit 1 when they are unusable)
+#
+# It only touches INPUT rules tagged with the comment "ikevpanel-web". Ports 80, 443 and 3000 belong to other
+# projects on this server (Docker, nginx, ...): this script refuses to open them and never changes Docker's chains.
+set -u
+
+ENVF="${IKEVPANEL_ENV:-/etc/ikevpanel.env}"
+TAG="ikevpanel-web"
+RESERVED=" 80 443 3000 "
+
+say() { printf 'ikevpanel-fw: %s\n' "$*"; }
+
+bind="$(sed -n 's/^PANEL_BIND=//p' "$ENVF" 2>/dev/null | tail -n 1 | tr -d "\"'")"
+bind="${bind:-127.0.0.1:8000}"
+host="${bind%:*}"
+port="${bind##*:}"
+
+valid_port() { case "$port" in ''|*[!0-9]*) return 1 ;; esac; [ "$port" -ge 1 ] && [ "$port" -le 65535 ]; }
+
+public=0
+case "$host" in 127.*|localhost|::1) ;; *) public=1 ;; esac
+
+mode="${1:-apply}"
+
+if [ "$mode" = "check" ]; then
+    valid_port || { say "PANEL_BIND has no usable port: $bind" >&2; exit 1; }
+    case "$RESERVED" in *" $port "*) say "port $port belongs to another project; choose another" >&2; exit 1 ;; esac
+    if [ "$public" = 1 ]; then say "would open TCP $port"; else say "panel is local only ($host): no rule needed"; fi
+    exit 0
+fi
+
+command -v iptables >/dev/null 2>&1 || { say "iptables not found, firewall left alone"; exit 0; }
+
+# every INPUT rule we made, as "port<TAB>rule words"
+tagged_rules() {
+    iptables -S INPUT 2>/dev/null | while read -r line; do
+        case "$line" in
+            *"--comment $TAG"*) ;;
+            *) continue ;;
+        esac
+        p="$(printf '%s\n' "$line" | sed -n 's/.*--dport \([0-9][0-9]*\).*/\1/p')"
+        printf '%s\t%s\n' "$p" "$line"
+    done
+}
+
+delete_rules() {   # delete_rules [keep-port]
+    keep="${1:-}"
+    tagged_rules | while IFS="$(printf '\t')" read -r p rule; do
+        [ -n "$keep" ] && [ "$p" = "$keep" ] && continue
+        # shellcheck disable=SC2086  # the rule is a list of plain words from "iptables -S"
+        set -- $rule
+        shift   # drop "-A"
+        iptables -D "$@" 2>/dev/null && say "closed old rule for port ${p:-?}"
+    done
+}
+
+# the rate limit on new IKE connections (made by `manage.py ike_limit`): raw table, comment exactly "ikevpanel"
+delete_raw_rules() {
+    iptables -t raw -S PREROUTING 2>/dev/null | while read -r line; do
+        case "$line " in
+            *"--comment ikevpanel "*) ;;
+            *) continue ;;
+        esac
+        # shellcheck disable=SC2086  # the rule is a list of plain words from "iptables -S"
+        set -- $line
+        shift   # drop "-A"
+        iptables -t raw -D "$@" 2>/dev/null && say "removed the IKE rate-limit rule"
+    done
+}
+
+case "$mode" in
+    remove)
+        delete_rules
+        delete_raw_rules
+        ;;
+    apply)
+        if ! valid_port; then say "PANEL_BIND has no usable port ($bind): firewall left alone" >&2; exit 0; fi
+        case "$RESERVED" in *" $port "*) say "refusing to touch port $port (another project's): firewall left alone" >&2; exit 0 ;; esac
+        if [ "$public" = 0 ]; then
+            delete_rules
+            say "panel listens on $host only: no public rule"
+            exit 0
+        fi
+        if ! iptables -C INPUT -p tcp --dport "$port" -m comment --comment "$TAG" -j ACCEPT 2>/dev/null; then
+            iptables -I INPUT 1 -p tcp --dport "$port" -m comment --comment "$TAG" -j ACCEPT && say "opened TCP $port"
+        fi
+        delete_rules "$port"
+        ;;
+    *)
+        echo "usage: ikevpanel-fw apply|remove|check" >&2
+        exit 2
+        ;;
+esac
+exit 0

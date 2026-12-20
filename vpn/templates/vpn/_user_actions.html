@@ -1,0 +1,21 @@
+{% load i18n vpn_ui %}
+<div class="actions">
+  <button class="btn sm soft" type="button" hx-get="{% url 'user_delivery' u.pk %}" hx-target="#sheet-body" hx-swap="innerHTML" title="{% trans 'Connection details to send to the customer' %}">{% icon "send" %} {% trans "Card" %}</button>
+  <details class="menu">
+    <summary class="btn sm icon-only" aria-label="{% trans 'More actions' %}" aria-haspopup="menu">{% icon "more" %}</summary>
+    <div class="menu-list" role="menu">
+      <button type="button" role="menuitem" hx-post="{% url 'user_quick' u.pk 'extend30' %}">{% icon "calendar" %} {% trans "+30 days" %}</button>
+      <button type="button" role="menuitem" hx-post="{% url 'user_quick' u.pk 'traffic10' %}">{% icon "zap" %} {% trans "+10 GB" %}</button>
+      <button type="button" role="menuitem" hx-post="{% url 'user_quick' u.pk 'traffic50' %}">{% icon "zap" %} {% trans "+50 GB" %}</button>
+      <button type="button" role="menuitem" hx-post="{% url 'user_quick' u.pk 'reset_usage' %}">{% icon "reset" %} {% trans "Reset usage" %}</button>
+      <button type="button" role="menuitem" hx-post="{% url 'user_quick' u.pk 'toggle' %}">{% icon "power" %} {% if u.status == "disabled" %}{% trans "Enable" %}{% else %}{% trans "Disable" %}{% endif %}</button>
+      <hr>
+      <a role="menuitem" href="{% url 'user_detail' u.pk %}">{% icon "sliders" %} {% trans "Edit" %}</a>
+      {% customer_link u as link %}
+      <button type="button" role="menuitem" data-copy-text="{{ link }}">{% icon "link" %} {% trans "Copy status link" %}</button>
+      <hr>
+      <button type="button" role="menuitem" class="dangerous" hx-post="{% url 'user_delete' u.pk %}" hx-vals='{"from":"list"}'
+              hx-confirm="{% if u.has_cert %}{% blocktrans trimmed with name=u.username %}Delete user {{ name }}? Their connection is cut and their certificate is revoked.{% endblocktrans %}{% else %}{% blocktrans trimmed with name=u.username %}Delete user {{ name }}? Their connection is cut.{% endblocktrans %}{% endif %}">{% icon "trash" %} {% trans "Delete" %}</button>
+    </div>
+  </details>
+</div>

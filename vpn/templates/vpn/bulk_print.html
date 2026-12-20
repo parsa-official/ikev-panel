@@ -1,0 +1,17 @@
+{% extends "vpn/base.html" %}
+{% load i18n vpn_ui %}
+{% block title %}{% trans "Print users" %}{% endblock %}
+{% block content %}
+<div class="page-head no-print"><a class="btn sm icon-only" href="{% url 'bulk_result' batch %}" aria-label="{% trans 'Back' %}">{% icon "back" "rtl-flip" %}</a><h1>{% trans "Printable version" %}</h1><div class="spacer"><button class="btn primary" type="button" onclick="window.print()">{% trans "Print" %}</button></div></div>
+<div class="print-grid">
+  {% for r in rows %}
+  <div class="print-card">
+    <div><b class="ltr">{{ r.u.username }}</b></div>
+    {% if r.u.has_eap %}<div>{% trans "Password" %}: <span class="ltr">{{ r.u.password }}</span></div>{% endif %}
+    {% if r.u.has_cert and r.u.p12_password %}<div>{% trans "Android file password" %}: <span class="ltr">{{ r.u.p12_password }}</span></div>{% endif %}
+    <div class="small">{% trans "Status and files:" %}</div>
+    <div class="ltr small">{{ r.link }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

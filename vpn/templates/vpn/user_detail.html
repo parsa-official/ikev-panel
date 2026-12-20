@@ -1,0 +1,78 @@
+{% extends "vpn/base.html" %}
+{% load i18n vpn_ui %}
+{% block title %}{{ u.username }} - {% trans "IKEv2 Panel" %}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <a class="btn sm icon-only" href="{% url 'users' %}" aria-label="{% trans 'Back' %}">{% icon "back" "rtl-flip" %}</a>
+  <h1><span class="ltr">{{ u.username }}</span></h1>
+  <span class="badge {{ u.status }}">{{ u.get_status_display }}</span>
+  <span class="logins">{% if u.has_eap %}📱{% endif %}{% if u.has_cert %}🤖{% endif %}</span>
+  {% if u.android_file_changed %}<span class="badge warn">{% trans "The Android file changed: send it again" %}</span>{% endif %}
+</div>
+
+<div class="layout">
+  <div class="stack">
+    <form method="post" class="card panel" novalidate>
+      {% csrf_token %}
+      <h2>{% trans "Edit" %}</h2>
+      {% if form.non_field_errors %}<div class="error-box">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      {% include "vpn/_login_type.html" %}
+      <div id="password-row">{% include "vpn/_field.html" with field=form.password %}</div>
+      {% include "vpn/_limits_fields.html" with always_open=True %}
+      {% include "vpn/_field.html" with field=form.enabled check=True %}
+      {% include "vpn/_field.html" with field=form.reset_usage check=True %}
+      {% if u.has_cert %}<div class="banner warn small-banner">{% trans "Deleting, expiring, running out of traffic or disabling the user revokes the Android certificate for good. To renew, a new file is made and must be installed again on the phone. Renewing a user who is still active does not touch the certificate." %}</div>{% endif %}
+      <div class="actions form-actions">
+        <button class="btn primary" type="submit">{% trans "Save" %}</button>
+        <a class="btn" href="{% url 'users' %}">{% trans "Back" %}</a>
+      </div>
+    </form>
+
+    <section class="card panel" id="usage">
+      <h2>{% trans "Usage, last 30 days" %} <span class="small fw-normal">· {{ chart.total|size }}</span></h2>
+      {% include "vpn/_chart.html" %}
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card panel">
+      <h2>{% trans "Status" %}</h2>
+      <dl class="info">
+        <dt>{% trans "Connection" %}</dt>
+        <dd>{% if u.online %}<span class="dot on"></span>{% if u.max_devices %}{% blocktrans trimmed with n=u.online|num m=u.max_devices|num %}{{ n }} of {{ m }} devices connected{% endblocktrans %}{% else %}{% blocktrans trimmed count counter=u.online with n=u.online|num %}{{ n }} device connected{% plural %}{{ n }} devices connected{% endblocktrans %}{% endif %}{% elif u.never_connected %}<span class="dot"></span>{% trans "Not connected yet" %}{% else %}<span class="dot"></span>{% blocktrans trimmed with ago=u.last_seen|ago %}Last seen {{ ago }}{% endblocktrans %}{% endif %}</dd>
+        <dt>{% trans "Usage" %}</dt>
+        <dd class="num">{{ u.used_bytes|size }}{% if u.traffic_limit %} / {{ u.traffic_limit|size }} <span class="small">({% blocktrans trimmed with left=u.remaining_bytes|size %}{{ left }} left{% endblocktrans %})</span>{% else %} / {% trans "unlimited" %}{% endif %}</dd>
+        <dt>{% trans "Expiry" %}</dt>
+        <dd>{% if u.waiting_first_use %}{% blocktrans trimmed with n=u.first_use_days|num %}From first connection ({{ n }} days){% endblocktrans %}{% elif u.expires_at %}{{ u.expires_at|jdate:True }} <span class="small">({% blocktrans trimmed count counter=u.days_left with n=u.days_left|num %}{{ n }} day{% plural %}{{ n }} days{% endblocktrans %})</span>{% else %}{% trans "No expiry" %}{% endif %}</dd>
+        {% if u.reset_interval != "none" %}<dt>{% trans "Traffic reset" %}</dt><dd>{{ u.get_reset_interval_display }}{% if u.next_reset_at %} <span class="small">({% blocktrans trimmed with d=u.next_reset_at|jdate %}next: {{ d }}{% endblocktrans %})</span>{% endif %}</dd>{% endif %}
+        <dt>{% trans "On the server" %}</dt>
+        <dd>{% if u.in_sync %}{% if u.provisioned %}{% trans "Active ✓" %}{% else %}{% trans "Removed" %}{% endif %}{% else %}{% trans "Waiting to be applied ⏳" %}{% endif %}</dd>
+        <dt>{% trans "Created" %}</dt>
+        <dd>{{ u.created_at|jdate }}</dd>
+        {% if u.has_cert %}<dt>{% trans "File version" %}</dt><dd class="num">{{ u.cert_generation|num }}</dd>{% endif %}
+      </dl>
+      {% if u.last_error %}<div class="error-box">{% trans "Last error:" %} <span dir="ltr">{{ u.last_error }}</span></div>{% endif %}
+      {% if cert_off %}<div class="banner warn small-banner">{% trans "File login is not turned on on the server. Run this on the server:" %} <code>{{ enable_cert }}</code> {% trans "(connections drop for a moment)." %}</div>{% endif %}
+    </section>
+
+    <section class="card panel" id="delivery">
+      <h2>{% trans "Connection details" %}</h2>
+      {% include "vpn/_delivery.html" %}
+    </section>
+
+    <section class="card panel" id="link">
+      <h2>{% trans "Customer link" %}</h2>
+      <div class="qr">{{ qr }}</div>
+      <p class="small">{% trans "With this link the customer sees their status, remaining traffic and their own files. The QR code is the same link." %}</p>
+      <form method="post" action="{% url 'user_token_regenerate' u.pk %}" data-confirm="{% trans 'Make a new link? The old link will stop working.' %}">
+        {% csrf_token %}<button class="btn sm" type="submit">{% icon "reset" %} {% trans "Make a new link" %}</button>
+      </form>
+    </section>
+
+    <form method="post" action="{% url 'user_delete' u.pk %}" data-confirm="{% if u.has_cert %}{% blocktrans trimmed with name=u.username %}Delete user {{ name }}? Their connection is cut and their certificate is revoked.{% endblocktrans %}{% else %}{% blocktrans trimmed with name=u.username %}Delete user {{ name }}? Their connection is cut.{% endblocktrans %}{% endif %}">
+      {% csrf_token %}<button class="btn danger block" type="submit">{% icon "trash" %} {% trans "Delete user" %}</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

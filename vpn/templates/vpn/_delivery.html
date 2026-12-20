@@ -1,0 +1,53 @@
+{% load i18n vpn_ui %}
+<div class="delivery" id="delivery"{% if d.pending and not d.public %} hx-get="{% url 'user_delivery' u.pk %}?part=card" hx-trigger="every 4s" hx-target="this" hx-swap="outerHTML"{% endif %}>
+  {% if not d.tabs %}<p class="small">{% trans "This user has no login." %}</p>{% endif %}
+  {% if u.status != "active" and not d.public %}<div class="banner warn small-banner">{% blocktrans trimmed with status=u.get_status_display %}This user is not active right now ({{ status }}); the details below do not work until it is active again.{% endblocktrans %}</div>{% endif %}
+  {% if d.tabs|length > 1 %}
+  <div class="dtabs" role="tablist">
+    {% for t in d.tabs %}<button type="button" class="{% if forloop.first %}on{% endif %}" data-pane="pane-{{ t.key }}">{{ t.icon }} {{ t.short }}</button>{% endfor %}
+  </div>
+  {% endif %}
+  {% for t in d.tabs %}
+  <div class="dpane {% if forloop.first or d.tabs|length == 1 %}on{% endif %}" id="pane-{{ t.key }}">
+    {% if d.tabs|length == 1 %}<h3 class="pane-title">{{ t.icon }} {{ t.title }}</h3>{% endif %}
+    {% if t.changed and not d.public %}<div class="note-changed">⚠ {% trans "The Android file changed: the old certificate was revoked and this one is new. Send it again and have the customer install it." %}</div>{% endif %}
+    {% if t.pending %}<p class="small">⏳ {{ t.pending_text }}</p>{% endif %}
+    {% for f in t.fields %}
+      <div class="frow">
+        <span class="fl">{{ f.label }}</span>
+        {% if f.secret %}
+          <span class="fv ltr" id="sec-{{ t.key }}-{{ forloop.counter }}" data-secret="{{ f.value }}" data-shown="0">••••••••</span>
+          <button class="btn sm" type="button" data-reveal="#sec-{{ t.key }}-{{ forloop.counter }}">{% trans "Show" %}</button>
+        {% else %}
+          <span class="fv ltr">{{ f.value }}</span>
+        {% endif %}
+        <button class="icon-btn" type="button" data-copy-text="{{ f.value }}" aria-label="{% blocktrans trimmed with label=f.label %}Copy {{ label }}{% endblocktrans %}" title="{% trans 'Copy' %}">{% icon "copy" %}</button>
+      </div>
+    {% endfor %}
+    {% if t.files %}
+      <div class="files">
+        {% for f in t.files %}<a class="btn {% if f.primary %}primary{% endif %}" href="{{ f.url }}">{% icon "download" %} {% trans "Download" %} <span class="ltr">{{ f.name }}</span></a>{% endfor %}
+      </div>
+    {% endif %}
+    {% if not t.pending %}
+      {% for section in t.sections %}
+        <div class="guide">
+          {% if section.title %}<h4>{{ section.title }}</h4>{% endif %}
+          <ol>{% for item in section.items %}<li>{{ item }}</li>{% endfor %}</ol>
+        </div>
+      {% endfor %}
+      <textarea class="sr-only" id="txt-{{ t.key }}" readonly>{{ t.text }}</textarea>
+      <button class="btn sm copy-tab" type="button" data-copy="#txt-{{ t.key }}">{% icon "copy" %} {% trans "Copy the message for this device" %}</button>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% if d.tabs %}
+    <p class="small brand-note">{{ d.brand_note }}</p>
+    <textarea class="sr-only" id="txt-all" readonly>{{ d.full_text }}</textarea>
+    <button class="btn primary block copy-all" type="button" data-copy="#txt-all">{% icon "send" %} {% trans "Copy the full message (for Telegram)" %}</button>
+  {% endif %}
+  {% if not d.public %}
+    <div class="linkbox"><input type="text" readonly value="{{ d.link }}" id="cust-link" onclick="this.select()"><button class="icon-btn" type="button" data-copy="#cust-link" aria-label="{% trans 'Copy customer link' %}">{% icon "link" %}</button></div>
+    <p class="small tight">{% trans "The customer's status link. Anyone with this link can connect, so send it only to the customer." %}</p>
+  {% endif %}
+</div>

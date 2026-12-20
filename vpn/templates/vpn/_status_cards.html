@@ -1,0 +1,46 @@
+{% load i18n vpn_ui %}
+<div id="status-cards" hx-get="{% url 'status' %}" hx-trigger="every 3s [!document.hidden], visibilitychange[!document.hidden] from:document" hx-swap="outerHTML">
+  <div class="sysgrid">
+    <div class="sys">
+      <div class="gauge {{ levels.cpu }}" style="--p:{{ s.cpu_percent|floatformat:0 }}"><span>{{ s.cpu_percent|floatformat:0|num }}%</span></div>
+      <div class="meta"><div class="k">{% trans "CPU" %}</div><div class="v">{% blocktrans trimmed with n=s.cpu_cores|num %}{{ n }} cores{% endblocktrans %}</div><div class="s">{% trans "Load average" %}: <span class="ltr">{{ s.load1|floatformat:2 }}</span></div></div>
+    </div>
+    <div class="sys">
+      <div class="gauge {{ levels.mem }}" style="--p:{{ s.mem_percent|floatformat:0 }}"><span>{{ s.mem_percent|floatformat:0|num }}%</span></div>
+      <div class="meta"><div class="k">{% trans "Memory (RAM)" %}</div><div class="v">{{ s.mem_used|size }}</div><div class="s">{% blocktrans trimmed with total=s.mem_total|size %}of {{ total }}{% endblocktrans %}</div></div>
+    </div>
+    <div class="sys">
+      <div class="gauge {{ levels.swap }}" style="--p:{{ s.swap_percent|floatformat:0 }}"><span>{{ s.swap_percent|floatformat:0|num }}%</span></div>
+      <div class="meta"><div class="k">{% trans "Swap" %}</div><div class="v">{{ s.swap_used|size }}</div><div class="s">{% if s.swap_total %}{% blocktrans trimmed with total=s.swap_total|size %}of {{ total }}{% endblocktrans %}{% else %}{% trans "none" %}{% endif %}</div></div>
+    </div>
+    <div class="sys">
+      <div class="gauge {{ levels.disk }}" style="--p:{{ s.disk_percent|floatformat:0 }}"><span>{{ s.disk_percent|floatformat:0|num }}%</span></div>
+      <div class="meta"><div class="k">{% trans "Disk (/)" %}</div><div class="v">{{ s.disk_used|size }}</div><div class="s">{% blocktrans trimmed with total=s.disk_total|size %}of {{ total }}{% endblocktrans %}</div></div>
+    </div>
+    <div class="sys wide">
+      <div class="meta" style="width:100%">
+        <div class="k">{% trans "Network" %}{% if s.iface %} <span class="ltr small">({{ s.iface }})</span>{% endif %}</div>
+        <div class="v"><span class="net-down">↓ {{ s.rx_speed|speed }}</span> &nbsp; <span class="net-up">↑ {{ s.tx_speed|speed }}</span></div>
+        <div class="s">{% blocktrans trimmed with rx=s.rx_total|size tx=s.tx_total|size %}Since boot: ↓ {{ rx }} · ↑ {{ tx }}{% endblocktrans %}</div>
+      </div>
+    </div>
+    <div class="sys wide">
+      <div class="meta"><div class="k">{% trans "Server uptime" %}</div><div class="v">{{ s.uptime|duration }}</div><div class="s">{% trans "Load, 5 and 15 minutes" %}: <span class="ltr">{{ s.load5|floatformat:2 }} / {{ s.load15|floatformat:2 }}</span></div></div>
+    </div>
+    <div class="sys wide">
+      <div class="meta">
+        <div class="k">strongSwan</div>
+        <div class="v"><span class="status-dot {% if info.strongswan_active %}on{% endif %}"></span>{% if info.strongswan_active %}{% trans "Running" %}{% else %}{% if info.known %}{% trans "Stopped!" %}{% else %}{% trans "Unknown" %}{% endif %}{% endif %}</div>
+        <div class="s">{% if info.cert_expires_at %}{% blocktrans trimmed with d=info.cert_expires_at|jdate %}Server certificate until {{ d }}{% endblocktrans %}{% endif %}</div>
+      </div>
+    </div>
+    <div class="sys wide">
+      <div class="meta" style="width:100%">
+        <div class="k">{% trans "VPN connections" %}</div>
+        <div class="v">{{ vpn_online|num }}{% if info.pool_size %} <span class="small">{% blocktrans trimmed with total=info.pool_size|num %}of {{ total }}{% endblocktrans %}</span>{% endif %}</div>
+        {% if info.pool_size %}<div class="barline"><i style="width:{% widthratio vpn_online info.pool_size 100 %}%"></i></div>{% endif %}
+      </div>
+    </div>
+  </div>
+  <p class="small note-line">{% trans "These numbers are for the whole server (other projects run on it too), not only the VPN." %}</p>
+</div>

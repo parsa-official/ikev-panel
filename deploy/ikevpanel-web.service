@@ -7,7 +7,10 @@ User=ikevpanel
 Group=ikevpanel
 EnvironmentFile=/etc/ikevpanel.env
 WorkingDirectory=/opt/ikevpanel
-ExecStart=/opt/ikevpanel/venv/bin/gunicorn panel.wsgi:application --bind ${PANEL_BIND} --workers 2 --timeout 60 --access-logfile -
+# The "+" runs the firewall helper with full rights; it opens the panel's port (PANEL_BIND) when it is public.
+ExecStartPre=+/usr/local/sbin/ikevpanel-fw apply
+# Serves HTTPS when PANEL_TLS_CERT and PANEL_TLS_KEY are set in /etc/ikevpanel.env.
+ExecStart=/opt/ikevpanel/deploy/run-web.sh
 UMask=0007
 Restart=always
 RestartSec=3

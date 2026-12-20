@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Copies a Let's Encrypt certificate into the files the panel's web server uses (PANEL_TLS_CERT / PANEL_TLS_KEY)
+# and restarts the web unit only when the certificate really changed.
+#
+# Settings (from /etc/ikevpanel.env):
+#   PANEL_TLS_SOURCE_DIR   a Let's Encrypt "live" folder, e.g. /etc/letsencrypt/live/example.com
+#   PANEL_TLS_CERT / KEY   where the panel reads them (default /var/lib/ikevpanel/panel.crt and panel.key)
+#
+# Run by ikevpanel-cert.timer every day, and it can be run by hand or from a certbot deploy hook:
+#   /usr/local/sbin/ikevpanel-cert
+# It never changes certbot's own files; it only reads them.
+set -euo pipefail
+
+ENVF="${IKEVPANEL_ENV:-/etc/ikevpanel.env}"
+GROUP="${IKEVPANEL_GROUP:-ikevpanel}"
+
+get() { sed -n "s/^$1=//p" "$ENVF" 2>/dev/null | tail -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
+
+SRC="$(get PANEL_TLS_SOURCE_DIR)"
+CERT="$(get PANEL_TLS_CERT)"
+KEY="$(get PANEL_TLS_KEY)"
+DEST_DIR="$(dirname "${CERT:-/var/lib/ikevpanel/panel.crt}")"
+CERT="${CERT:-$DEST_DIR/panel.crt}"
+KEY="${KEY:-$DEST_DIR/panel.key}"
+
+if [ -z "$SRC" ]; then
+    echo "ikevpanel-cert: PANEL_TLS_SOURCE_DIR is not set in $ENVF, nothing to do"
+    exit 0
+fi
+for f in fullchain.pem privkey.pem; do
+    [ -r "$SRC/$f" ] || { echo "ikevpanel-cert: cannot read $SRC/$f" >&2; exit 1; }
+done
+
+# refuse a mismatched pair: the panel would not start
+if command -v openssl >/dev/null 2>&1; then
+    a="$(openssl x509 -in "$SRC/fullchain.pem" -noout -pubkey 2>/dev/null | openssl sha256 2>/dev/null || true)"
+    b="$(openssl pkey -in "$SRC/privkey.pem" -pubout 2>/dev/null | openssl sha256 2>/dev/null || true)"
+    if [ -z "$a" ] || [ "$a" != "$b" ]; then
+        echo "ikevpanel-cert: $SRC/fullchain.pem and privkey.pem do not belong together, leaving the panel's files alone" >&2
+        exit 1
+    fi
+fi
+
+changed=0
+sync_one() {   # sync_one source dest
+    if [ -f "$2" ] && cmp -s "$1" "$2"; then
+        return 0
+    fi
+    mkdir -p "$(dirname "$2")"
+    tmp="$(mktemp "$2.XXXXXX")"
+    cat "$1" > "$tmp"
+    chmod 640 "$tmp"
+    chgrp "$GROUP" "$tmp" 2>/dev/null || true   # the web user reads it through this group
+    mv -f "$tmp" "$2"
+    changed=1
+}
+sync_one "$SRC/fullchain.pem" "$CERT"
+sync_one "$SRC/privkey.pem" "$KEY"
+
+if [ "$changed" = 1 ]; then
+    echo "ikevpanel-cert: certificate updated, restarting ikevpanel-web"
+    systemctl try-restart ikevpanel-web
+else
+    echo "ikevpanel-cert: certificate unchanged"
+fi

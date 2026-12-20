@@ -3,3 +3,4 @@ gunicorn>=21.2
 vici>=5.8
 jdatetime>=4.1
 whitenoise>=6.5
+segno>=1.6
