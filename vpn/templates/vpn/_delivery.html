@@ -12,6 +12,22 @@
     {% if d.tabs|length == 1 %}<h3 class="pane-title">{{ t.icon }} {{ t.title }}</h3>{% endif %}
     {% if t.changed and not d.public %}<div class="note-changed">⚠ {% trans "The Android file changed: the old certificate was revoked and this one is new. Send it again and have the customer install it." %}</div>{% endif %}
     {% if t.pending %}<p class="small">⏳ {{ t.pending_text }}</p>{% endif %}
+    {% if t.profile %}
+      <div class="onetap">
+        {% if d.public %}
+          <a class="btn primary block big" href="{{ t.profile.url }}">{% icon "download" %} {% trans "Install on iPhone" %}</a>
+          <p class="small tight">{% trans "Open this page in Safari: other browsers and Telegram cannot install profiles." %}</p>
+        {% else %}
+          <a class="btn primary" href="{{ t.profile.url }}">{% icon "download" %} {% trans "Download iPhone profile" %}</a>
+        {% endif %}
+        <div class="linkbox"><input type="text" readonly value="{{ t.profile.public_url }}" id="prof-{{ t.key }}" onclick="this.select()"><button class="icon-btn" type="button" data-copy="#prof-{{ t.key }}" aria-label="{% trans 'Copy link' %}" title="{% trans 'Copy link' %}">{% icon "link" %}</button></div>
+        <div class="guide">
+          <h4>{% trans "One-tap install" %}</h4>
+          <ol>{% for item in t.profile_steps %}<li>{{ item }}</li>{% endfor %}</ol>
+        </div>
+        <p class="small tight">{% trans "Or set it up by hand:" %}</p>
+      </div>
+    {% endif %}
     {% for f in t.fields %}
       <div class="frow">
         <span class="fl">{{ f.label }}</span>
@@ -36,6 +52,13 @@
           <ol>{% for item in section.items %}<li>{{ item }}</li>{% endfor %}</ol>
         </div>
       {% endfor %}
+      {% if t.sswan %}
+        <div class="guide">
+          <h4>{% trans "strongSwan app (one file)" %}</h4>
+          <p class="small tight">{% trans "Install the strongSwan app from Google Play, then open this file with it. It adds the whole VPN profile." %}</p>
+          <a class="btn" href="{{ t.sswan.url }}">{% icon "download" %} {% trans "Download" %} <span class="ltr">{{ t.sswan.name }}</span></a>
+        </div>
+      {% endif %}
       <textarea class="sr-only" id="txt-{{ t.key }}" readonly>{{ t.text }}</textarea>
       <button class="btn sm copy-tab" type="button" data-copy="#txt-{{ t.key }}">{% icon "copy" %} {% trans "Copy the message for this device" %}</button>
     {% endif %}
@@ -43,6 +66,12 @@
   {% endfor %}
   {% if d.tabs %}
     <p class="small brand-note">{{ d.brand_note }}</p>
+    {% if not d.public %}
+      <div class="msg-preview">
+        <div class="small">{% trans "The message (exactly as it is copied):" %}</div>
+        <pre id="msg-preview" dir="auto">{{ d.full_text }}</pre>
+      </div>
+    {% endif %}
     <textarea class="sr-only" id="txt-all" readonly>{{ d.full_text }}</textarea>
     <button class="btn primary block copy-all" type="button" data-copy="#txt-all">{% icon "send" %} {% trans "Copy the full message (for Telegram)" %}</button>
   {% endif %}

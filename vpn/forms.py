@@ -514,6 +514,20 @@ TIMEZONES = [
 ]
 
 
+class MessageForm(forms.ModelForm):
+    """Which optional lines the short "copy message" gets (Server / Username / Password are always in it)."""
+    message_android = forms.BooleanField(label=gettext_lazy("Android certificate link"), required=False,
+                                         help_text=gettext_lazy("The ca.pem link, or the .p12 link and file password for certificate users."))
+    message_iphone = forms.BooleanField(label=gettext_lazy("iPhone one-tap install link"), required=False)
+    message_status = forms.BooleanField(label=gettext_lazy("Status page link"), required=False)
+    profile_password = forms.BooleanField(label=gettext_lazy("Put the password inside the iPhone profile"), required=False,
+                                          help_text=gettext_lazy("Off: the iPhone asks for the password once when the VPN is turned on."))
+
+    class Meta:
+        model = PanelSettings
+        fields = ["message_android", "message_iphone", "message_status", "profile_password"]
+
+
 class DisplayForm(forms.ModelForm):
     time_zone = forms.CharField(label=gettext_lazy("Time zone"), max_length=64, widget=forms.TextInput(attrs={"dir": "ltr", "list": "tzlist"}))
     jalali = forms.BooleanField(label=gettext_lazy("Jalali dates (in Persian)"), required=False,

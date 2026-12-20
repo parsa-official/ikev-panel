@@ -40,6 +40,20 @@ class BackendError(Exception):
 
 CA_FILE_NAMES = ("ca.mobileconfig", "ca.pem", "ca.cer")
 CLIENT_FILE_NAMES = CA_FILE_NAMES + ("windows-setup.ps1",)
+
+# Test CA of the fake backend (a self-signed certificate made only for tests; there is no key for it anywhere).
+FAKE_CA_PEM = b"""-----BEGIN CERTIFICATE-----
+MIIBjDCCATOgAwIBAgIUBQE9Z86xLjcKq3ZdYkOIyqbZiQowCgYIKoZIzj0EAwIw
+GzEZMBcGA1UEAwwQRmFrZSBWUE4gUm9vdCBDQTAgFw0yNjEyMjAxNzU0NDZaGA8y
+MTI2MTEyNjE3NTQ0NlowGzEZMBcGA1UEAwwQRmFrZSBWUE4gUm9vdCBDQTBZMBMG
+ByqGSM49AgEGCCqGSM49AwEHA0IABACCJEtv3FyLejh8X7RDEEshWTSMIuiLpgY0
+bgumyyK72H8LGtLFsHTgkwfFR5daVHR7PfuVbJQ8o9WlgoAOsGyjUzBRMB0GA1Ud
+DgQWBBST7ilwIQumMwJ4xZDj+IdWWzBoijAfBgNVHSMEGDAWgBST7ilwIQumMwJ4
+xZDj+IdWWzBoijAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0cAMEQCIHlE
+ACFhUsC6oS2jcmRNR1qmWq+/MwbtTpO/dnjxzluGAiB/O8DIIghhYxuQpel3ZtGN
+tS1m1tidpkBYiKufD+lR2Q==
+-----END CERTIFICATE-----
+"""
 ALL_METHODS = ("eap", "psk", "cert")
 
 # How the session signed in. Decided by the strongSwan connection brooog-ikev2 used, never by
@@ -446,7 +460,10 @@ class FakeBackend:
         d = settings.VPN_FAKE_CLIENT_DIR
         d.mkdir(parents=True, exist_ok=True)
         for n in CLIENT_FILE_NAMES:
-            if not (d / n).exists():
+            if n == "ca.pem":  # a real (test) certificate, so the iPhone / Android profiles can be built from it
+                if not (d / n).exists() or (d / n).read_bytes() != FAKE_CA_PEM:
+                    (d / n).write_bytes(FAKE_CA_PEM)
+            elif not (d / n).exists():
                 (d / n).write_bytes(b"FAKE-CLIENT-FILE " + n.encode())
         return {n: d / n for n in CLIENT_FILE_NAMES}
 

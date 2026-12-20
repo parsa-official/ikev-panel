@@ -22,6 +22,7 @@ urlpatterns = [
     path("users/<int:pk>/quick/<str:action>/", views.user_quick, name="user_quick"),
     path("users/<int:pk>/new-link/", views.user_token_regenerate, name="user_token_regenerate"),
     path("users/<int:pk>/files/<str:filename>", views.cert_download, name="cert_download"),
+    path("users/<int:pk>/profile/<str:filename>", views.user_profile, name="user_profile"),
     path("client/<str:filename>", views.client_download, name="client_download"),
     path("live/", views.live_page, name="live"),
     path("live/disconnect/", views.live_disconnect, name="live_disconnect"),
@@ -31,6 +32,6 @@ urlpatterns = [
     path("language/", views.set_language, name="set_language"),
     path("manifest.webmanifest", views_public.manifest, name="manifest"),
     path("sw.js", views_public.service_worker, name="sw"),
-    path("login/", auth_views.LoginView.as_view(template_name="vpn/login.html", redirect_authenticated_user=True), name="login"),
+    path("login/", views.LockoutLoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
 ]

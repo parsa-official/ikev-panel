@@ -452,3 +452,10 @@ body.public { padding-bottom: var(--s6); }
   .topbar, .bottomnav, .fab, .toasts, .no-print, .moremenu { display: none !important; }
   body { background: #fff; color: #000; padding: 0; }
 }
+
+/* one-tap iPhone profile + the message preview */
+.onetap { margin: var(--s2) 0 var(--s3); padding-block-end: var(--s3); border-block-end: 1px dashed var(--line); }
+.btn.big { font-size: 1.05rem; padding-block: .8em; }
+.msg-preview { margin: var(--s3) 0 var(--s2); }
+.msg-preview pre { margin: var(--s1) 0 0; padding: var(--s3); background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+  white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: .85rem; line-height: 1.6; unicode-bidi: plaintext; }

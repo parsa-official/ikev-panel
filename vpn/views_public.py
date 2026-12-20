@@ -12,7 +12,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import delivery, prefs
+from . import delivery, prefs, profiles
 from .models import VPNUser
 from .views import SAFE_USERNAME, send_file, p12_response  # noqa: F401  (shared download helpers)
 
@@ -103,6 +103,50 @@ def customer_file(request, token, filename):
     from .views import CLIENT_FILES
 
     return _private(send_file(settings.CLIENT_FILES_DIR, settings.CLIENT_FILES_DIR / filename, CLIENT_FILES[filename]))
+
+
+def _attachment(data, filename, content_type):
+    resp = HttpResponse(data, content_type=content_type)
+    resp["Content-Disposition"] = 'attachment; filename="%s"' % filename
+    resp["Content-Length"] = str(len(data))
+    return resp
+
+
+def profile_response(user, filename, conf=None):
+    """NAME.mobileconfig / NAME.sswan of this user, built now. Http404 when it does not apply or is not ready."""
+    try:
+        if filename == "%s.mobileconfig" % user.username:
+            conf = conf or prefs.panel_settings()
+            return _attachment(profiles.mobileconfig(user, include_password=conf.profile_password), filename,
+                               "application/x-apple-aspen-config")
+        if filename == "%s.sswan" % user.username:
+            return _attachment(profiles.sswan(user), filename, "application/vnd.strongswan.profile")
+    except profiles.ProfileUnavailable:
+        raise Http404
+    raise Http404
+
+
+@never_cache
+def customer_download(request, token, filename):
+    """One-tap links from the short message: ca.pem, NAME.p12, NAME.mobileconfig, NAME.sswan (same checks as the page)."""
+    try:
+        user = _find(request, token)
+    except _TooMany:
+        return _too_many()
+    if user.status == S.DELETING:
+        raise Http404
+    if filename == "ca.pem":
+        from .models import ServerInfo
+
+        if not ServerInfo.get().own_ca:
+            raise Http404
+        path = settings.CLIENT_FILES_DIR / "ca.pem"
+        if not path.is_file():
+            raise Http404
+        return _private(send_file(settings.CLIENT_FILES_DIR, path, "application/x-x509-ca-cert"))
+    if filename.endswith(".p12"):
+        return _private(p12_response(user, filename))
+    return _private(profile_response(user, filename))
 
 
 @require_POST

@@ -32,8 +32,22 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
     "vpn",
 ]
+
+PANEL_VERSION = "2.0.0"
+
+# The JSON API of the admin app (/api/): the same session login and CSRF protection as the pages, nothing else.
+# No tokens: the browser never keeps a credential in localStorage.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
+    "EXCEPTION_HANDLER": "vpn.api.views.exception_handler",
+}
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -101,9 +115,34 @@ STORAGES = {
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+
+def _immutable_file(path, url):
+    """Files whose name carries a content hash may be cached for a year: Django's own (name.abc123def456.css)
+    and the admin app's Vite build (vpn/app/assets/name-AbC12_x-.js)."""
+    import re
+
+    return bool(re.search(r"\.[0-9a-f]{12}\.\w+$", url) or re.search(r"/vpn/app/assets/.+-[A-Za-z0-9_-]{8}\.\w+$", url))
+
+
+WHITENOISE_IMMUTABLE_FILE_TEST = _immutable_file
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
+
+# Shared by the gunicorn workers: the login lockout and the customer-link rate limit must count across all of them.
+# Keys are hashed into file names and only counters are stored (no addresses in the database).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": env("PANEL_CACHE_DIR", str(DATA_DIR / "cache")),
+        "OPTIONS": {"MAX_ENTRIES": 5000},
+    }
+}
+# Login lockout per client address: this many failed logins within the window locks that address for LOCK seconds.
+LOGIN_FAIL_LIMIT = int(env("PANEL_LOGIN_FAIL_LIMIT", "5"))
+LOGIN_FAIL_WINDOW = int(env("PANEL_LOGIN_FAIL_WINDOW", "900"))
+LOGIN_LOCK_SECONDS = int(env("PANEL_LOGIN_LOCK_SECONDS", "900"))
 
 SESSION_COOKIE_AGE = 60 * 60 * 12
 SESSION_COOKIE_HTTPONLY = True

@@ -16,6 +16,10 @@ msgstr "%(first)s و %(second)s"
 msgid "%(left)s left"
 msgstr "%(left)s مونده"
 
+#: vpn/api/views.py:357
+msgid "%(n)d users were created."
+msgstr "%(n)d کاربر ساخته شد."
+
 #: vpn/templates/vpn/_status_cards.html:6
 msgid "%(n)s cores"
 msgstr "%(n)s هسته"
@@ -95,25 +99,25 @@ msgid "%(n)s user created"
 msgid_plural "%(n)s users created"
 msgstr[0] "%(n)s یوزر ساخته شد"
 
-#: vpn/views.py:334
+#: vpn/services.py:193
 msgid "%(name)s has unlimited traffic."
 msgstr "%(name)s حجم نامحدود داره."
 
-#: vpn/views.py:392
+#: vpn/services.py:322
 msgid "%(name)s was added to the panel."
 msgstr "%(name)s به پنل اضافه شد."
 
-#: vpn/views.py:355
+#: vpn/services.py:219
 msgid "%(name)s was disabled."
 msgstr "%(name)s غیرفعال شد."
 
-#: vpn/views.py:352
+#: vpn/services.py:213 vpn/services.py:216
 msgid "%(name)s was enabled."
 msgstr "%(name)s فعال شد."
 
-#: vpn/views.py:331
-msgid "%(name)s was extended by 30 days."
-msgstr "%(name)s سی روز تمدید شد."
+#: vpn/services.py:187
+msgid "%(name)s was extended by %(days)s days."
+msgstr "%(name)s به مدت %(days)s روز تمدید شد."
 
 #: vpn/templatetags/vpn_ui.py:97
 msgid "%(size)s/s"
@@ -170,15 +174,15 @@ msgstr ""
 "ساخت کلید جدید در صفِ worker است؛ تا یکی دو دقیقه‌ی دیگه این صفحه رو تازه "
 "کن."
 
-#: vpn/views.py:646
+#: vpn/services.py:377
 msgid "A new key was requested. It will be made within a minute or two."
 msgstr "درخواست ساخت کلید جدید ثبت شد. تا یکی دو دقیقه‌ی دیگه ساخته می‌شه."
 
-#: vpn/views.py:293
+#: vpn/services.py:236
 msgid "A new link was made. The old link no longer works."
 msgstr "لینک جدید ساخته شد. لینک قبلی دیگه کار نمی‌کنه."
 
-#: vpn/views.py:389
+#: vpn/services.py:320
 msgid ""
 "A user named %(name)s already exists in the panel and has this login. Change"
 " or delete it first."
@@ -195,7 +199,7 @@ msgstr "یوزری با این نام توی پنل هست"
 msgid "Actions"
 msgstr "عملیات"
 
-#: vpn/models.py:80 vpn/views.py:43
+#: vpn/models.py:80 vpn/services.py:25
 msgid "Active"
 msgstr "فعال"
 
@@ -213,7 +217,7 @@ msgid ""
 msgstr ""
 "فعال: هر آدرس در دقیقه %(rate)s اتصال جدید، با ظرفیت اولیه‌ی %(burst)s"
 
-#: vpn/delivery.py:70
+#: vpn/delivery.py:100
 msgid ""
 "Add a VPN (Settings → Network & internet → VPN → +): Type: IKEv2/IPSec "
 "MSCHAPv2."
@@ -221,7 +225,7 @@ msgstr ""
 "یه VPN اضافه کن (تنظیمات ← شبکه و اینترنت ← VPN ← +): نوع: IKEv2/IPSec "
 "MSCHAPv2."
 
-#: vpn/delivery.py:85
+#: vpn/delivery.py:115
 msgid ""
 "Add a VPN (Settings → Network & internet → VPN → +): Type: IKEv2/IPSec RSA."
 msgstr ""
@@ -246,7 +250,7 @@ msgstr ""
 msgid "Admin account"
 msgstr "حساب ادمین"
 
-#: vpn/views.py:677
+#: vpn/api/views.py:450 vpn/views.py:476
 msgid "Admin login details changed."
 msgstr "اطلاعات ورود ادمین عوض شد."
 
@@ -258,7 +262,7 @@ msgstr "نام کاربری ادمین"
 msgid "After applying, the panel restarts and you must open this address:"
 msgstr "بعد از اعمال، پنل ری‌استارت می‌شه و باید این آدرس رو باز کنی:"
 
-#: vpn/views.py:40
+#: vpn/services.py:22
 msgid "All"
 msgstr "همه"
 
@@ -270,7 +274,7 @@ msgstr "همه‌ی اتصال‌ها"
 msgid "all ready ✓"
 msgstr "همه آماده‌اند ✓"
 
-#: vpn/delivery.py:147 vpn/delivery.py:156 vpn/delivery.py:162
+#: vpn/delivery.py:187 vpn/delivery.py:197 vpn/delivery.py:203
 msgid "Android"
 msgstr "اندروید"
 
@@ -278,11 +282,15 @@ msgstr "اندروید"
 msgid "Android (file)"
 msgstr "اندروید (فایل)"
 
-#: vpn/delivery.py:75 vpn/delivery.py:92
+#: vpn/delivery.py:249
+msgid "Android (install once)"
+msgstr "اندروید (یک بار نصب کنید)"
+
+#: vpn/delivery.py:105 vpn/delivery.py:122
 msgid "Android 10 and older"
 msgstr "اندروید ۱۰ و قدیمی‌تر"
 
-#: vpn/delivery.py:76
+#: vpn/delivery.py:106
 msgid ""
 "Android 10 and older have no built-in IKEv2. Install the strongSwan app from"
 " Google Play and add a profile with server %(server)s, type \"IKEv2 EAP "
@@ -292,7 +300,7 @@ msgstr ""
 " کن و یه پروفایل با سرور %(server)s، نوع «IKEv2 EAP (Username/Password)» و "
 "همون نام کاربری و رمز بالا بساز."
 
-#: vpn/delivery.py:93
+#: vpn/delivery.py:123
 msgid ""
 "Android 10 and older have no built-in IKEv2. Install the strongSwan app from"
 " Google Play, import %(file)s in it (with the file password) and add a "
@@ -302,22 +310,29 @@ msgstr ""
 " کن، فایل %(file)s رو (با رمز فایل) توش وارد کن و یه پروفایل با سرور "
 "%(server)s و نوع «IKEv2 Certificate» بساز."
 
-#: vpn/delivery.py:74 vpn/delivery.py:91
+#: vpn/delivery.py:104 vpn/delivery.py:121
 msgid "Android 11 and newer"
 msgstr "اندروید ۱۱ و جدیدتر"
 
-#: vpn/models.py:91 vpn/templates/vpn/_user_list.html:16
-#: vpn/templates/vpn/dashboard.html:40
+#: vpn/forms.py:519
+msgid "Android certificate link"
+msgstr "لینک گواهی اندروید"
+
+#: vpn/models.py:91 vpn/services.py:24 vpn/templates/vpn/_user_list.html:16
 msgid "Android file"
 msgstr "فایل اندروید"
 
-#: vpn/views.py:87
+#: vpn/services.py:58
 msgid "Android file (certificate)"
 msgstr "فایل اندروید (گواهی)"
 
 #: vpn/templates/vpn/bulk_print.html:11
 msgid "Android file password"
 msgstr "رمز فایل اندروید"
+
+#: vpn/delivery.py:246
+msgid "Android file: %(url)s – file password: %(password)s"
+msgstr "فایل اندروید: %(url)s – رمز فایل: %(password)s"
 
 #: vpn/templates/vpn/bulk_result.html:12
 msgid "Android files (zip)"
@@ -361,7 +376,7 @@ msgstr "بایت"
 msgid "Back"
 msgstr "بازگشت"
 
-#: vpn/forms.py:522
+#: vpn/forms.py:536
 msgid "Base address of customer links"
 msgstr "آدرس پایه‌ی لینک مشتری"
 
@@ -410,11 +425,11 @@ msgstr "کارت"
 msgid "Careful:"
 msgstr "حواست باشه:"
 
-#: vpn/models.py:44 vpn/views.py:51
+#: vpn/models.py:44 vpn/services.py:34
 msgid "Certificate"
 msgstr "گواهی"
 
-#: vpn/views.py:255
+#: vpn/api/views.py:280 vpn/views.py:129
 msgid "Changes saved."
 msgstr "تغییرات ذخیره شد."
 
@@ -422,9 +437,17 @@ msgstr "تغییرات ذخیره شد."
 msgid "Choose a number from %(min)d to %(max)d."
 msgstr "عددی از %(min)d تا %(max)d بذار."
 
+#: vpn/services.py:264 vpn/services.py:266
+msgid "Choose a number from 0.1 to 100000."
+msgstr "عددی از ۰٫۱ تا ۱۰۰۰۰۰ انتخاب کنید."
+
 #: vpn/forms.py:508
 msgid "Choose a number from 1 to 1000."
 msgstr "عددی از ۱ تا ۱۰۰۰ بذار."
+
+#: vpn/services.py:254 vpn/services.py:256
+msgid "Choose a number from 1 to 3650."
+msgstr "عددی از ۱ تا ۳۶۵۰ انتخاب کنید."
 
 #: vpn/forms.py:502
 msgid "Choose a number from 1 to 600."
@@ -433,6 +456,10 @@ msgstr "عددی از ۱ تا ۶۰۰ بذار."
 #: vpn/forms.py:474
 msgid "Choose a number from 1 to 8."
 msgstr "عددی از ۱ تا ۸ بذار."
+
+#: vpn/api/views.py:316
+msgid "Choose at least one user."
+msgstr "دست‌کم یک کاربر را انتخاب کنید."
 
 #: vpn/templates/vpn/_create_sheet.html:2
 #: vpn/templates/vpn/_delivery_sheet.html:4
@@ -480,11 +507,11 @@ msgstr "وضعیت اتصال %(name)s"
 msgid "Copied"
 msgstr "کپی شد"
 
-#: vpn/templates/vpn/_delivery.html:24 vpn/templates/vpn/psk.html:31
+#: vpn/templates/vpn/_delivery.html:40 vpn/templates/vpn/psk.html:31
 msgid "Copy"
 msgstr "کپی"
 
-#: vpn/templates/vpn/_delivery.html:24
+#: vpn/templates/vpn/_delivery.html:40
 msgid "Copy %(label)s"
 msgstr "کپی %(label)s"
 
@@ -492,7 +519,7 @@ msgstr "کپی %(label)s"
 msgid "Copy all"
 msgstr "کپی همه"
 
-#: vpn/templates/vpn/_delivery.html:50
+#: vpn/templates/vpn/_delivery.html:79
 msgid "Copy customer link"
 msgstr "کپی لینک مشتری"
 
@@ -500,7 +527,7 @@ msgstr "کپی لینک مشتری"
 msgid "Copy failed"
 msgstr "کپی نشد"
 
-#: vpn/templates/vpn/_bulk_table.html:17
+#: vpn/templates/vpn/_bulk_table.html:17 vpn/templates/vpn/_delivery.html:23
 msgid "Copy link"
 msgstr "کپی لینک"
 
@@ -508,11 +535,11 @@ msgstr "کپی لینک"
 msgid "Copy status link"
 msgstr "کپی لینک وضعیت"
 
-#: vpn/templates/vpn/_delivery.html:47
+#: vpn/templates/vpn/_delivery.html:76
 msgid "Copy the full message (for Telegram)"
 msgstr "کپی متن کامل (برای تلگرام)"
 
-#: vpn/templates/vpn/_delivery.html:40
+#: vpn/templates/vpn/_delivery.html:63
 msgid "Copy the message for this device"
 msgstr "کپی متن همین دستگاه"
 
@@ -636,7 +663,7 @@ msgstr "فقط عدد (رمز عددی توی تنظیمات روشنه)."
 msgid "Disable"
 msgstr "غیرفعال کردن"
 
-#: vpn/models.py:83 vpn/templates/vpn/dashboard.html:28 vpn/views.py:47
+#: vpn/models.py:83 vpn/services.py:29 vpn/templates/vpn/dashboard.html:28
 msgid "Disabled"
 msgstr "غیرفعال"
 
@@ -645,7 +672,7 @@ msgstr "غیرفعال"
 msgid "Disconnect"
 msgstr "قطع"
 
-#: vpn/views.py:573
+#: vpn/services.py:368
 msgid ""
 "Disconnect requested. It happens within a few seconds (at most one worker "
 "cycle)."
@@ -662,23 +689,27 @@ msgstr "این اتصال قطع بشه؟"
 msgid "Disk (/)"
 msgstr "دیسک (/)"
 
-#: vpn/templates/vpn/settings.html:98
+#: vpn/templates/vpn/settings.html:111
 msgid "Display"
 msgstr "نمایش"
 
-#: vpn/views.py:697
+#: vpn/api/views.py:424 vpn/views.py:501
 msgid "Display settings saved."
 msgstr "تنظیمات نمایش ذخیره شد."
 
-#: vpn/models.py:416
+#: vpn/models.py:421
 msgid "Done"
 msgstr "انجام شد"
 
-#: vpn/templates/vpn/_delivery.html:29
+#: vpn/api/views.py:322
+msgid "Done for %(n)d users."
+msgstr "برای %(n)d کاربر انجام شد."
+
+#: vpn/templates/vpn/_delivery.html:45 vpn/templates/vpn/_delivery.html:59
 msgid "Download"
 msgstr "دانلود"
 
-#: vpn/delivery.py:68
+#: vpn/delivery.py:98
 msgid ""
 "Download %(file)s and install it as a CA certificate: Settings → Security → "
 "Encryption & credentials → Install a certificate → CA certificate."
@@ -686,7 +717,7 @@ msgstr ""
 "فایل %(file)s رو دانلود کن و به‌عنوان «CA certificate» نصب کن: تنظیمات ← "
 "امنیت ← رمزگذاری و اعتبارنامه‌ها ← نصب گواهی ← CA certificate."
 
-#: vpn/delivery.py:83
+#: vpn/delivery.py:113
 msgid ""
 "Download %(file)s and install it as a VPN & app user certificate: Settings →"
 " Security → Encryption & credentials → Install a certificate → VPN & app "
@@ -696,13 +727,17 @@ msgstr ""
 "تنظیمات ← امنیت ← رمزگذاری و اعتبارنامه‌ها ← نصب گواهی ← VPN & app user "
 "certificate. فایل رو انتخاب کن و رمز فایل بالا رو بزن."
 
-#: vpn/delivery.py:56
+#: vpn/delivery.py:78
 msgid ""
 "Download %(file)s and open it. When the phone says a profile was downloaded,"
 " install it in Settings → General → VPN & Device Management."
 msgstr ""
 "فایل %(file)s رو دانلود و باز کن. وقتی گوشی گفت یه پروفایل دانلود شد، توی "
 "تنظیمات ← General ← VPN & Device Management نصبش کن."
+
+#: vpn/templates/vpn/_delivery.html:21
+msgid "Download iPhone profile"
+msgstr "دانلود پروفایل آیفون"
 
 #: vpn/forms.py:59
 msgid "Duration (days)"
@@ -712,7 +747,7 @@ msgstr "مدت (روز)"
 msgid "e.g. 10,30,50,100"
 msgstr "مثلاً 10,30,50,100"
 
-#: vpn/delivery.py:104
+#: vpn/delivery.py:134
 msgid ""
 "Easiest: right-click windows-setup.ps1 → Run with PowerShell as "
 "administrator. It adds the VPN for you."
@@ -750,7 +785,7 @@ msgstr "خالی = رمز عوض نشه. حداقل ۱۰ کاراکتر."
 msgid "Empty = no expiry"
 msgstr "خالی = بدون انقضا"
 
-#: vpn/forms.py:524
+#: vpn/forms.py:538
 msgid "Empty = the address you are using to open the panel now."
 msgstr "خالی = همون آدرسی که الان پنل رو باهاش باز کردی."
 
@@ -770,7 +805,7 @@ msgstr "فعال کردن"
 msgid "Enabled"
 msgstr "فعال باشد"
 
-#: vpn/forms.py:520
+#: vpn/forms.py:534
 msgid "English always shows Gregorian dates."
 msgstr "انگلیسی همیشه تاریخ میلادی نشون می‌ده."
 
@@ -782,8 +817,7 @@ msgstr "خطا"
 msgid "Error:"
 msgstr "خطا:"
 
-#: vpn/models.py:81 vpn/templates/vpn/_user_list.html:37
-#: vpn/templates/vpn/_user_list.html:60
+#: vpn/models.py:81 vpn/services.py:27 vpn/templates/vpn/_user_list.html:37
 msgid "Expired"
 msgstr "منقضی"
 
@@ -791,7 +825,7 @@ msgstr "منقضی"
 msgid "Expires"
 msgstr "انقضا"
 
-#: vpn/views.py:48
+#: vpn/services.py:30
 msgid "Expiring soon"
 msgstr "نزدیک انقضا"
 
@@ -799,7 +833,7 @@ msgstr "نزدیک انقضا"
 msgid "Expiry"
 msgstr "انقضا"
 
-#: vpn/models.py:417
+#: vpn/models.py:422
 msgid "Failed"
 msgstr "ناموفق"
 
@@ -811,17 +845,13 @@ msgstr "ورود با فایل (گواهی) روی سرور روشن نیست."
 msgid "File login is not turned on on the server. Run this on the server:"
 msgstr "ورود با فایل روی سرور روشن نیست. روی سرور بزن:"
 
-#: vpn/delivery.py:148 vpn/templates/vpn/_bulk_table.html:10
+#: vpn/delivery.py:188 vpn/templates/vpn/_bulk_table.html:10
 msgid "File password"
 msgstr "رمز فایل"
 
 #: vpn/templates/vpn/user_detail.html:53
 msgid "File version"
 msgstr "نسخه‌ی فایل"
-
-#: vpn/delivery.py:201
-msgid "File: %(files)s (download it from the link below)"
-msgstr "فایل: %(files)s (از لینک پایین دانلود کن)"
 
 #: vpn/templates/vpn/_create_sheet.html:10
 msgid "Fill in the next free username"
@@ -857,10 +887,6 @@ msgstr "رمزهای ساخته‌شده فقط عددن و رمزهای دست�
 msgid "Hello <span class=\"ltr\">%(name)s</span> 👋"
 msgstr "سلام <span class=\"ltr\">%(name)s</span> 👋"
 
-#: vpn/delivery.py:193
-msgid "Hi! Your VPN connection details:"
-msgstr "سلام! اطلاعات اتصال VPN شما:"
-
 #: vpn/templatetags/vpn_ui.py:155
 msgid "Hide"
 msgstr "پنهان"
@@ -877,7 +903,7 @@ msgstr "چند اتصال می‌تونه پشت‌سرهم بیاد قبل از
 msgid "HTTP (not encrypted)"
 msgstr "HTTP (بدون رمزنگاری)"
 
-#: vpn/delivery.py:58
+#: vpn/delivery.py:80
 msgid ""
 "If asked, turn on full trust for it: Settings → General → About → "
 "Certificate Trust Settings."
@@ -908,7 +934,7 @@ msgstr "پنل IKEv2"
 msgid "Increase the number to renew. Empty = no expiry."
 msgstr "برای تمدید عدد رو بیشتر کن. خالی = بدون انقضا."
 
-#: vpn/delivery.py:101
+#: vpn/delivery.py:131
 msgid ""
 "Install %(file)s once: double-click it → Install Certificate → Local Machine"
 " → \"Place all certificates in the following store\" → Trusted Root "
@@ -918,6 +944,18 @@ msgstr ""
 "Machine ← «Place all certificates in the following store» ← Trusted Root "
 "Certification Authorities."
 
+#: vpn/templates/vpn/_delivery.html:18
+msgid "Install on iPhone"
+msgstr "نصب روی آیفون"
+
+#: vpn/templates/vpn/_delivery.html:58
+msgid ""
+"Install the strongSwan app from Google Play, then open this file with it. It"
+" adds the whole VPN profile."
+msgstr ""
+"برنامه strongSwan را از Google Play نصب کنید و این فایل را با آن باز کنید. "
+"کل پروفایل VPN اضافه می‌شود."
+
 #: vpn/templates/vpn/live.html:35 vpn/templates/vpn/psk.html:55
 msgid "Internal IP"
 msgstr "IP داخلی"
@@ -926,11 +964,15 @@ msgstr "IP داخلی"
 msgid "iPhone & Windows (username and password)"
 msgstr "آیفون و ویندوز (یوزر و رمز)"
 
-#: vpn/delivery.py:139
+#: vpn/delivery.py:253
+msgid "iPhone (open in Safari)"
+msgstr "آیفون (در Safari باز کنید)"
+
+#: vpn/delivery.py:177
 msgid "iPhone / iPad / Mac"
 msgstr "آیفون / آیپد / مک"
 
-#: vpn/delivery.py:139
+#: vpn/delivery.py:177
 msgid "iPhone / Mac"
 msgstr "آیفون / مک"
 
@@ -938,7 +980,11 @@ msgstr "آیفون / مک"
 msgid "iPhone and Windows (username and password)"
 msgstr "آیفون و ویندوز (یوزر و رمز)"
 
-#: vpn/forms.py:519
+#: vpn/forms.py:521
+msgid "iPhone one-tap install link"
+msgstr "لینک نصب یک‌لمسی آیفون"
+
+#: vpn/forms.py:533
 msgid "Jalali dates (in Persian)"
 msgstr "تاریخ شمسی (در فارسی)"
 
@@ -1082,13 +1128,21 @@ msgstr "مگ"
 msgid "Memory (RAM)"
 msgstr "حافظه (RAM)"
 
-#: vpn/delivery.py:187
+#: vpn/delivery.py:229
 msgid ""
 "Menu names differ a little between phone brands (Samsung, Xiaomi, "
 "Huawei...): look for the same words."
 msgstr ""
 "اسم منوها بین برندهای گوشی (سامسونگ، شیائومی، هواوی و ...) کمی فرق داره؛ "
 "دنبال همین کلمه‌ها بگرد."
+
+#: vpn/templates/vpn/settings.html:98
+msgid "Message"
+msgstr "پیام"
+
+#: vpn/api/views.py:422 vpn/views.py:496
+msgid "Message settings saved."
+msgstr "تنظیمات پیام ذخیره شد."
 
 #: vpn/templates/vpn/live.html:35
 msgid "Method"
@@ -1164,7 +1218,7 @@ msgstr "یوزر جدید"
 msgid "New users start on first connection"
 msgstr "یوزرهای جدید از اولین اتصال شروع بشن"
 
-#: vpn/views.py:687
+#: vpn/api/views.py:422 vpn/views.py:486
 msgid "New-user defaults saved."
 msgstr "پیش‌فرض‌ها ذخیره شد."
 
@@ -1267,11 +1321,19 @@ msgstr "از %(total)s یوزر"
 msgid "Off"
 msgstr "خاموش"
 
+#: vpn/forms.py:524
+msgid "Off: the iPhone asks for the password once when the VPN is turned on."
+msgstr "خاموش: آیفون هنگام روشن کردن VPN یک بار رمز را می‌پرسد."
+
 #: vpn/templates/vpn/user_detail.html:49
 msgid "On the server"
 msgstr "روی سرور"
 
-#: vpn/templates/vpn/dashboard.html:25 vpn/views.py:44
+#: vpn/templates/vpn/_delivery.html:25
+msgid "One-tap install"
+msgstr "نصب یک‌لمسی"
+
+#: vpn/services.py:26 vpn/templates/vpn/dashboard.html:25
 msgid "Online"
 msgstr "آنلاین"
 
@@ -1283,7 +1345,7 @@ msgstr "الان وصل‌اند"
 msgid "Only English letters, digits and . _ @ - (up to 64 characters)."
 msgstr "فقط حروف انگلیسی، عدد و . _ @ - (تا ۶۴ کاراکتر)."
 
-#: vpn/delivery.py:59
+#: vpn/delivery.py:81
 msgid ""
 "Open Settings → General → VPN & Device Management → VPN → Add VPN "
 "Configuration."
@@ -1291,7 +1353,31 @@ msgstr ""
 "تنظیمات ← General ← VPN & Device Management ← VPN ← Add VPN Configuration رو"
 " باز کن."
 
-#: vpn/delivery.py:105
+#: vpn/delivery.py:90
+msgid ""
+"Open Settings: at the top it says Profile Downloaded. Tap it, then Install "
+"and type the phone's passcode."
+msgstr ""
+"تنظیمات (Settings) را باز کنید: بالای آن نوشته Profile Downloaded. رویش "
+"بزنید، بعد Install را بزنید و رمز گوشی را وارد کنید."
+
+#: vpn/delivery.py:89
+msgid ""
+"Open the link in Safari (not in Telegram or Chrome) and tap Allow to "
+"download the profile."
+msgstr ""
+"لینک را در Safari باز کنید (نه در تلگرام یا Chrome) و Allow را بزنید تا "
+"پروفایل دانلود شود."
+
+#: vpn/templates/vpn/_delivery.html:19
+msgid ""
+"Open this page in Safari: other browsers and Telegram cannot install "
+"profiles."
+msgstr ""
+"این صفحه را در Safari باز کنید: مرورگرهای دیگر و تلگرام نمی‌توانند پروفایل "
+"نصب کنند."
+
+#: vpn/delivery.py:135
 msgid ""
 "Or by hand: Settings → Network & internet → VPN → Add VPN. VPN provider: "
 "Windows (built-in). Server name: %(server)s. VPN type: IKEv2. Type of sign-"
@@ -1302,7 +1388,11 @@ msgstr ""
 "Windows (built-in). Server name: %(server)s. VPN type: IKEv2. Type of sign-"
 "in info: User name and password. بعد نام کاربری و رمز بالا رو بزن."
 
-#: vpn/models.py:82 vpn/views.py:46
+#: vpn/templates/vpn/_delivery.html:28
+msgid "Or set it up by hand:"
+msgstr "یا دستی تنظیم کنید:"
+
+#: vpn/models.py:82 vpn/services.py:28
 msgid "Out of traffic"
 msgstr "حجم تمام"
 
@@ -1318,7 +1408,7 @@ msgstr "خارج از پنل"
 msgid "Panel access"
 msgstr "دسترسی به پنل"
 
-#: vpn/models.py:412
+#: vpn/models.py:417
 msgid "Panel address and port"
 msgstr "آدرس و پورت پنل"
 
@@ -1330,7 +1420,7 @@ msgstr "آدرس یا دامنه‌ی پنل"
 msgid "Panel port"
 msgstr "پورت پنل"
 
-#: vpn/delivery.py:132 vpn/forms.py:140 vpn/forms.py:200
+#: vpn/delivery.py:162 vpn/delivery.py:241 vpn/forms.py:140
 msgid "Password"
 msgstr "رمز"
 
@@ -1338,7 +1428,7 @@ msgstr "رمز"
 msgid "Passwords"
 msgstr "رمزها"
 
-#: vpn/models.py:415
+#: vpn/models.py:420
 msgid "Pending"
 msgstr "در انتظار"
 
@@ -1349,6 +1439,10 @@ msgid ""
 msgstr ""
 "به ازای هر آدرس مبدأ. چند مشتری می‌تونن پشت یه آدرس اپراتور موبایل باشن، پس "
 "سخاوتمندانه بذار."
+
+#: vpn/api/views.py:74
+msgid "Please correct the errors below."
+msgstr "لطفاً خطاهای زیر را برطرف کنید."
 
 #: vpn/templates/vpn/settings.html:12
 msgid "Port"
@@ -1425,6 +1519,10 @@ msgstr ""
 "IP عمومی فقط همین‌جا و از روی حافظه‌ی سرور نشون داده می‌شه؛ توی دیتابیس یا "
 "لاگ ذخیره نمی‌شه."
 
+#: vpn/forms.py:523
+msgid "Put the password inside the iPhone profile"
+msgstr "رمز داخل پروفایل آیفون باشد"
+
 #: vpn/forms.py:440
 msgid "Quick day buttons"
 msgstr "دکمه‌های سریع روز"
@@ -1437,7 +1535,7 @@ msgstr "دکمه‌های سریع حجم (گیگ)"
 msgid "Random name"
 msgstr "نام تصادفی"
 
-#: vpn/views.py:692
+#: vpn/api/views.py:423 vpn/views.py:491
 msgid "Rate-limit settings saved. The worker applies them within a minute."
 msgstr ""
 "تنظیمات محدودیت نرخ ذخیره شد. worker تا یک دقیقه‌ی دیگه اعمالشون می‌کنه."
@@ -1454,7 +1552,7 @@ msgstr "هر ۳۰ ثانیه خودش تازه می‌شه"
 msgid "Remaining traffic"
 msgstr "حجم باقی‌مانده"
 
-#: vpn/delivery.py:128 vpn/templates/vpn/psk.html:33
+#: vpn/delivery.py:158 vpn/templates/vpn/psk.html:33
 msgid "Remote ID"
 msgstr "Remote ID"
 
@@ -1466,7 +1564,7 @@ msgstr "حذف شده"
 msgid "Repeat the new password"
 msgstr "تکرار رمز جدید"
 
-#: vpn/views.py:682
+#: vpn/api/views.py:458 vpn/views.py:481
 msgid ""
 "Request saved. The worker applies it within a minute or two and the panel "
 "restarts."
@@ -1482,12 +1580,12 @@ msgstr "صفر کردن مصرف"
 msgid "Running"
 msgstr "روشن"
 
-#: vpn/templates/vpn/settings.html:105 vpn/templates/vpn/settings.html:42
-#: vpn/templates/vpn/settings.html:70
+#: vpn/templates/vpn/settings.html:106 vpn/templates/vpn/settings.html:118
+#: vpn/templates/vpn/settings.html:42
 msgid "Save"
 msgstr "ذخیره"
 
-#: vpn/delivery.py:88
+#: vpn/delivery.py:118
 msgid "Save and connect."
 msgstr "ذخیره کن و وصل شو."
 
@@ -1503,11 +1601,11 @@ msgstr "دیده شده %(ago)s"
 msgid "Separated by commas, e.g. 7,30,60,90"
 msgstr "با کاما جدا کن، مثلاً 7,30,60,90"
 
-#: vpn/delivery.py:127 vpn/delivery.py:149
+#: vpn/delivery.py:157 vpn/delivery.py:189 vpn/delivery.py:238
 msgid "Server"
 msgstr "سرور"
 
-#: vpn/delivery.py:71
+#: vpn/delivery.py:101
 msgid ""
 "Server address: %(server)s. Server identifier: %(server)s. If it asks for a "
 "CA certificate, pick the one you installed."
@@ -1515,7 +1613,7 @@ msgstr ""
 "Server address: %(server)s. Server identifier: %(server)s. اگه گواهی CA "
 "خواست، همونی که نصب کردی رو انتخاب کن."
 
-#: vpn/delivery.py:86
+#: vpn/delivery.py:116
 msgid ""
 "Server address: %(server)s. Server identifier: %(server)s. IPSec user "
 "certificate: pick the certificate you just installed. Its CA comes with it, "
@@ -1546,8 +1644,8 @@ msgstr "تنظیمات"
 msgid "Shared key"
 msgstr "کلید مشترک"
 
-#: vpn/templates/vpn/base.html:30 vpn/templates/vpn/base.html:57
-#: vpn/templates/vpn/psk.html:3
+#: vpn/services.py:58 vpn/templates/vpn/base.html:30
+#: vpn/templates/vpn/base.html:57
 msgid "Shared key (PSK)"
 msgstr "کلید مشترک (PSK)"
 
@@ -1562,7 +1660,7 @@ msgstr ""
 "سرور آدرسی رو که اتصال IKE جدید زیادی باز کنه کند می‌کنه (یه قانون iptables "
 "توی جدول raw با برچسب «ikevpanel»؛ به قانون‌های خود brooog دست نمی‌زنه)."
 
-#: vpn/templates/vpn/_delivery.html:20 vpn/templates/vpn/psk.html:30
+#: vpn/templates/vpn/_delivery.html:36 vpn/templates/vpn/psk.html:30
 #: vpn/templatetags/vpn_ui.py:154
 msgid "Show"
 msgstr "نمایش"
@@ -1582,6 +1680,10 @@ msgstr "دستگاه هم‌زمان"
 #: vpn/templates/vpn/_status_cards.html:24
 msgid "Since boot: ↓ %(rx)s · ↑ %(tx)s"
 msgstr "از روشن شدن سرور: ↓ %(rx)s · ↑ %(tx)s"
+
+#: vpn/api/views.py:324
+msgid "Skipped %(n)d: %(why)s"
+msgstr "%(n)d مورد انجام نشد: %(why)s"
 
 #: vpn/forms.py:486
 msgid ""
@@ -1615,14 +1717,18 @@ msgstr "از اولین اتصالت شروع می‌شه (%(n)s روز)"
 msgid "State"
 msgstr "وضعیت"
 
-#: vpn/templates/vpn/_bulk_table.html:10 vpn/templates/vpn/_user_list.html:9
-#: vpn/templates/vpn/user_detail.html:40
+#: vpn/delivery.py:255 vpn/templates/vpn/_bulk_table.html:10
+#: vpn/templates/vpn/_user_list.html:9
 msgid "Status"
 msgstr "وضعیت"
 
 #: vpn/templates/vpn/bulk_print.html:12
 msgid "Status and files:"
 msgstr "وضعیت و فایل‌ها:"
+
+#: vpn/forms.py:522
+msgid "Status page link"
+msgstr "لینک صفحه وضعیت"
 
 #: vpn/templates/vpn/_bulk_table.html:5
 msgid "Still being made on the server"
@@ -1631,6 +1737,10 @@ msgstr "در حال ساخت روی سرور"
 #: vpn/templates/vpn/_status_cards.html:33
 msgid "Stopped!"
 msgstr "خاموش!"
+
+#: vpn/templates/vpn/_delivery.html:57
+msgid "strongSwan app (one file)"
+msgstr "برنامه strongSwan (یک فایل)"
 
 #: vpn/templates/vpn/dashboard.html:13
 msgid "strongSwan is stopped on the server, so nobody can connect."
@@ -1644,6 +1754,14 @@ msgstr "Swap"
 msgctxt "size unit"
 msgid "TB"
 msgstr "ترا"
+
+#: vpn/templates/vpn/settings.html:99
+msgid ""
+"The \"copy full text\" message always has the server, username and password."
+" Each option below adds one line."
+msgstr ""
+"پیام «کپی متن کامل» همیشه سرور، نام کاربری و رمز را دارد. هر گزینه زیر یک خط"
+" اضافه می‌کند."
 
 #: vpn/templates/vpn/settings.html:26
 msgid "The address you must open after applying:"
@@ -1661,7 +1779,7 @@ msgstr ""
 "فایل اندروید عوض شد: گواهی قبلی باطل شده و این یکی جدیده. دوباره برای مشتری "
 "بفرست و روی گوشی نصب کنه."
 
-#: vpn/delivery.py:157
+#: vpn/delivery.py:198
 msgid "The Android file is being made (about half a minute)."
 msgstr "فایل اندروید داره ساخته می‌شه (حدود نیم دقیقه)."
 
@@ -1700,11 +1818,16 @@ msgstr ""
 msgid "The background service is running but reported an error:"
 msgstr "سرویس پس‌زمینه اجرا می‌شه ولی خطا داد:"
 
+#: vpn/forms.py:520
+msgid ""
+"The ca.pem link, or the .p12 link and file password for certificate users."
+msgstr "لینک ca.pem، یا برای کاربران گواهی لینک ‎.p12‎ و رمز فایل."
+
 #: vpn/forms.py:349
 msgid "The current password is wrong."
 msgstr "رمز فعلی درست نیست."
 
-#: vpn/templates/vpn/_delivery.html:51
+#: vpn/templates/vpn/_delivery.html:80
 msgid ""
 "The customer's status link. Anyone with this link can connect, so send it "
 "only to the customer."
@@ -1721,6 +1844,10 @@ msgstr "روزها از اولین باری که مشتری وصل می‌شه �
 #: vpn/templates/vpn/bulk_result.html:12
 msgid "The files are not ready yet"
 msgstr "فایل‌ها هنوز آماده نشدن"
+
+#: vpn/templates/vpn/_delivery.html:71
+msgid "The message (exactly as it is copied):"
+msgstr "پیام (دقیقاً همان که کپی می‌شود):"
 
 #: vpn/forms.py:312
 msgid "The name \"ca\" is reserved for the server's own certificate."
@@ -1768,6 +1895,10 @@ msgstr ""
 #: vpn/templates/vpn/psk.html:34
 msgid "the server address"
 msgstr "همون آدرس سرور"
+
+#: vpn/services.py:375
+msgid "The shared key (PSK) is not turned on on the server."
+msgstr "کلید مشترک (PSK) روی سرور روشن نیست."
 
 #: vpn/templates/vpn/dashboard.html:15
 msgid ""
@@ -1858,7 +1989,7 @@ msgstr "این نام کاربری قبلاً گرفته شده. نام آزاد
 msgid "Time left"
 msgstr "زمان باقی‌مانده"
 
-#: vpn/forms.py:518
+#: vpn/forms.py:532
 msgid "Time zone"
 msgstr "منطقه‌ی زمانی"
 
@@ -1870,6 +2001,12 @@ msgstr "امروز"
 #: vpn/templates/vpn/base.html:56
 msgid "Toggle dark / light theme"
 msgstr "تم تیره / روشن"
+
+#: vpn/api/views.py:138 vpn/views.py:521 vpn/views.py:527
+msgid "Too many failed logins from this address. Try again in %(n)d minutes."
+msgstr ""
+"ورودهای ناموفق از این آدرس زیاد بوده است. %(n)d دقیقه دیگر دوباره امتحان "
+"کنید."
 
 #: vpn/templates/vpn/dashboard.html:57
 msgid "Top users this month"
@@ -1899,7 +2036,7 @@ msgstr "حجم (گیگابایت)"
 msgid "Traffic limit (bytes)"
 msgstr "سقف حجم (بایت)"
 
-#: vpn/views.py:341
+#: vpn/services.py:199
 msgid "Traffic of %(name)s was increased."
 msgstr "حجم %(name)s زیاد شد."
 
@@ -1907,22 +2044,27 @@ msgstr "حجم %(name)s زیاد شد."
 msgid "Traffic reset"
 msgstr "ریست حجم"
 
+#: vpn/delivery.py:91
+msgid "Turn the VPN on: Settings → VPN."
+msgstr "VPN را روشن کنید: Settings → VPN."
+
 #: vpn/templates/vpn/dashboard.html:28
 msgid "Turned off by hand"
 msgstr "دستی خاموش شده"
 
-#: vpn/delivery.py:72
+#: vpn/delivery.py:102
 msgid "Type the username and password from above, save and connect."
 msgstr "نام کاربری و رمز بالا رو بزن، ذخیره کن و وصل شو."
 
-#: vpn/delivery.py:60
+#: vpn/delivery.py:82
 msgid ""
 "Type: IKEv2. Server: %(server)s. Remote ID: %(server)s. Local ID: leave it "
 "empty."
 msgstr ""
 "Type: IKEv2. Server: %(server)s. Remote ID: %(server)s. Local ID: خالی بذار."
 
-#: vpn/templates/vpn/_status_cards.html:33 vpn/views.py:51 vpn/views.py:542
+#: vpn/services.py:34 vpn/services.py:351
+#: vpn/templates/vpn/_status_cards.html:33
 msgid "Unknown"
 msgstr "ناشناس"
 
@@ -1930,7 +2072,19 @@ msgstr "ناشناس"
 msgid "unknown"
 msgstr "نامشخص"
 
-#: vpn/forms.py:534
+#: vpn/api/views.py:304 vpn/services.py:273
+msgid "Unknown action."
+msgstr "عملیات ناشناخته."
+
+#: vpn/services.py:366
+msgid "Unknown connection."
+msgstr "اتصال ناشناخته."
+
+#: vpn/api/views.py:159
+msgid "Unknown language."
+msgstr "زبان ناشناخته."
+
+#: vpn/forms.py:548
 msgid "Unknown time zone (for example Asia/Tehran)."
 msgstr "منطقه‌ی زمانی نامعتبره (مثلاً Asia/Tehran)."
 
@@ -1965,7 +2119,7 @@ msgstr ""
 "مصرف طبق این برنامه صفر می‌شه و مشتری‌ای که حجمش تموم شده بود دوباره فعال "
 "می‌شه."
 
-#: vpn/views.py:347
+#: vpn/services.py:207
 msgid "Usage of %(name)s was reset."
 msgstr "مصرف %(name)s صفر شد."
 
@@ -1993,21 +2147,21 @@ msgstr "مصرف (بایت)"
 msgid "User"
 msgstr "یوزر"
 
-#: vpn/views.py:302
+#: vpn/services.py:231
 msgid "User %(name)s is being deleted (their connection is cut too)."
 msgstr "یوزر %(name)s حذف می‌شه (اتصالش هم قطع می‌شه)."
 
-#: vpn/views.py:239
+#: vpn/api/views.py:250 vpn/views.py:113
 msgid "User %(name)s was created."
 msgstr "یوزر %(name)s ساخته شد."
 
-#: vpn/views.py:240
+#: vpn/views.py:114
 msgid ""
 "User %(name)s was created. It will be active on the server within a minute "
 "or two."
 msgstr "یوزر %(name)s ساخته شد. تا یکی دو دقیقه‌ی دیگه روی سرور فعال می‌شه."
 
-#: vpn/delivery.py:61
+#: vpn/delivery.py:83
 msgid ""
 "User Authentication: Username. Type the username and password from above, "
 "tap Done and turn the VPN on."
@@ -2023,15 +2177,15 @@ msgstr "یوزر ساخته شد:"
 msgid "User page"
 msgstr "صفحه‌ی یوزر"
 
-#: vpn/delivery.py:129 vpn/forms.py:136 vpn/models.py:86
+#: vpn/delivery.py:159 vpn/delivery.py:239 vpn/forms.py:136
 msgid "Username"
 msgstr "نام کاربری"
 
-#: vpn/templates/vpn/dashboard.html:40 vpn/views.py:41
+#: vpn/services.py:23 vpn/templates/vpn/dashboard.html:40
 msgid "Username & password"
 msgstr "یوزر و رمز"
 
-#: vpn/models.py:43 vpn/models.py:90 vpn/templates/vpn/_user_list.html:16
+#: vpn/models.py:43 vpn/models.py:90 vpn/services.py:58
 msgid "Username and password"
 msgstr "نام کاربری و رمز"
 
@@ -2056,7 +2210,7 @@ msgstr "یوزرها"
 msgid "VPN connections"
 msgstr "اتصال‌های VPN"
 
-#: vpn/views_public.py:125
+#: vpn/views_public.py:169 vpn/views_spa.py:114
 msgid "VPN Panel"
 msgstr "پنل VPN"
 
@@ -2084,7 +2238,7 @@ msgstr "در انتظار اعمال ⏳"
 msgid "Weekly"
 msgstr "هفتگی"
 
-#: vpn/delivery.py:173
+#: vpn/delivery.py:215
 msgid "Windows"
 msgstr "ویندوز"
 
@@ -2100,9 +2254,13 @@ msgstr ""
 msgid "Without http and without a port. Empty = keep the current address."
 msgstr "بدون http و بدون پورت. خالی = همون آدرس فعلی."
 
-#: vpn/forms.py:540
+#: vpn/forms.py:554
 msgid "Write it like https://example.com:8090, without a path."
 msgstr "مثل https://example.com:8090 بنویس، بدون مسیر."
+
+#: vpn/api/views.py:125
+msgid "Wrong username or password."
+msgstr "نام کاربری یا رمز اشتباه است."
 
 #: vpn/templates/vpn/_user_list.html:76
 msgid "You have no users yet."
@@ -2114,7 +2272,3 @@ msgid ""
 "renew it."
 msgstr ""
 "اتصال شما الان فعال نیست (%(status)s). برای تمدید با پشتیبانی تماس بگیر."
-
-#: vpn/delivery.py:208
-msgid "Your status, remaining traffic and all files: %(link)s"
-msgstr "وضعیت، حجم باقی‌مانده و همه‌ی فایل‌ها: %(link)s"

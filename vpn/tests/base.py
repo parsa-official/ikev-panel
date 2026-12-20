@@ -32,6 +32,7 @@ class Base(TestCase):
             PANEL_ENV_FILE=self.tmp / "ikevpanel.env",
             VPN_SERVER_ADDRESS="",
             PANEL_GROUP="no-such-group-here",
+            CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "tests"}},
             STORAGES={
                 "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
                 "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},

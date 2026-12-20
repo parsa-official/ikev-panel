@@ -2,12 +2,15 @@
 
 A web panel for managing customers on a server set up with `brooog-ikev2` (strongSwan). English by default, with a complete Persian translation (right-to-left, EN / فا switch). Mobile first: it behaves like an app on a phone and like a dashboard on a computer.
 
+The admin area is a single-page app (Vue 3 + Ant Design Vue) that talks to a JSON API under `/api/` (Django REST framework, the same session login and CSRF protection as before, no tokens in the browser). It is **built on the developer's computer and committed**, so the server never needs Node.js: install and update are unchanged. The previous Django-template pages stay at `/legacy/` until the new app is confirmed complete.
+
 - **One customer = one user with up to two logins of the same name:** username + password (iPhone, iPad, Mac, Windows, and Android if you like) and a certificate file `NAME.p12` (Android). Traffic, expiry and the device limit are shared by both.
 - Live server status (CPU, RAM, disk, network, strongSwan), live connections with a disconnect button, usage charts, top users.
-- Create users from a phone in a bottom sheet with ready-made day and traffic buttons, then a delivery card with step-by-step setup for each device's **built-in VPN client** and a "copy full message" button for Telegram.
+- Create users from a phone in a bottom sheet with ready-made day and traffic buttons, then a delivery card with step-by-step setup for each device's **built-in VPN client**, a **one-tap iPhone profile**, a **one-file strongSwan profile** for Android, and a short "copy message" for Telegram.
 - A status link for every customer (`/s/<token>/`), expiry that starts at the first connection, periodic traffic reset, bulk create (up to 200), device limit, importing logins that already exist on the server.
 - Sequential usernames (`user01`, `user02`, ...), short numeric passwords, and a per-address rate limit on new IKE connections to make those safe.
-- Light and dark themes, installable on the phone's home screen (PWA), nothing loaded from a CDN (htmx, Inter and Vazirmatn fonts and the icons are inside the project).
+- Light and dark themes (following the system until you choose), installable on the phone's home screen (PWA, caches static files only), nothing loaded from a CDN (fonts, icons and every library are inside the project).
+- The admin login locks an address out for 15 minutes after 5 wrong passwords (`PANEL_LOGIN_FAIL_LIMIT`, `PANEL_LOGIN_FAIL_WINDOW`, `PANEL_LOGIN_LOCK_SECONDS` in `/etc/ikevpanel.env`).
 
 ## How it works
 
@@ -129,7 +132,32 @@ After creating a user (and from the **Card** button of any user) a card opens wi
 - **Android 10 and older** have no built-in IKEv2: use the strongSwan app from Google Play with the same details.
 - **Windows:** install `ca.cer` into Local Computer → Trusted Root Certification Authorities (only when needed), then run `windows-setup.ps1` as administrator, or add an IKEv2 VPN in Settings → Network & internet → VPN.
 
-Menu names differ a little between phone brands; the card says so once. **Copy the full message** builds one ready-to-paste message in the panel's current language.
+Menu names differ a little between phone brands; the card says so once.
+
+**The message.** «Copy message» copies a short text in the panel's current language (the card shows it exactly as it will be pasted):
+
+```
+🔐 VPN – user07
+
+Server: vpn.example.com
+Username: user07
+Password: 482913
+
+🤖 Android (install once): https://panel.example.com:8090/s/<token>/ca.pem
+```
+
+No guides and no Remote ID line: the guides stay on the customer page and in the card. For a user with an Android file the last line is `🤖 Android file: …/s/<token>/user07.p12 – file password: …`. Settings → Message switches the optional lines: the Android line (on by default; it only appears with the server's own CA or a `.p12`), `📱 iPhone (open in Safari): …/user07.mobileconfig` and `ℹ️ Status: …/s/<token>/` (both off by default).
+
+**One-tap files** (same token checks and rate limit as the customer page; a new link invalidates them):
+
+| Link | What it is |
+|---|---|
+| `/s/<token>/ca.pem` | the server CA (`application/x-x509-ca-cert`), only with CERT=own-ca |
+| `/s/<token>/NAME.p12` | the current Android certificate file |
+| `/s/<token>/NAME.mobileconfig` | iPhone / iPad / Mac profile made on the fly: the CA (own-ca only) + an IKEv2 VPN (AES-256-GCM, SHA2-256, DH group 19, 1440 min, MOBIKE on, redirect off), with the password inside unless Settings → Message says otherwise. Installing it again replaces it (stable identifiers). Open it in **Safari**, then Settings → Profile Downloaded → Install, and turn the VPN on. |
+| `/s/<token>/NAME.sswan` | strongSwan app profile for Android: `ikev2-eap` with the CA, or `ikev2-cert` with the `.p12` inside |
+
+The customer page has a big «Install on iPhone» button (with a note to use Safari and a copy-link button) and a «strongSwan app (one file)» button under the Android guide; the admin card has «Download iPhone profile».
 
 The customer's own page (`/s/<token>/`) needs no login, has no link to the admin area, is `noindex` and rate limited, and has its own EN / فا switch (default English, remembered in a cookie). Files are served by the same token and always the **current** `.p12`. "Make a new link" invalidates the old one. The user page has the link, a copy button and a QR code. **Anyone with the link can connect**, so send it only to the customer. If you open the panel through a tunnel, set the base address of customer links in Settings → Display.
 
@@ -145,7 +173,7 @@ The customer's own page (`/s/<token>/`) needs no login, has no link to the admin
 ## Settings
 
 - **Panel access:** current address, port and protocol. Choose a new port and address; **it shows the address you must open before you apply, and asks to confirm**. The worker edits `/etc/ikevpanel.env` (port, allowed hosts, CSRF origins), updates the firewall and restarts `ikevpanel-web`. Reserved ports (80, 443, 3000, SSH and the VPN's) and ports another program is using are refused, in the form and again in the worker.
-- **Admin account**, **New users** (username pattern, passwords, defaults, quick buttons), **Brute-force protection**, **Display** (time zone, Jalali dates in Persian, customer link base address).
+- **Admin account**, **New users** (username pattern, passwords, defaults, quick buttons), **Message** (the optional lines of the copied message, password inside the iPhone profile), **Brute-force protection**, **Display** (language, theme, time zone, Jalali dates in Persian, customer link base address).
 
 ## Three sign-in methods on the server
 
@@ -207,12 +235,32 @@ python manage.py run_worker                # another
 
 Edit `data/fake_backend.json` to add sessions (`"kind"`: `eap`, `cert` or `psk`).
 
+### The admin app (frontend/)
+
+Vue 3, Ant Design Vue 4 (only the components used are bundled), Vite, vue-router, vue-i18n (`src/i18n/en.js`, `src/i18n/fa.js`), Pinia, dayjs + jalaliday, uPlot, vite-plugin-pwa, ESLint. JavaScript, no TypeScript. **Node.js 20.19+ is needed on your computer only.**
+
+```
+cd frontend
+npm ci                      # exact versions from package-lock.json
+npm run dev                 # http://127.0.0.1:5173, hot reload; /api, /static, /s/ go to Django on :8000 (run it as above)
+npm run lint                # ESLint + every t('key') exists in en.js and fa.js
+npm run build               # writes vpn/static/vpn/app/ (hashed files + manifest.json + sw.js)
+npm run test:e2e            # Playwright smoke test with your installed Chrome against a throw-away Django (fake backend)
+```
+
+**After changing anything in `frontend/`, run `npm run build` and commit `vpn/static/vpn/app/` together with the source.** GitHub Actions (`.github/workflows/ci.yml`) runs `npm ci && npm run build` and fails if the committed build is stale; it also runs the Django checks and tests.
+
+How it is served: `vpn/views_spa.py` renders one HTML shell for every admin route (`/`, `/users`, `/users/<id>`, `/bulk`, `/live`, `/psk`, `/settings`, `/login`) from Vite's `manifest.json`, sets the CSRF cookie and `window.__PANEL__ = {basePath, language, version}`. The service worker is served from the admin root and caches only `/static/vpn/app/` files, never pages or API answers. The JSON API is in `vpn/api/` and uses `vpn/services.py` (shared with the legacy pages) and the same forms for validation.
+
+**Releasing:** change `frontend/` → `npm run lint && npm run build && npm run test:e2e` → bump `PANEL_VERSION` in `panel/settings.py` (and `version` in `frontend/package.json`) → commit source + build → push. On the server: `git pull && sudo bash deploy/install.sh` as always.
+
 **Tests**
 
 ```
-VPN_BACKEND=fake python manage.py test vpn          # logic, worker, pages, both languages, customer link, settings, PWA, rate limit
-bash deploy/tests/test-install.sh                   # the installer on a sandbox server that was made public by hand (92 checks)
-python deploy/tests/ui_check.py http://127.0.0.1:8000 admin PASSWORD   # layout in a real browser: no sideways scroll at 375/1024/1440 px, menus
+VPN_BACKEND=fake python manage.py test vpn          # logic, worker, API (auth, CSRF, lockout, validation, every endpoint), one-tap files, both languages
+bash deploy/tests/test-install.sh                   # the installer on a sandbox server made public by hand, without Node.js (99 checks)
+cd frontend && npm run test:e2e                     # the admin app in Chrome: create/deliver/act/bulk, EN/فا × light/dark at 375/1024/1440 px
+python deploy/tests/ui_check.py http://127.0.0.1:8000/legacy admin PASSWORD   # the legacy pages' layout
 ```
 
 The installer test changes nothing outside a temporary folder: `systemctl` and `iptables` are fakes, but the real gunicorn starts, so "the panel answers over HTTPS" is really checked. The rate-limit test also runs the real `iptables` inside a throw-away user + network namespace when the machine allows it.
@@ -228,7 +276,7 @@ python deploy/tools/i18n_tool.py check      # fails on missing translations or m
 
 With gettext installed, `python manage.py makemessages -l fa` and `python manage.py compilemessages` do the same. A test fails if the catalog is incomplete or the `.mo` is stale. JavaScript strings come from a small JSON catalog rendered by `{% js_catalog %}`. Digits and dates follow the language: English uses Western digits and Gregorian dates; Persian uses Persian digits and Jalali dates (switchable); usernames, passwords, IPs and keys are always Western digits, left to right.
 
-**Code map:** `vpn/backend.py` (everything that talks to the VPN server), `vpn/worker.py` (the root worker), `vpn/ikelimit.py` (the rate-limit rule), `vpn/naming.py` and `vpn/passwords.py`, `vpn/delivery.py` (cards, guides, messages), `vpn/hostctl.py` (editing the env file), `vpn/sysstat.py` (server numbers from `/proc`), `vpn/views.py`, `vpn/views_public.py`, `vpn/forms.py`, `vpn/templates/`, `vpn/static/`, `deploy/`, and `docs/brooog-ikev2.sh` (the real brooog script every command was checked against). The admin area can be moved under a secret path with `PANEL_ADMIN_PREFIX=manage-x7k2`; customer links stay at `/s/...`. Terminal output (worker log, `vpn_check`, installer, backend errors) is always English.
+**Code map:** `frontend/` (the admin app), `vpn/api/` (its JSON API), `vpn/services.py` (actions shared by the API and the legacy pages), `vpn/views_spa.py` (the app's HTML shell), `vpn/profiles.py` (`.mobileconfig` / `.sswan`), `vpn/lockout.py` (login lockout), `vpn/backend.py` (everything that talks to the VPN server), `vpn/worker.py` (the root worker), `vpn/ikelimit.py` (the rate-limit rule), `vpn/naming.py` and `vpn/passwords.py`, `vpn/delivery.py` (cards, guides, messages), `vpn/hostctl.py` (editing the env file), `vpn/sysstat.py` (server numbers from `/proc`), `vpn/views.py` (legacy pages, at `/legacy/`), `vpn/views_public.py`, `vpn/forms.py`, `vpn/templates/`, `vpn/static/`, `deploy/`, and `docs/brooog-ikev2.sh` (the real brooog script every command was checked against). The admin area can be moved under a secret path with `PANEL_ADMIN_PREFIX=manage-x7k2`; customer links stay at `/s/...`. Terminal output (worker log, `vpn_check`, installer, backend errors) is always English.
 
 ---
 
@@ -245,13 +293,24 @@ sudo bash deploy/install.sh
 
 اگه قبلاً پنل رو دستی عمومی کرده بودی (drop-in با `--certfile`)، همین دستور همه‌چیز رو به تنظیم‌های `PANEL_TLS_*` منتقل می‌کنه، اول مکانیزم جدید رو روی یه پورت محلی امتحان می‌کنه، از قبلی پشتیبان می‌ذاره (`/root/ikevpanel-backup-*`) و اگه چیزی جواب نداد برش می‌گردونه. به پورت‌های ۸۰، ۴۴۳ و ۳۰۰۰، Docker، nginx و تنظیمات certbot دست نمی‌زنه.
 
-**چیزهای جدید:**
+**چیزهای جدید (نسخه ۲):**
 
-- **نام کاربری پشت‌سرهم:** پیشوند (پیش‌فرض `user`) و تعداد رقم (پیش‌فرض ۲) توی تنظیمات. فرم ساخت، اسم بعدی (`user01`، `user02`، ...) رو خودش می‌نویسه؛ یوزرهای پنل و لاگین‌های فقط‌روی‌سرور رو می‌شمره. دکمه‌ی «Next» دوباره پر می‌کنه و ساخت گروهی از شماره‌ی بعدی ادامه می‌ده.
-- **شروع از اولین اتصال** به‌طور پیش‌فرض روشنه (فقط وقتی «روز» بذاری اثر داره).
-- **رمز ساده‌ی عددی:** پیش‌فرض ۶ رقم تصادفی با `secrets`؛ طول ۶ تا ۱۲ قابل تنظیمه (۸ رقم یا بیشتر پیشنهاد می‌شه). رمز دستی حداقل ۶ کاراکتر؛ تا وقتی «فقط عددی» روشنه فقط عدد. یوزرهای قدیمی رمزشون عوض نمی‌شه. رمز فایل p12 رو خود brooog می‌سازه و همون‌طور نشون داده می‌شه.
-- **محافظت در برابر حدس زدن رمز:** برای هر IP مبدأ، تعداد اتصال‌های **جدید** IKE محدوده (جدول `raw` در iptables با برچسب `ikevpanel`، پیش‌فرض ۱۲ در دقیقه با ظرفیت اولیه‌ی ۲۴). از تنظیمات روشن/خاموش و قابل تغییره و وضعیتش همون‌جا دیده می‌شه. بعد از ریبوت `ikevpanel-fw.service` برش می‌گردونه. به قانون‌های خود brooog دست نمی‌زنه.
-- **راهنمای اتصال با VPN داخلی گوشی و کامپیوتر** (بدون اپ اضافه) برای آیفون/آیپد/مک، اندروید ۱۱+ (یوزر و رمز یا فایل p12)، اندروید ۱۰ و قدیمی‌تر (اپ strongSwan) و ویندوز، هم توی کارت تحویل، هم توی صفحه‌ی مشتری و هم توی «کپی متن کامل» (به زبان فعلی پنل).
-- **رابط:** جدول یوزرها روی لپ‌تاپ اسکرول افقی نداره، منوی «⋯» همیشه بالای همه‌چیز باز می‌شه (نزدیک پایین صفحه به بالا برمی‌گرده و با کلیک بیرون یا Esc بسته می‌شه)، و هر ردیف فقط دکمه‌ی «کارت» و منوی «⋯» داره.
+- **پنل مدیریت جدید** با Vue 3 و Ant Design Vue (مثل 3x-ui): داشبورد با وضعیت زنده‌ی سرور (هر ۳ ثانیه)، جدول کاربران بدون اسکرول افقی روی لپ‌تاپ و کارت روی موبایل، فیلتر، جستجو، مرتب‌سازی، صفحه‌بندی، انتخاب چندتایی (تمدید، افزایش حجم، فعال/غیرفعال، حذف)، کشوی «کاربر جدید» (روی موبایل از پایین باز می‌شه)، کارت تحویل، صفحه‌ی کاربر، ساخت گروهی، اتصال‌های زنده، PSK و تنظیمات. تم تیره/روشن (پیش‌فرض: تم سیستم) و EN/فا با تاریخ شمسی. صفحه‌های قبلی تا وقتی تأیید کنی در `/legacy/` می‌مونن.
+- **پیام کوتاه:** «کپی پیام» فقط سرور، نام کاربری، رمز و یک خط اندروید (لینک `ca.pem`، یا برای کاربر فایل‌دار لینک `.p12` و رمز فایل) رو کپی می‌کنه؛ بدون Remote ID و بدون راهنما. خط آیفون و لینک وضعیت رو از تنظیمات ← پیام روشن کن.
+- **نصب یک‌لمسی:** لینک `‎/s/<token>/NAME.mobileconfig` برای آیفون/آیپد/مک (باید با Safari باز بشه، بعد Settings ← Profile Downloaded ← Install) و `NAME.sswan` برای اپ strongSwan اندروید. گزینه‌ی «رمز داخل پروفایل آیفون» پیش‌فرض روشنه.
+- **قفل ورود:** ۵ رمز اشتباه از یک آدرس، ورود به پنل رو برای اون آدرس ۱۵ دقیقه می‌بنده.
+
+**توسعه‌ی پنل (فقط روی لپ‌تاپ، Node.js نسخه‌ی ۲۰ به بالا):**
+
+```
+cd frontend
+npm ci
+npm run dev        # توسعه با بارگذاری خودکار (جنگو روی پورت 8000)
+npm run lint
+npm run build      # خروجی در vpn/static/vpn/app/
+npm run test:e2e   # تست با کروم
+```
+
+**بعد از هر تغییر در `frontend/` حتماً `npm run build` بزن و پوشه‌ی `vpn/static/vpn/app/` رو هم کامیت کن.** GitHub Actions اگه بیلد کامیت‌شده قدیمی باشه خطا می‌ده. روی سرور Node لازم نیست و آپدیت مثل قبل `git pull && sudo bash deploy/install.sh` هست.
 
 **تست دستی بعد از آپدیت:** با `sudo iptables -t raw -S PREROUTING | grep ikevpanel` باید یه قانون ببینی؛ یه یوزر «هر دو» بساز و هر دو ورود رو امتحان کن؛ غیرفعالش کن و ببین وصل شدن دوباره رد می‌شه؛ لینک مشتری رو توی پنجره‌ی ناشناس باز کن؛ و اگه پنل رو عمومی کردی بعد از `sudo ikevpanel-cert` آدرس پنل با گواهی جدید باز بشه.

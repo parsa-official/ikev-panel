@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- Only for `npm run dev`. In production Django renders the shell (vpn/templates/vpn/spa.html). -->
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IKEv2 Panel (dev)</title>
+<script>
+window.__PANEL__ = { basePath: '/', language: 'en', version: 'dev', staticUrl: '/static/vpn/app/', legacyPath: '/legacy/' };
+</script>
+</head>
+<body><div id="app"></div><script type="module" src="/src/main.js"></script></body>
+</html>

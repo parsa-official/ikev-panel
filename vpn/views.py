@@ -4,52 +4,35 @@ import json
 import os
 import re
 import secrets
-import time
 import zipfile
-from datetime import date, datetime, timedelta
 
 import segno
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth import update_session_auth_hash, views as auth_views
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
-from django.db.models import Q, Sum
-from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from . import delivery, hostctl, naming, prefs, sysstat
+from . import delivery, hostctl, lockout, naming, prefs, services
+from .services import (  # noqa: F401  (re-exported: older code and tests import them from here)
+    FILTERS, METHOD_LABELS, daily_series, live_rows, local_today, methods_on, month_start, read_live, server_hints,
+    top_users_this_month, worker_health,
+)
 from .forms import (
-    TIMEZONES, AccessForm, AdminAccountForm, BulkCreateForm, DefaultsForm, DisplayForm, RateLimitForm, UserCreateForm, UserEditForm,
+    TIMEZONES, AccessForm, AdminAccountForm, BulkCreateForm, DefaultsForm, DisplayForm, MessageForm, RateLimitForm, UserCreateForm, UserEditForm,
 )
 from .models import (
-    GB, USERNAME_PATTERN, AdminProfile, DisconnectRequest, PanelRequest, PanelSettings, PSKState, ServerInfo, UnmanagedLogin, UsageDaily,
-    VPNUser, WorkerState, generate_token,
+    USERNAME_PATTERN, AdminProfile, PanelRequest, PanelSettings, PSKState, ServerInfo, UnmanagedLogin, VPNUser,
 )
 
 S = VPNUser.Status
 SAFE_USERNAME = re.compile(USERNAME_PATTERN)
-
-FILTERS = {
-    "all": (gettext_lazy("All"), Q()),
-    "eap": (gettext_lazy("Username & password"), Q(has_eap=True)),
-    "cert": (gettext_lazy("Android file"), Q(has_cert=True)),
-    "active": (gettext_lazy("Active"), Q(status=S.ACTIVE)),
-    "online": (gettext_lazy("Online"), Q(online__gt=0)),
-    "expired": (gettext_lazy("Expired"), Q(status=S.EXPIRED)),
-    "quota": (gettext_lazy("Out of traffic"), Q(status=S.QUOTA)),
-    "disabled": (gettext_lazy("Disabled"), Q(status=S.DISABLED)),
-    "soon": (gettext_lazy("Expiring soon"), Q(status=S.ACTIVE, expires_at__isnull=False)),  # narrowed below
-}
-
-METHOD_LABELS = {"eap": gettext_lazy("Password"), "cert": gettext_lazy("Certificate"), "psk": "PSK", "other": gettext_lazy("Unknown")}
-
 
 # ---------------------------------------------------------------- small helpers
 def is_htmx(request):
@@ -66,109 +49,15 @@ def with_events(response, message=None, level="ok", **events):
     return response
 
 
-def methods_on(info):
-    return [m for m in ("eap", "cert") if info.has(m)]
-
-
-def worker_health():
-    state = WorkerState.get()
-    if not state.last_run:
-        return state, "never"
-    stale = timezone.now() - state.last_run > timedelta(seconds=settings.WORKER_INTERVAL * 3 + 30)
-    if stale:
-        return state, "stale"
-    if state.last_error:
-        return state, "error"
-    return state, "ok"
-
-
-def server_hints(info):
-    """For every sign-in method that is off at the server: how to turn it on."""
-    labels = (("eap", _("Username and password")), ("cert", _("Android file (certificate)")), ("psk", _("Shared key (PSK)")))
-    return [{"key": m, "label": label, "command": info.enable_command(m)} for m, label in labels if info.known and not info.has(m)]
-
-
-def user_queryset(request):
-    users = VPNUser.objects.exclude(status=S.DELETING)
-    current = request.GET.get("f") or request.POST.get("f") or "all"
-    if current not in FILTERS:
-        current = "all"
-    listed = users.filter(FILTERS[current][1])
-    if current == "soon":
-        listed = listed.filter(expires_at__lte=timezone.now() + timedelta(days=3))
-    q = (request.GET.get("q") or request.POST.get("q") or "").strip()
-    if q:
-        listed = listed.filter(Q(username__icontains=q) | Q(note__icontains=q))
-    return users, listed, current, q
-
-
-def filter_tabs(users, info):
-    present_eap = users.filter(has_eap=True).exists()
-    present_cert = users.filter(has_cert=True).exists()
-    hidden = set()
-    if not info.has("eap") and not present_eap:
-        hidden.add("eap")
-    if not info.has("cert") and not present_cert:
-        hidden.add("cert")
-    return [(k, v[0]) for k, v in FILTERS.items() if k not in hidden]
-
-
 def list_context(request):
-    users, listed, current, q = user_queryset(request)
-    return {"users": listed, "current": current, "q": q, "filters": filter_tabs(users, ServerInfo.get())}
-
-
-# ---------------------------------------------------------------- charts
-def month_start(today):
-    """First day of the current month (Jalali when the admin uses Jalali dates)."""
-    if prefs.panel_settings().jalali:
-        import jdatetime
-
-        j = jdatetime.date.fromgregorian(date=today)
-        return jdatetime.date(j.year, j.month, 1).togregorian()
-    return today.replace(day=1)
-
-
-def local_today():
-    return timezone.localtime(timezone.now(), prefs.tzinfo()).date()
-
-
-def daily_series(user=None, days=30):
-    """Bars for the last `days` days (oldest first), geometry for a 300x100 SVG."""
-    today = local_today()
-    first = today - timedelta(days=days - 1)
-    rows = UsageDaily.objects.filter(date__gte=first, date__lte=today, user=user)
-    by_day = {r.date: r.bytes for r in rows}
-    values = [(first + timedelta(days=i)) for i in range(days)]
-    peak = max(by_day.values(), default=0)
-    width, gap = 300.0 / days, 2.0
-    bars = []
-    for i, day in enumerate(values):
-        b = by_day.get(day, 0)
-        h = max(1.5, 92.0 * b / peak) if b and peak else 0.8
-        bars.append({"x": round(i * width + gap / 2, 2), "w": round(width - gap, 2), "y": round(100 - h, 2), "h": round(h, 2),
-                     "date": datetime(day.year, day.month, day.day, 12, tzinfo=prefs.tzinfo()), "bytes": b})
-    return {"bars": bars, "total": sum(by_day.values()), "peak": peak, "days": days}
-
-
-def top_users_this_month(limit=5):
-    since = month_start(local_today())
-    rows = (UsageDaily.objects.filter(date__gte=since, user__isnull=False)
-            .values("user_id", "user__username").annotate(total=Sum("bytes")).order_by("-total")[:limit])
-    top = max((r["total"] for r in rows), default=0)
-    return [{"id": r["user_id"], "name": r["user__username"], "bytes": r["total"],
-             "pct": round(100.0 * r["total"] / top) if top else 0} for r in rows]
+    listed, current, q = services.filtered_users(request.GET.get("f") or request.POST.get("f") or "all",
+                                                 request.GET.get("q") or request.POST.get("q") or "")
+    return {"users": listed, "current": current, "q": q, "filters": [(k, FILTERS[k][0]) for k in services.filter_keys()]}
 
 
 # ---------------------------------------------------------------- server status cards
 def status_context():
-    snap = sysstat.snapshot()
-    info = ServerInfo.get()
-    return {
-        "s": snap, "info": info,
-        "levels": {k: sysstat.level(snap[k + "_percent"]) for k in ("cpu", "mem", "swap", "disk")},
-        "vpn_online": info.devices_online,
-    }
+    return services.status_snapshot()
 
 
 @login_required
@@ -180,26 +69,11 @@ def status_partial(request):
 @login_required
 def dashboard(request):
     info = ServerInfo.get()
-    users = VPNUser.objects.exclude(status=S.DELETING)
-    counts = {
-        "total": users.count(),
-        "active": users.filter(status=S.ACTIVE).count(),
-        "online_users": users.filter(online__gt=0).count(),
-        "online_devices": users.aggregate(n=Sum("online"))["n"] or 0,
-        "expired": users.filter(status=S.EXPIRED).count(),
-        "quota": users.filter(status=S.QUOTA).count(),
-        "disabled": users.filter(status=S.DISABLED).count(),
-        "traffic": users.aggregate(n=Sum("used_bytes"))["n"] or 0,
-    }
-    taken = {n.lower() for n in VPNUser.objects.values_list("username", flat=True)}
-    unmanaged = []
-    for row in UnmanagedLogin.objects.all():
-        existing = VPNUser.objects.filter(username__iexact=row.name).first()
-        mergeable = bool(existing) and not (existing.has_cert if row.kind == "cert" else existing.has_eap)
-        unmanaged.append({"row": row, "conflict": row.name.lower() in taken and not mergeable, "merge": mergeable})
+    users = services.active_users()
+    unmanaged = services.unmanaged_rows()
     state, health = worker_health()
     ctx = {
-        "counts": counts, "worker": state, "health": health, "unmanaged": unmanaged, "hints": server_hints(info),
+        "counts": services.dashboard_counts(), "worker": state, "health": health, "unmanaged": unmanaged, "hints": server_hints(info),
         "chart": daily_series(None, 30), "top": top_users_this_month(), "online_now": users.filter(online__gt=0).order_by("-last_seen")[:6],
     }
     ctx.update(status_context())
@@ -273,8 +147,7 @@ def user_delivery(request, pk):
     user = get_object_or_404(VPNUser, pk=pk)
     if user.status == S.DELETING:
         raise Http404
-    if user.android_file_changed:
-        VPNUser.objects.filter(pk=user.pk).update(android_file_changed=False)
+    if services.mark_android_file_sent(user):
         user.refresh_from_db()
         user.android_file_changed = True  # still shown in this one render, so the admin sees why it matters
     if not is_htmx(request):
@@ -289,8 +162,7 @@ def user_delivery(request, pk):
 @require_POST
 def user_token_regenerate(request, pk):
     user = get_object_or_404(VPNUser, pk=pk)
-    VPNUser.objects.filter(pk=user.pk).update(token=generate_token())
-    messages.success(request, _("A new link was made. The old link no longer works."))
+    messages.success(request, services.regenerate_token(user))
     return redirect(reverse("user_detail", args=[user.pk]) + "#link")
 
 
@@ -298,8 +170,7 @@ def user_token_regenerate(request, pk):
 @require_POST
 def user_delete(request, pk):
     user = get_object_or_404(VPNUser, pk=pk)
-    VPNUser.objects.filter(pk=user.pk).update(status=S.DELETING)
-    msg = _("User %(name)s is being deleted (their connection is cut too).") % {"name": user.username}
+    msg = services.delete(user)
     if is_htmx(request) and request.POST.get("from") == "list":
         resp = render(request, "vpn/_user_list.html", list_context(request))
         return with_events(resp, msg)
@@ -314,48 +185,20 @@ def user_quick(request, pk, action):
     user = get_object_or_404(VPNUser, pk=pk)
     if user.status == S.DELETING:
         raise Http404
-    now = timezone.now()
-    msg = None
     level = "ok"
-    if action == "extend30":
-        if user.waiting_first_use:
-            user.first_use_days += 30
-            user.save(update_fields=["first_use_days", "updated_at"])
+    try:
+        if action == "extend30":
+            msg = services.extend(user, 30)
+        elif action in ("traffic10", "traffic50"):
+            msg = services.add_traffic(user, 10 if action == "traffic10" else 50)
+        elif action == "reset_usage":
+            msg = services.reset_usage(user)
+        elif action == "toggle":
+            msg = services.toggle(user)
         else:
-            base = user.expires_at if user.expires_at and user.expires_at > now else now
-            user.expires_at = base + timedelta(days=30)
-            if user.status == S.EXPIRED:
-                user.refresh_from_db(fields=["used_bytes"])
-                user.status = user.status_after_change()
-            user.save(update_fields=["expires_at", "status", "updated_at"])
-        msg = _("%(name)s was extended by 30 days.") % {"name": user.username}
-    elif action in ("traffic10", "traffic50"):
-        if user.traffic_limit is None:
-            msg, level = _("%(name)s has unlimited traffic.") % {"name": user.username}, "warn"
-        else:
-            user.traffic_limit += (10 if action == "traffic10" else 50) * GB
-            user.refresh_from_db(fields=["used_bytes"])
-            if user.status == S.QUOTA:
-                user.status = user.status_after_change()
-            user.save(update_fields=["traffic_limit", "status", "updated_at"])
-            msg = _("Traffic of %(name)s was increased.") % {"name": user.username}
-    elif action == "reset_usage":
-        user.used_bytes = 0
-        if user.status == S.QUOTA:
-            user.status = user.status_after_change()
-        user.save(update_fields=["used_bytes", "status", "updated_at"])
-        msg = _("Usage of %(name)s was reset.") % {"name": user.username}
-    elif action == "toggle":
-        if user.status == S.DISABLED:
-            user.refresh_from_db(fields=["used_bytes"])
-            user.status = user.status_after_change()
-            msg = _("%(name)s was enabled.") % {"name": user.username}
-        else:
-            user.status = S.DISABLED
-            msg = _("%(name)s was disabled.") % {"name": user.username}
-        user.save(update_fields=["status", "updated_at"])
-    else:
-        raise Http404
+            raise Http404
+    except services.ActionError as exc:
+        msg, level = str(exc), "warn"
     if is_htmx(request):
         return with_events(render(request, "vpn/_user_list.html", list_context(request)), msg, level)
     messages.success(request, msg)
@@ -369,27 +212,10 @@ def unmanaged_import(request, pk):
     """Adopt a login that already exists on the server: no expiry, no limit, nothing to re-add on the server.
     When the panel already has a customer with that name but only the other login, the login is attached to them."""
     row = get_object_or_404(UnmanagedLogin, pk=pk)
-    is_cert = row.kind == "cert"
-    existing = VPNUser.objects.filter(username__iexact=row.name).first()
-    with transaction.atomic():
-        if existing is None:
-            VPNUser.objects.create(
-                username=row.name, has_eap=not is_cert, has_cert=is_cert,
-                password="" if is_cert else row.password, synced_password="" if is_cert else row.password,
-                eap_provisioned=not is_cert, cert_provisioned=is_cert, cert_generation=1 if is_cert else 0,
-                p12_password=row.password if is_cert else "", status=S.ACTIVE,
-            )
-        elif is_cert and not existing.has_cert and not existing.cert_provisioned:
-            VPNUser.objects.filter(pk=existing.pk).update(
-                has_cert=True, cert_provisioned=True, cert_generation=1, p12_password=row.password, files_ready=False)
-        elif not is_cert and not existing.has_eap and not existing.eap_provisioned:
-            VPNUser.objects.filter(pk=existing.pk).update(
-                has_eap=True, eap_provisioned=True, password=row.password, synced_password=row.password)
-        else:
-            messages.error(request, _("A user named %(name)s already exists in the panel and has this login. Change or delete it first.") % {"name": row.name})
-            return redirect("dashboard")
-        row.delete()
-    messages.success(request, _("%(name)s was added to the panel.") % {"name": row.name})
+    try:
+        messages.success(request, services.import_unmanaged(row))
+    except services.ActionError as exc:
+        messages.error(request, str(exc))
     return redirect("dashboard")
 
 
@@ -514,42 +340,6 @@ def bulk_print(request, batch):
 
 
 # ---------------------------------------------------------------- live connections
-def read_live():
-    """The worker's snapshot of live connections (it holds public IPs, so it is a file in memory, not the database)."""
-    try:
-        with open(str(settings.PANEL_LIVE_FILE), "r", encoding="utf-8") as fh:
-            data = json.load(fh)
-    except (OSError, ValueError):
-        return None
-    data["stale"] = time.time() - data.get("updated", 0) > data.get("interval", settings.WORKER_INTERVAL) * 3 + 30
-    return data
-
-
-def live_rows(data):
-    """Rows for the live page, with the login's panel user (if any)."""
-    if not data:
-        return []
-    managed = {u.username: u for u in VPNUser.objects.exclude(status=S.DELETING)}
-    tz = prefs.tzinfo()
-    rows = []
-    for s in data["sessions"]:
-        kind = s["kind"]
-        if kind == "psk":
-            login = "PSK"
-        elif s["login"]:
-            login = s["login"]
-        else:
-            login = _("Unknown")
-        user = managed.get(s["login"]) if kind in ("eap", "cert") else None
-        rows.append({
-            "ike_id": s["ike_id"], "kind": kind, "method": METHOD_LABELS.get(kind, METHOD_LABELS["other"]), "login": login, "raw_login": s["login"],
-            "user": user, "remote_host": s["remote_host"], "virtual_ip": s["virtual_ip"], "started": s["started"],
-            "since": datetime.fromtimestamp(s["started"], tz), "bytes": s["bytes"], "speed": s["speed"],
-        })
-    rows.sort(key=lambda r: r["started"], reverse=True)
-    return rows
-
-
 @login_required
 def live_page(request):
     info = ServerInfo.get()
@@ -565,12 +355,10 @@ def live_page(request):
 @require_POST
 def live_disconnect(request):
     """Only records the request; the root worker cuts the connection on its next cycle."""
-    ike_id = request.POST.get("ike_id", "")
-    started = request.POST.get("started", "0")
-    if not (ike_id.isdigit() and len(ike_id) <= 18 and started.isdigit() and len(started) <= 12):
+    try:
+        messages.success(request, services.request_disconnect(request.POST.get("ike_id", ""), request.POST.get("started", "0")))
+    except services.ActionError:
         raise Http404
-    DisconnectRequest.objects.create(ike_id=ike_id, started=int(started))
-    messages.success(request, _("Disconnect requested. It happens within a few seconds (at most one worker cycle)."))
     return redirect("psk" if request.POST.get("next") == "psk" else "live")
 
 
@@ -619,9 +407,19 @@ def p12_response(user, filename):
 def cert_download(request, pk, filename):
     user = get_object_or_404(VPNUser, pk=pk)
     response = p12_response(user, filename)
-    if user.android_file_changed:  # the admin has the new file now
-        VPNUser.objects.filter(pk=user.pk).update(android_file_changed=False)
+    services.mark_android_file_sent(user)  # the admin has the new file now
     return response
+
+
+@login_required
+def user_profile(request, pk, filename):
+    """The admin's copy of a user's one-tap file (NAME.mobileconfig / NAME.sswan)."""
+    from .views_public import profile_response
+
+    user = get_object_or_404(VPNUser, pk=pk)
+    if user.status == S.DELETING:
+        raise Http404
+    return profile_response(user, filename)
 
 
 # ---------------------------------------------------------------- shared key (PSK)
@@ -640,10 +438,10 @@ def psk_page(request):
 @require_POST
 def psk_regenerate(request):
     """Only sets a flag; the root worker makes the key."""
-    if not ServerInfo.get().has("psk"):
+    try:
+        messages.success(request, services.request_new_psk())
+    except services.ActionError:
         raise Http404
-    PSKState.objects.filter(pk=PSKState.get().pk).update(regenerate_requested=True, last_error="")
-    messages.success(request, _("A new key was requested. It will be made within a minute or two."))
     return redirect("psk")
 
 
@@ -669,6 +467,7 @@ def settings_page(request):
     defaults = DefaultsForm(request.POST if which == "defaults" else None, instance=PanelSettings.get())
     display = DisplayForm(request.POST if which == "display" else None, instance=PanelSettings.get())
     ratelimit = RateLimitForm(request.POST if which == "ratelimit" else None, instance=PanelSettings.get())
+    message = MessageForm(request.POST if which == "message" else None, instance=PanelSettings.get())
 
     if request.method == "POST":
         if which == "account" and account.is_valid():
@@ -691,6 +490,11 @@ def settings_page(request):
             prefs.invalidate()
             messages.success(request, _("Rate-limit settings saved. The worker applies them within a minute."))
             return redirect("settings")
+        if which == "message" and message.is_valid():
+            message.save()
+            prefs.invalidate()
+            messages.success(request, _("Message settings saved."))
+            return redirect("settings")
         if which == "display" and display.is_valid():
             display.save()
             prefs.invalidate()
@@ -698,7 +502,31 @@ def settings_page(request):
             return redirect("settings")
     last_request = PanelRequest.objects.order_by("-id").first()
     return render(request, "vpn/settings.html", {
-        "account": account, "access_form": access_form, "defaults": defaults, "display": display, "access": access, "ratelimit": ratelimit, "next_name": naming.next_username(ps.username_prefix, ps.username_digits),
+        "account": account, "access_form": access_form, "defaults": defaults, "display": display, "access": access, "ratelimit": ratelimit, "message": message, "next_name": naming.next_username(ps.username_prefix, ps.username_digits),
         "last_request": last_request, "reserved": sorted(settings.PANEL_RESERVED_PORTS),
         "timezones": TIMEZONES, "ps": ps,
     })
+
+
+# ---------------------------------------------------------------- login (legacy page) with the address lockout
+class LockoutLoginView(auth_views.LoginView):
+    template_name = "vpn/login.html"
+    redirect_authenticated_user = True
+
+    def post(self, request, *args, **kwargs):
+        left = lockout.locked_for(request)
+        if left:
+            form = self.get_form()
+            form.errors.clear()
+            form.add_error(None, _("Too many failed logins from this address. Try again in %(n)d minutes.") % {"n": max(1, (left + 59) // 60)})
+            return self.render_to_response(self.get_context_data(form=form), status=429)
+        return super().post(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        if lockout.failed(self.request):
+            form.add_error(None, _("Too many failed logins from this address. Try again in %(n)d minutes.") % {"n": max(1, (settings.LOGIN_LOCK_SECONDS + 59) // 60)})
+        return super().form_invalid(form)
+
+    def form_valid(self, form):
+        lockout.succeeded(self.request)
+        return super().form_valid(form)

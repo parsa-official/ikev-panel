@@ -201,9 +201,9 @@ class HtmxFlowTests(Base):
         self.cycle()
         d = self.client.get(reverse("user_delivery", args=[self.get("ali").pk]), **HTMX).context["d"]
         text = d["full_text"]
-        for needle in ("ali", "Abcdefgh1234", self.get("ali").p12_password, "vpn.example.test", "ali.p12", "/s/%s/" % u.token):
+        for needle in ("ali", "Abcdefgh1234", self.get("ali").p12_password, "vpn.example.test", "/s/%s/ali.p12" % u.token):
             self.assertIn(needle, text)
-        self.assertTrue(text.startswith("Hi!"))
+        self.assertTrue(text.startswith("🔐 VPN – ali"))
 
     def test_ca_files_only_with_own_ca(self):
         self.backend.configure_server(cert_type="letsencrypt")
@@ -226,14 +226,14 @@ class HtmxFlowTests(Base):
         self.assertIn("attachment", r["Content-Disposition"])
         for bad in ("ali.p12", "phone1.exe", "..%2Fclient%2Fca.pem", "phone1.p12.bak", "phone1.mobileconfig"):
             self.assertEqual(self.client.get(reverse("cert_download", args=[pk, bad])).status_code, 404, bad)
-        self.assertEqual(self.client.get("/users/%d/files/../../client/ca.pem" % pk).status_code, 404)
+        self.assertEqual(self.client.get("/legacy/users/%d/files/../../client/ca.pem" % pk).status_code, 404)
         self.assertEqual(self.client.get(reverse("cert_download", args=[self.get("ali").pk, "ali.p12"])).status_code, 404)
         for name, ctype in (("ca.pem", "application/x-pem-file"), ("ca.cer", "application/pkix-cert"),
                             ("ca.mobileconfig", "application/x-apple-aspen-config"), ("windows-setup.ps1", "text/plain; charset=utf-8")):
             r = self.client.get(reverse("client_download", args=[name]))
             self.assertEqual((r.status_code, r["Content-Type"]), (200, ctype), name)
         for bad in ("passwd", "..%2Fdb.sqlite3", "phone1.p12", "ca.pem.bak"):
-            self.assertEqual(self.client.get("/client/" + bad).status_code, 404, bad)
+            self.assertEqual(self.client.get("/legacy/client/" + bad).status_code, 404, bad)
 
 
 class SettingsTests(Base):
@@ -469,20 +469,26 @@ class AccessTests(Base):
             with override_settings(PANEL_ADMIN_PREFIX="manage-x7k2"):
                 importlib.reload(panel.urls)
                 clear_url_caches()
-                self.assertEqual(reverse("dashboard"), "/manage-x7k2/")
+                self.assertEqual(reverse("spa", kwargs={"path": ""}), "/manage-x7k2/")
+                self.assertEqual(reverse("dashboard"), "/manage-x7k2/legacy/")
+                self.assertEqual(reverse("api_session"), "/manage-x7k2/api/session/")
                 self.assertEqual(reverse("customer", args=["t" * 43]), "/s/%s/" % ("t" * 43))
                 self.assertEqual(self.client.get("/").status_code, 404)  # nothing at the old address
                 self.assertEqual(self.client.get("/users/").status_code, 404)
-                self.assertEqual(self.client.get("/manage-x7k2/users/").status_code, 200)
-                page = self.client.get("/manage-x7k2/")
-                self.assertContains(page, 'href="/manage-x7k2/users/"')  # every link is built with {% url %}
-                self.assertContains(page, "/manage-x7k2/manifest.webmanifest")
+                self.assertEqual(self.client.get("/api/session/").status_code, 404)
+                self.assertEqual(self.client.get("/manage-x7k2/legacy/users/").status_code, 200)
+                page = self.client.get("/manage-x7k2/legacy/")
+                self.assertContains(page, 'href="/manage-x7k2/legacy/users/"')  # every link is built with {% url %}
+                shell = self.client.get("/manage-x7k2/users/")
+                self.assertIn('"basePath": "/manage-x7k2/"', shell.content.decode())
+                self.assertContains(shell, "/manage-x7k2/manifest.webmanifest", status_code=shell.status_code)
                 self.assertEqual(json.loads(self.client.get("/manage-x7k2/manifest.webmanifest").content)["start_url"], "/manage-x7k2/")
                 self.client.logout()
                 self.assertEqual(self.client.get(reverse("customer", args=[u.token])).status_code, 200)
-                login = self.client.get("/manage-x7k2/users/")
+                login = self.client.get("/manage-x7k2/legacy/users/")
                 self.assertEqual(login.status_code, 302)
-                self.assertTrue(login["Location"].startswith("/manage-x7k2/login/"))
+                self.assertTrue(login["Location"].startswith("/manage-x7k2/legacy/login/"))
+                self.assertEqual(self.client.get("/manage-x7k2/api/meta/").status_code, 401)
         finally:
             importlib.reload(panel.urls)
             clear_url_caches()

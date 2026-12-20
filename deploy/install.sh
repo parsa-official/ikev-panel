@@ -119,6 +119,10 @@ id ikevpanel >/dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr
 mkdir -p "$APP" "$DATA" "$SBIN" "$BIN" "$SYSD"
 chown ikevpanel:ikevpanel "$DATA"
 chmod 2770 "$DATA"   # setgid: files the root worker creates here keep group ikevpanel
+# shared counters of the web workers (login lockout, customer-link rate limit); only the web user writes here
+mkdir -p "$DATA/cache"
+chown ikevpanel:ikevpanel "$DATA/cache"
+chmod 2770 "$DATA/cache"
 
 # --- an existing public setup made by hand? Read it BEFORE anything is replaced.
 LEGACY_DROPIN=""
@@ -148,7 +152,7 @@ if [ -n "$LEGACY_DROPIN" ]; then
 fi
 
 say "Code -> $APP"
-tar -C "$SRC" --exclude=./data --exclude=./staticfiles --exclude=./venv --exclude=./.git --exclude='__pycache__' --exclude='*.pyc' -cf - . | tar -C "$APP" -xf -
+tar -C "$SRC" --exclude=./data --exclude=./staticfiles --exclude=./venv --exclude=./.git --exclude='__pycache__' --exclude=./frontend/node_modules --exclude=./frontend/screenshots --exclude=./frontend/test-results --exclude='*.pyc' -cf - . | tar -C "$APP" -xf -
 chown -R root:root "$APP"   # the web user can read the code but not change it
 chmod 755 "$APP/deploy/run-web.sh"
 

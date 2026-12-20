@@ -378,6 +378,11 @@ class PanelSettings(models.Model):
     ike_limit_enabled = models.BooleanField(default=True)  # per-source-IP rate limit on new IKE connections (iptables raw)
     ike_limit_rate = models.PositiveSmallIntegerField(default=12)  # new connections per minute from one address
     ike_limit_burst = models.PositiveSmallIntegerField(default=24)
+    # the short "copy message": which optional lines it has (Server / Username / Password are always there)
+    message_android = models.BooleanField(default=True)  # Android: ca.pem link, or the .p12 link + file password
+    message_iphone = models.BooleanField(default=False)  # one-tap iPhone profile link
+    message_status = models.BooleanField(default=False)  # the customer's status page link
+    profile_password = models.BooleanField(default=True)  # put the password inside the iPhone profile
 
     @classmethod
     def get(cls):

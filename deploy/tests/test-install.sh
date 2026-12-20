@@ -136,6 +136,10 @@ EOF
 [ "${1:-}" = ikevpanel ] && exit 0
 exec /usr/bin/id "$@"
 EOF
+    # a server has no Node.js: the admin app is committed prebuilt. Any call to node/npm is recorded (and fails).
+    for tool in node npm npx; do
+        printf '#!/bin/sh\necho "%s $*" >> "%s/node-calls"\nexit 127\n' "$tool" "$STATE" > "$FAKE/$tool"
+    done
     chmod +x "$FAKE"/*
 
     # env the fake commands need
@@ -184,7 +188,7 @@ EOF
 EOF
     # the panel's code (an older copy), the settings file, the certificate the panel serves
     mkdir -p "$R/opt/ikevpanel"
-    tar -C "$REPO" --exclude=./data --exclude=./staticfiles --exclude=./venv --exclude=./.git --exclude='__pycache__' -cf - . | tar -C "$R/opt/ikevpanel" -xf -
+    tar -C "$REPO" --exclude=./data --exclude=./staticfiles --exclude=./venv --exclude=./.git --exclude='__pycache__' --exclude=./frontend/node_modules --exclude=./frontend/screenshots --exclude=./frontend/test-results -cf - . | tar -C "$R/opt/ikevpanel" -xf -
     ln -s "$REPO/venv" "$R/opt/ikevpanel/venv"
     cp "$LE/fullchain.pem" "$R/var/lib/ikevpanel/panel.crt"; cp "$LE/privkey.pem" "$R/var/lib/ikevpanel/panel.key"
     chmod 640 "$R/var/lib/ikevpanel/panel.crt" "$R/var/lib/ikevpanel/panel.key"
@@ -297,6 +301,13 @@ check "PANEL_TLS_KEY taken from the drop-in" test "$(env_value PANEL_TLS_KEY)" =
 check "PANEL_TLS_SOURCE_DIR found in the old cert script" test "$(env_value PANEL_TLS_SOURCE_DIR)" = "$LE"
 check "env file mode kept (640)" test "$(stat -c %a "$R/etc/ikevpanel.env")" = 640
 check "the panel answers over HTTPS on the same port" waitfor "https://127.0.0.1:$PORT/login/"
+check "the installer never ran Node.js or npm (the admin app is prebuilt)" test ! -e "$STATE/node-calls"
+check "the new admin app's page is served on the same port" bash -c "curl -ks -m 5 https://127.0.0.1:$PORT/users | grep -q 'window.__PANEL__'"
+check "…with its built script from the committed build" bash -c "$(declare -f http_code); js=\$(curl -ks -m 5 https://127.0.0.1:$PORT/ | grep -o '/static/vpn/app/assets/main-[A-Za-z0-9_-]*\\.js' | head -n 1); [ -n \"\$js\" ] && [ \"\$(http_code https://127.0.0.1:$PORT\$js)\" = 200 ]"
+check "the app's API answers" bash -c "curl -ks -m 5 https://127.0.0.1:$PORT/api/session/ | grep -q '\"authenticated\": *false'"
+check "the API refuses data without a login" test "$(http_code "https://127.0.0.1:$PORT/api/users/")" = 401
+check "the previous pages still work at /legacy/" test "$(http_code "https://127.0.0.1:$PORT/legacy/login/")" = 200
+check "the service worker is served from the admin root" test "$(http_code "https://127.0.0.1:$PORT/sw.js")" = 200
 check "it now runs through run-web.sh (still has --certfile)" bash -c "tr '\0' ' ' < /proc/$(cat "$STATE/web.pid")/cmdline | grep -q -- --certfile"
 check "it is a fresh process" test "$(cat "$STATE/web.pid")" != "$OLD_PID"
 check "it serves the same certificate as before" test "$(served_fingerprint "$PORT")" = "$(file_fingerprint "$LE/fullchain.pem")"

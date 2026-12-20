@@ -10,7 +10,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
-from . import prefs
+from . import prefs, profiles
 from .models import ServerInfo
 
 CA_FILES = {  # file -> which device needs it
@@ -41,12 +41,34 @@ def customer_url(request, user):
     return customer_base_url(request) + reverse("customer", args=[user.token])
 
 
+def public_url(request, user, name):
+    """Absolute token link of a one-tap file: ca.pem, NAME.p12, NAME.mobileconfig or NAME.sswan."""
+    return customer_base_url(request) + reverse("customer_download", args=[user.token, name])
+
+
+def _profile_url(user, name, public):
+    if public:
+        return reverse("customer_download", args=[user.token, name])
+    return reverse("api_user_profile", args=[user.pk, name])
+
+
+def profile_files(user, info=None):
+    """Which one-tap files this user can get now: {"apple": "NAME.mobileconfig" or None, "sswan": "NAME.sswan" or None}."""
+    info = info or ServerInfo.get()
+    ca_ok = (not info.own_ca) or profiles.ca_der() is not None
+    p12_ready = user.has_cert and user.files_ready and user.cert_provisioned
+    return {
+        "apple": "%s.mobileconfig" % user.username if (user.has_eap and info.address and ca_ok) else None,
+        "sswan": "%s.sswan" % user.username if (info.address and (p12_ready or (user.has_eap and ca_ok))) else None,
+    }
+
+
 def _file_url(user, name, public):
     if public:
         return reverse("customer_file", args=[user.token, name])
     if name.endswith(".p12"):
-        return reverse("cert_download", args=[user.pk, name])
-    return reverse("client_download", args=[name])
+        return reverse("api_cert_download", args=[user.pk, name])
+    return reverse("api_client_download", args=[name])
 
 
 # ---------------------------------------------------------------- the setup guides
@@ -60,6 +82,14 @@ def _apple_steps(server, ca):
     steps.append(_("Type: IKEv2. Server: %(server)s. Remote ID: %(server)s. Local ID: leave it empty.") % {"server": server})
     steps.append(_("User Authentication: Username. Type the username and password from above, tap Done and turn the VPN on."))
     return [{"title": "", "items": steps}]
+
+
+def _apple_profile_steps():
+    return [
+        _("Open the link in Safari (not in Telegram or Chrome) and tap Allow to download the profile."),
+        _("Open Settings: at the top it says Profile Downloaded. Tap it, then Install and type the phone's passcode."),
+        _("Turn the VPN on: Settings → VPN."),
+    ]
 
 
 def _android_eap_steps(server, ca):
@@ -132,13 +162,23 @@ def build(user, request, public=False):
             out.append({"label": _("Password"), "value": user.password, "ltr": True, "secret": True})
         return out
 
+    one_tap = profile_files(user, info)
+    sswan = {"name": one_tap["sswan"], "url": _profile_url(user, one_tap["sswan"], public),
+             "public_url": public_url(request, user, one_tap["sswan"])} if one_tap["sswan"] else None
+
     tabs = []
     if user.has_eap:
         apple_file = ca("ca.mobileconfig")
+        profile = None
+        if one_tap["apple"]:
+            profile = {"name": one_tap["apple"], "url": _profile_url(user, one_tap["apple"], public),
+                       "public_url": public_url(request, user, one_tap["apple"])}
         tabs.append({
             "key": "apple", "title": _("iPhone / iPad / Mac"), "short": _("iPhone / Mac"), "icon": "📱",
             "fields": fields(),
             "files": [apple_file] if apple_file else [],
+            "profile": profile,
+            "profile_steps": _apple_profile_steps(),
             "sections": _apple_steps(server, apple_file["name"] if apple_file else ""),
         })
     if user.has_cert:
@@ -149,6 +189,7 @@ def build(user, request, public=False):
                            {"label": _("Server"), "value": server, "ltr": True}],
                 "files": [{"name": p12, "url": _file_url(user, p12, public), "primary": True}],
                 "sections": _android_p12_steps(server, p12),
+                "sswan": sswan,
                 "changed": user.android_file_changed,
             })
         else:
@@ -163,6 +204,7 @@ def build(user, request, public=False):
             "fields": fields(),
             "files": [android_file] if android_file else [],
             "sections": _android_eap_steps(server, android_file["name"] if android_file else ""),
+            "sswan": sswan,
         })
     if user.has_eap:
         win_ca = ca("ca.cer")
@@ -177,10 +219,10 @@ def build(user, request, public=False):
         })
 
     for tab in tabs:
-        tab["text"] = _message([tab], user, link)
+        tab["text"] = _tab_message(tab, user)
     return {
         "tabs": tabs,
-        "full_text": _message(tabs, user, link),
+        "full_text": short_message(user, request),
         "link": link,
         "pending": any(t.get("pending") for t in tabs),
         "public": public,
@@ -188,22 +230,37 @@ def build(user, request, public=False):
     }
 
 
-def _message(tabs, user, link):
-    """One message for Telegram: the login details and setup steps of the chosen tabs, and the customer's link."""
-    lines = [_("Hi! Your VPN connection details:"), ""]
-    for tab in tabs:
-        if tab.get("pending"):
-            continue
-        lines.append("%s %s" % (tab["icon"], tab["title"]))
-        for f in tab["fields"]:
-            lines.append("%s: %s" % (f["label"], f["value"]))
-        if tab["files"]:
-            lines.append(_("File: %(files)s (download it from the link below)") % {"files": ", ".join(f["name"] for f in tab["files"])})
-        for section in tab["sections"]:
-            if section["title"]:
-                lines.append("— %s" % section["title"])
-            for i, item in enumerate(section["items"], 1):
-                lines.append("%d. %s" % (i, item))
-        lines.append("")
-    lines.append(_("Your status, remaining traffic and all files: %(link)s") % {"link": link})
+def short_message(user, request, conf=None):
+    """The short "copy full text" message, in the active language. The setup guides stay on the pages, not here."""
+    conf = conf or prefs.panel_settings()
+    info = ServerInfo.get()
+    lines = ["🔐 VPN – %s" % user.username, "",
+             "%s: %s" % (_("Server"), info.address),
+             "%s: %s" % (_("Username"), user.username)]
+    if user.has_eap:
+        lines.append("%s: %s" % (_("Password"), user.password))
+    extra = []
+    p12_ready = user.has_cert and user.files_ready and user.cert_provisioned
+    if conf.message_android or (user.has_cert and not user.has_eap):  # a certificate-only user has nothing else to use
+        if p12_ready:
+            extra.append("🤖 " + _("Android file: %(url)s – file password: %(password)s") % {
+                "url": public_url(request, user, "%s.p12" % user.username), "password": user.p12_password})
+        elif user.has_eap and info.own_ca and "ca.pem" in existing_client_files():
+            extra.append("🤖 %s: %s" % (_("Android (install once)"), public_url(request, user, "ca.pem")))
+    if conf.message_iphone:
+        apple = profile_files(user, info)["apple"]
+        if apple:
+            extra.append("📱 %s: %s" % (_("iPhone (open in Safari)"), public_url(request, user, apple)))
+    if conf.message_status:
+        extra.append("ℹ️ %s: %s" % (_("Status"), customer_url(request, user)))
+    if extra:
+        lines += [""] + extra
+    return "\n".join(lines)
+
+
+def _tab_message(tab, user):
+    """The login details of one device tab (the per-device copy button): no guide, no links."""
+    lines = ["🔐 VPN – %s" % user.username, ""]
+    for f in tab["fields"]:
+        lines.append("%s: %s" % (f["label"], f["value"]))
     return "\n".join(lines).strip()

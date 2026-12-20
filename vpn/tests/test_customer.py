@@ -275,7 +275,7 @@ class BulkTests(Base):
 
     def test_unknown_batch_is_404(self):
         for b in ("zzzzzzzz", "12345678", "../x"):
-            self.assertEqual(self.client.get("/users/bulk/%s/" % b.replace("/", "%2F")).status_code, 404)
+            self.assertEqual(self.client.get("/legacy/users/bulk/%s/" % b.replace("/", "%2F")).status_code, 404)
 
     def test_eap_only_batch_has_no_zip(self):
         r = self.post_bulk(count="3", login_type="eap")
