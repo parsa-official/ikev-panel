@@ -307,6 +307,8 @@ check "…with its built script from the committed build" bash -c "$(declare -f 
 check "the app's API answers" bash -c "curl -ks -m 5 https://127.0.0.1:$PORT/api/session/ | grep -q '\"authenticated\": *false'"
 check "the API refuses data without a login" test "$(http_code "https://127.0.0.1:$PORT/api/users/")" = 401
 check "the previous pages still work at /legacy/" test "$(http_code "https://127.0.0.1:$PORT/legacy/login/")" = 200
+check "the public setup guide is served at /g" bash -c "curl -ks -m 5 https://127.0.0.1:$PORT/g | grep -q 'gtabs'"
+check "the guide picture folder belongs to the web user" test "$(stat -c %U "$R/var/lib/ikevpanel/guide" 2>/dev/null)" = "$(stat -c %U "$R/var/lib/ikevpanel")"
 check "the service worker is served from the admin root" test "$(http_code "https://127.0.0.1:$PORT/sw.js")" = 200
 check "it now runs through run-web.sh (still has --certfile)" bash -c "tr '\0' ' ' < /proc/$(cat "$STATE/web.pid")/cmdline | grep -q -- --certfile"
 check "it is a fresh process" test "$(cat "$STATE/web.pid")" != "$OLD_PID"

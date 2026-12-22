@@ -42,69 +42,14 @@ class OneTapBase(Base):
         return self.client.get(reverse("customer_download", args=[user.token, name]))
 
 
-class ShortMessageTests(OneTapBase):
-    def test_default_layout_eap(self):
-        ca = "http://testserver/s/%s/ca.pem" % self.ali.token
-        self.assertEqual(self.msg(self.ali), "\n".join([
-            "🔐 VPN – ali", "", "Server: %s" % self.server, "Username: ali", "Password: 123456", "",
-            "🤖 Android (install once): %s" % ca]))
-
-    def test_no_guides_no_remote_id(self):
-        for u in (self.ali, self.bob, self.cyrus):
-            for lang in ("en", "fa"):
-                text = self.msg(u, lang)
-                self.assertNotIn("Remote ID", text)
-                self.assertNotIn("Settings →", text)
-                self.assertNotIn("1.", text)
-                self.assertLessEqual(len(text.splitlines()), 10)
-
-    def test_cert_user_gets_p12_line(self):
-        for u in (self.bob, self.cyrus):
-            u.refresh_from_db()
-            text = self.msg(u)
-            url = "http://testserver/s/%s/%s.p12" % (u.token, u.username)
-            self.assertIn("🤖 Android file: %s – file password: %s" % (url, u.p12_password), text)
-            self.assertNotIn("ca.pem", text)
-        self.assertNotIn("Password:", self.msg(self.bob))  # certificate-only: no eap password
-
-    def test_every_setting_combination_both_languages(self):
-        for android in (True, False):
-            for iphone in (True, False):
-                for status in (True, False):
-                    set_msg(message_android=android, message_iphone=iphone, message_status=status)
-                    for lang, words in (("en", ("Server", "Android (install once)", "iPhone (open in Safari)", "Status")),
-                                        ("fa", ("سرور", "اندروید", "آیفون", "وضعیت"))):
-                        text = self.msg(self.ali, lang)
-                        self.assertTrue(text.startswith("🔐 VPN – ali\n\n"))
-                        self.assertIn(words[0], text)
-                        self.assertEqual(("🤖 " + words[1]) in text, android, (lang, android, iphone, status, text))
-                        self.assertEqual(("📱 " + words[2]) in text, iphone, text)
-                        self.assertEqual(("ℹ️ " + words[3]) in text, status, text)
-                        if iphone:
-                            self.assertIn("/s/%s/ali.mobileconfig" % self.ali.token, text)
-                        if status:
-                            self.assertIn("/s/%s/\n" % self.ali.token, text + "\n")
-                        extra = int(android) + int(iphone) + int(status)
-                        self.assertEqual(len(text.splitlines()), 5 + (extra + 1 if extra else 0))
-
-    def test_persian_labels_and_ltr_values(self):
-        text = self.msg(self.ali, "fa")
-        self.assertIn("ali", text)
-        self.assertIn("123456", text)  # never Persian digits in a password
-        self.assertNotIn("Server", text)
-
-    def test_android_line_only_for_own_ca(self):
-        ServerInfo.objects.update(cert_type="letsencrypt")
-        self.assertNotIn("🤖", self.msg(self.ali))
-        self.assertIn("🤖 Android file", self.msg(self.cyrus))  # the .p12 still applies
-
+class CardTests(OneTapBase):
     def test_card_shows_preview_and_profile_button(self):
         self.client.login(username="admin", password="x" * 12)
         r = self.client.get(reverse("user_delivery", args=[self.ali.pk]) + "?part=card", HTTP_HX_REQUEST="true")
         self.assertContains(r, 'id="msg-preview"')
         self.assertContains(r, "Download iPhone profile")
         self.assertContains(r, reverse("api_user_profile", args=[self.ali.pk, "ali.mobileconfig"]))
-        self.assertContains(r, "Android (install once)")
+        self.assertContains(r, "Android certificate")
 
 
 class DownloadTests(OneTapBase):

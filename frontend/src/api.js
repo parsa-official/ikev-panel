@@ -48,9 +48,25 @@ export async function request(method, path, body, { query, silent401 = false } =
   return data
 }
 
+// multipart upload (FormData); the CSRF header as for JSON
+export async function upload(path, form) {
+  let res
+  try {
+    res = await fetch(apiBase + path, { method: 'POST', body: form, credentials: 'same-origin', headers: { 'X-CSRFToken': csrfToken(), Accept: 'application/json' } })
+  } catch {
+    throw new ApiError(0, { detail: 'network' })
+  }
+  let data = null
+  try { data = await res.json() } catch { data = null }
+  if (res.status === 401) onUnauthorized()
+  if (!res.ok) throw new ApiError(res.status, data)
+  return data
+}
+
 export const api = {
   get: (path, query, opts) => request('GET', path, null, { ...opts, query }),
   post: (path, body, opts) => request('POST', path, body, opts),
   put: (path, body, opts) => request('PUT', path, body, opts),
   del: (path, opts) => request('DELETE', path, null, opts),
+  patch: (path, body, opts) => request('PATCH', path, body, opts),
 }

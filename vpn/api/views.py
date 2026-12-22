@@ -12,7 +12,7 @@ from django.contrib.auth import authenticate, login as auth_login, logout as aut
 from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404
-from django.utils.translation import gettext as _, gettext_lazy, override
+from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.utils.decorators import method_decorator
 from rest_framework import status
@@ -285,7 +285,7 @@ class UserView(APIView):
 
 @api_view(["POST"])
 def user_action(request, pk):
-    """extend {days}, traffic {gb}, reset_usage, enable, disable, regenerate_link."""
+    """extend {days}, traffic {gb}, reset_usage, enable, disable, regenerate_link / shorten_link (a new short token)."""
     user = get_user(pk)
     data = data_of(request)
     action = data.get("action")
@@ -298,7 +298,7 @@ def user_action(request, pk):
             msg = services.reset_usage(user)
         elif action in ("enable", "disable"):
             msg = services.set_enabled(user, action == "enable")
-        elif action == "regenerate_link":
+        elif action in ("regenerate_link", "shorten_link"):
             msg = services.regenerate_token(user)
         else:
             return refused(_("Unknown action."))
@@ -471,16 +471,22 @@ class SettingsView(APIView):
 
 
 @api_view(["GET"])
-def preview_message(request, pk):
-    """The short message for one user in the other language (the card shows the active one)."""
-    from .. import delivery
+def user_message(request, pk):
+    """The copy message of one user, independent of the panel's language (also for a Telegram bot):
+    ?lang=en|fa (default: the "Default message language" setting), ?format=telegram|plain|html (default: all three)."""
+    from .. import message
 
     user = get_user(pk)
-    lang = request.query_params.get("language")
-    if lang not in prefs.SUPPORTED_LANGUAGES:
-        lang = getattr(request, "LANGUAGE_CODE", prefs.DEFAULT_LANGUAGE)
-    with override(lang):
-        return Response({"message": delivery.short_message(user, request._request), "language": lang})
+    lang = request.query_params.get("lang") or message.default_language(request._request)
+    if lang not in message.LANGUAGES:
+        return refused(_("Unknown language."))
+    fmt = request.query_params.get("format")
+    if fmt and fmt not in message.FORMATS:
+        return refused(_("Unknown format."))
+    data = message.all_formats(user, request._request, lang)
+    if fmt:
+        return Response({"language": lang, "format": fmt, "text": data[fmt], "structure": data["structure"]})
+    return Response(data)
 
 
 @api_view(["GET"])

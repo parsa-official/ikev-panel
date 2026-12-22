@@ -230,32 +230,14 @@ def build(user, request, public=False):
     }
 
 
-def short_message(user, request, conf=None):
-    """The short "copy full text" message, in the active language. The setup guides stay on the pages, not here."""
-    conf = conf or prefs.panel_settings()
-    info = ServerInfo.get()
-    lines = ["🔐 VPN – %s" % user.username, "",
-             "%s: %s" % (_("Server"), info.address),
-             "%s: %s" % (_("Username"), user.username)]
-    if user.has_eap:
-        lines.append("%s: %s" % (_("Password"), user.password))
-    extra = []
-    p12_ready = user.has_cert and user.files_ready and user.cert_provisioned
-    if conf.message_android or (user.has_cert and not user.has_eap):  # a certificate-only user has nothing else to use
-        if p12_ready:
-            extra.append("🤖 " + _("Android file: %(url)s – file password: %(password)s") % {
-                "url": public_url(request, user, "%s.p12" % user.username), "password": user.p12_password})
-        elif user.has_eap and info.own_ca and "ca.pem" in existing_client_files():
-            extra.append("🤖 %s: %s" % (_("Android (install once)"), public_url(request, user, "ca.pem")))
-    if conf.message_iphone:
-        apple = profile_files(user, info)["apple"]
-        if apple:
-            extra.append("📱 %s: %s" % (_("iPhone (open in Safari)"), public_url(request, user, apple)))
-    if conf.message_status:
-        extra.append("ℹ️ %s: %s" % (_("Status"), customer_url(request, user)))
-    if extra:
-        lines += [""] + extra
-    return "\n".join(lines)
+def short_message(user, request, conf=None, lang=None, fmt="telegram"):
+    """The copy message (see vpn/message.py), in `lang` (default: the active language)."""
+    from django.utils.translation import get_language
+
+    from . import message
+
+    lang = lang or (get_language() or "en")[:2]
+    return message.render(message.build(user, request, lang, conf), fmt)
 
 
 def _tab_message(tab, user):

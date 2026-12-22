@@ -34,9 +34,14 @@ def generate_password(length=16, numeric=False):
     return "".join(secrets.choice(alphabet) for _unused in range(length))
 
 
+TOKEN_ALPHABET = string.ascii_letters + string.digits  # base62
+SHORT_TOKEN_LENGTH = 10  # 62**10 ≈ 8.4e17 ≈ 59.5 bits; guessing is also rate limited per address
+
+
 def generate_token():
-    """Unguessable id for the customer's status link."""
-    return secrets.token_urlsafe(32)
+    """Unguessable id for the customer's status link: 10 base62 characters from the OS's secure generator.
+    Links made before v2.1 have 43-character tokens; they keep working."""
+    return "".join(secrets.choice(TOKEN_ALPHABET) for _ in range(SHORT_TOKEN_LENGTH))
 
 
 class LoginKind(models.TextChoices):
@@ -361,9 +366,9 @@ class PanelSettings(models.Model):
         EAP = "eap", _("iPhone and Windows (username and password)")
         CERT = "cert", _("Android (file)")
 
-    default_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    default_days = models.PositiveSmallIntegerField(null=True, blank=True, default=30)
     default_gb = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True)
-    default_devices = models.PositiveSmallIntegerField(null=True, blank=True)
+    default_devices = models.PositiveSmallIntegerField(null=True, blank=True, default=1)
     default_login = models.CharField(max_length=4, choices=DefaultLogin.choices, default=DefaultLogin.BOTH)
     days_presets = models.CharField(max_length=60, default="7,30,60,90")
     gb_presets = models.CharField(max_length=60, default="10,30,50,100")
@@ -382,6 +387,9 @@ class PanelSettings(models.Model):
     message_android = models.BooleanField(default=True)  # Android: ca.pem link, or the .p12 link + file password
     message_iphone = models.BooleanField(default=False)  # one-tap iPhone profile link
     message_status = models.BooleanField(default=False)  # the customer's status page link
+    message_guide = models.BooleanField(default=True)  # the public setup guide /g
+    message_language = models.CharField(max_length=5, choices=[("fa", "فارسی"), ("en", "English"), ("panel", _("Same as the panel"))],
+                                        default="fa")  # the language the delivery card's message starts in
     profile_password = models.BooleanField(default=True)  # put the password inside the iPhone profile
 
     @classmethod
@@ -435,3 +443,26 @@ class AdminProfile(models.Model):
 
     user = models.OneToOneField(dj_settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ikev_profile")
     language = models.CharField(max_length=5, blank=True)  # "en" | "fa"; empty = not chosen yet
+
+
+class GuideImage(models.Model):
+    """A picture of the public setup guide (/g). The file is re-encoded and resized by the web app and lives in
+    PANEL_DATA_DIR/guide/; the name is random, so it can be cached forever."""
+
+    class Device(models.TextChoices):
+        IPHONE_APP = "iphone_app", _("iPhone / iPad: with the Brooog VPN app")
+        IPHONE_BUILTIN = "iphone_builtin", _("iPhone / iPad: built-in VPN (no app)")
+        ANDROID = "android", _("Android")
+        WINDOWS = "windows", _("Windows")
+
+    device = models.CharField(max_length=20, choices=Device.choices, db_index=True)
+    position = models.PositiveIntegerField(default=0)
+    file = models.CharField(max_length=64, unique=True)  # e.g. 3f9a...e1.jpg inside PANEL_DATA_DIR/guide
+    width = models.PositiveIntegerField(default=0)
+    height = models.PositiveIntegerField(default=0)
+    caption_en = models.CharField(max_length=200, blank=True)
+    caption_fa = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["device", "position", "id"]

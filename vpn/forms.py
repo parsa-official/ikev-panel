@@ -520,12 +520,15 @@ class MessageForm(forms.ModelForm):
                                          help_text=gettext_lazy("The ca.pem link, or the .p12 link and file password for certificate users."))
     message_iphone = forms.BooleanField(label=gettext_lazy("iPhone one-tap install link"), required=False)
     message_status = forms.BooleanField(label=gettext_lazy("Status page link"), required=False)
+    message_guide = forms.BooleanField(label=gettext_lazy("Setup guide link"), required=False)
+    message_language = forms.ChoiceField(label=gettext_lazy("Default message language"),
+                                         choices=[("fa", "فارسی"), ("en", "English"), ("panel", gettext_lazy("Same as the panel"))])
     profile_password = forms.BooleanField(label=gettext_lazy("Put the password inside the iPhone profile"), required=False,
                                           help_text=gettext_lazy("Off: the iPhone asks for the password once when the VPN is turned on."))
 
     class Meta:
         model = PanelSettings
-        fields = ["message_android", "message_iphone", "message_status", "profile_password"]
+        fields = ["message_android", "message_guide", "message_iphone", "message_status", "message_language", "profile_password"]
 
 
 class DisplayForm(forms.ModelForm):

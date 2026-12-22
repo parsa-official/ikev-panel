@@ -110,3 +110,28 @@ export async function copyText(text) {
     return ok
   }
 }
+
+// Copies HTML and plain text together (the paste target picks the richest it understands). Returns true when done.
+export async function copyRich(html, plain) {
+  try {
+    if (window.ClipboardItem && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new window.ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([plain], { type: 'text/plain' }),
+      })])
+      return true
+    }
+  } catch { /* fall through to the copy event */ }
+  // fallback: a copy event that sets both types (older Firefox, some in-app browsers)
+  let done = false
+  const onCopy = (e) => {
+    e.clipboardData.setData('text/html', html)
+    e.clipboardData.setData('text/plain', plain)
+    e.preventDefault()
+    done = true
+  }
+  document.addEventListener('copy', onCopy)
+  try { document.execCommand('copy') } catch { done = false }
+  document.removeEventListener('copy', onCopy)
+  return done || copyText(plain)
+}

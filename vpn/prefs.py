@@ -44,12 +44,21 @@ CUSTOMER_COOKIE = "cust_lang"  # the public customer pages: a different visitor 
 SUPPORTED_LANGUAGES = ("en", "fa")
 DEFAULT_LANGUAGE = "en"
 CUSTOMER_PREFIX = "/s/"
+GUIDE_PATH = "/g"  # the public setup guide (same visitor and cookie as the customer pages)
+
+
+def is_public_path(path):
+    return path.startswith(CUSTOMER_PREFIX) or path in (GUIDE_PATH, GUIDE_PATH + "/") or path.startswith(GUIDE_PATH + "/")
 
 
 def pick_language(request):
     """Customer pages: their own cookie. Admin area: the signed-in admin's saved language, else the cookie, else English.
     The browser's Accept-Language is deliberately ignored."""
-    if request.path_info.startswith(CUSTOMER_PREFIX):
+    if is_public_path(request.path_info):
+        # ?lang= comes from the links in the message, so the page opens in the message's language
+        wanted = request.GET.get("lang")
+        if wanted in SUPPORTED_LANGUAGES:
+            return wanted
         lang = request.COOKIES.get(CUSTOMER_COOKIE)
         return lang if lang in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
     user = getattr(request, "user", None)

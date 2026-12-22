@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _, gettext_lazy
 
 from . import prefs, sysstat
-from .models import GB, DisconnectRequest, PSKState, ServerInfo, UnmanagedLogin, UsageDaily, VPNUser, WorkerState, generate_token
+from .models import GB, SHORT_TOKEN_LENGTH, DisconnectRequest, PSKState, ServerInfo, UnmanagedLogin, UsageDaily, VPNUser, WorkerState, generate_token
 
 S = VPNUser.Status
 
@@ -244,7 +244,7 @@ def mark_android_file_sent(user):
     return False
 
 
-BULK_ACTIONS = ("extend", "traffic", "enable", "disable", "delete", "reset_usage")
+BULK_ACTIONS = ("extend", "traffic", "enable", "disable", "delete", "reset_usage", "shorten_link")
 
 
 def _check_days(days):
@@ -290,6 +290,10 @@ def bulk_action(users, action, days=None, gb=None):
                 reset_usage(user)
             elif action == "delete":
                 delete(user)
+            elif action == "shorten_link":
+                if len(user.token) <= SHORT_TOKEN_LENGTH:
+                    raise ActionError(_("%(name)s already has a short link.") % {"name": user.username})
+                regenerate_token(user)
             done += 1
         except ActionError as exc:  # e.g. "has unlimited traffic"
             skipped.append(str(exc))

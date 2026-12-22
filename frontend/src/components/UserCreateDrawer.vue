@@ -104,8 +104,6 @@ async function save() {
 </script>
 
 <style scoped>
-.hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
-.hint code { font-size: 11.5px; background: var(--soft); padding: 1px 6px; border-radius: 5px; }
-.login-types { display: flex; width: 100%; }
-.login-types :deep(.ant-radio-button-wrapper) { flex: 1 1 0; text-align: center; padding-inline: 6px; }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.5; overflow-wrap: anywhere; }
+.hint code { font-size: 11.5px; background: var(--soft); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; word-break: break-all; }
 </style>

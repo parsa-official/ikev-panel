@@ -13,13 +13,13 @@
         <p v-if="tb.pending" class="muted">⏳ {{ tb.pending_text }}</p>
         <template v-else>
           <div v-if="tb.profile" class="onetap">
-            <a :href="tb.profile.url" class="ant-btn ant-btn-primary dl-btn" data-test="iphone-profile"><DownloadOutlined /> {{ t('delivery.iphone_profile') }}</a>
+            <a-button type="primary" :href="tb.profile.url" class="dl-btn" data-test="iphone-profile"><DownloadOutlined /> {{ t('delivery.iphone_profile') }}</a-button>
             <a-button size="small" @click="copy(tb.profile.public_url, t('delivery.link'))"><LinkOutlined /> {{ t('delivery.copy_install_link') }}</a-button>
           </div>
           <CopyField v-for="f in tb.fields" :key="f.label" :label="f.label" :value="f.value" :secret="!!f.secret" />
           <div v-if="tb.files.length || tb.sswan" class="files row wrap">
-            <a v-for="f in tb.files" :key="f.name" :href="f.url" class="ant-btn" :class="{ 'ant-btn-primary': f.primary }"><DownloadOutlined /> <span class="ltr">{{ f.name }}</span></a>
-            <a v-if="tb.sswan" :href="tb.sswan.url" class="ant-btn"><DownloadOutlined /> {{ t('delivery.sswan') }}</a>
+            <a-button v-for="f in tb.files" :key="f.name" :href="f.url" :type="f.primary ? 'primary' : 'default'"><DownloadOutlined /> <span class="ltr">{{ f.name }}</span></a-button>
+            <a-button v-if="tb.sswan" :href="tb.sswan.url"><DownloadOutlined /> {{ t('delivery.sswan') }}</a-button>
           </div>
           <a-collapse v-if="tb.sections.length" ghost size="small" class="guides">
             <a-collapse-panel key="g" :header="t('delivery.guide')">
@@ -38,12 +38,7 @@
       </a-tab-pane>
     </a-tabs>
 
-    <div class="msg">
-      <div class="row"><span class="section-title grow">{{ t('delivery.message') }}</span>
-        <a-button type="primary" data-test="copy-message" @click="copy(d.message, t('delivery.message'))"><CopyOutlined /> {{ t('delivery.copy_message') }}</a-button>
-      </div>
-      <pre class="msg-preview" dir="auto" data-test="message-preview">{{ d.message }}</pre>
-    </div>
+    <MessageBox v-if="d.messages" :key="d.user.id" :messages="d.messages" :default-language="d.message_language" :setting="d.message_language_setting" />
 
     <div class="link-box">
       <div class="qr" v-html="d.qr"></div>
@@ -64,6 +59,7 @@ import { useI18n } from 'vue-i18n'
 import { CopyOutlined, DownloadOutlined, LinkOutlined } from '@ant-design/icons-vue'
 import CopyField from '@/components/CopyField.vue'
 import LoginIcons from '@/components/LoginIcons.vue'
+import MessageBox from '@/components/MessageBox.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useFeedback } from '@/composables'
 
@@ -86,9 +82,6 @@ const changedTab = computed(() => props.d.tabs.some((x) => x.changed))
 .guides { margin-top: 6px; }
 .guide h4 { margin: 4px 0; font-size: 13px; }
 .guide ol { margin: 0 0 8px; padding-inline-start: 20px; font-size: 13px; line-height: 1.65; }
-.msg { margin-top: 14px; }
-.msg .section-title { margin: 0; }
-.msg pre { margin-top: 8px; }
 .link-box { display: flex; gap: 16px; align-items: flex-start; margin-top: 16px; }
 .qr { flex: none; background: #fff; border-radius: 10px; padding: 4px; border: 1px solid var(--line); }
 .qr :deep(svg) { width: 132px; height: 132px; display: block; }

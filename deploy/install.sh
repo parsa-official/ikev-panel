@@ -120,9 +120,12 @@ mkdir -p "$APP" "$DATA" "$SBIN" "$BIN" "$SYSD"
 chown ikevpanel:ikevpanel "$DATA"
 chmod 2770 "$DATA"   # setgid: files the root worker creates here keep group ikevpanel
 # shared counters of the web workers (login lockout, customer-link rate limit); only the web user writes here
-mkdir -p "$DATA/cache"
-chown ikevpanel:ikevpanel "$DATA/cache"
-chmod 2770 "$DATA/cache"
+# pictures of the public setup guide (/g), uploaded in Settings: also written by the web user only
+for dir in "$DATA/cache" "$DATA/guide"; do
+    mkdir -p "$dir"
+    chown ikevpanel:ikevpanel "$dir"
+    chmod 2770 "$dir"
+done
 
 # --- an existing public setup made by hand? Read it BEFORE anything is replaced.
 LEGACY_DROPIN=""

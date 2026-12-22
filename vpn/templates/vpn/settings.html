@@ -100,8 +100,10 @@
     <form method="post" novalidate>
       {% csrf_token %}<input type="hidden" name="form" value="message">
       {% include "vpn/_field.html" with field=message.message_android check=True %}
+      {% include "vpn/_field.html" with field=message.message_guide check=True %}
       {% include "vpn/_field.html" with field=message.message_iphone check=True %}
       {% include "vpn/_field.html" with field=message.message_status check=True %}
+      {% include "vpn/_field.html" with field=message.message_language %}
       {% include "vpn/_field.html" with field=message.profile_password check=True %}
       <button class="btn primary" type="submit">{% trans "Save" %}</button>
     </form>

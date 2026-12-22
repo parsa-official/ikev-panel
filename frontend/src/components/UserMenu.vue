@@ -9,6 +9,7 @@
         <a-menu-item key="traffic" :disabled="user.traffic_limit === null"><CloudUploadOutlined /> {{ t('actions.add_traffic') }}</a-menu-item>
         <a-menu-item key="reset"><ReloadOutlined /> {{ t('actions.reset_usage') }}</a-menu-item>
         <a-menu-item key="toggle"><PoweroffOutlined /> {{ user.status === 'disabled' ? t('actions.enable') : t('actions.disable') }}</a-menu-item>
+        <a-menu-item v-if="!user.short_link" key="shorten"><ScissorOutlined /> {{ t('actions.shorten') }}</a-menu-item>
         <a-menu-item key="open"><EditOutlined /> {{ t('actions.edit') }}</a-menu-item>
         <a-menu-divider />
         <a-menu-item key="delete" danger><DeleteOutlined /> {{ t('common.delete') }}</a-menu-item>
@@ -20,7 +21,7 @@
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
-  CalendarOutlined, CloudUploadOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, PoweroffOutlined, ReloadOutlined,
+  CalendarOutlined, CloudUploadOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, PoweroffOutlined, ReloadOutlined, ScissorOutlined,
 } from '@ant-design/icons-vue'
 import { num } from '@/utils/format'
 
@@ -36,6 +37,7 @@ function onClick({ key }) {
   else if (key === 'traffic') a.askAmount('traffic', u)
   else if (key === 'reset') a.resetUsage(u)
   else if (key === 'toggle') a.toggle(u)
+  else if (key === 'shorten') a.shorten(u)
   else if (key === 'open') router.push({ name: 'user', params: { id: u.id } })
   else if (key === 'delete') a.remove(u)
 }

@@ -7,8 +7,8 @@
       <div class="spacer"></div>
       <template v-if="d">
         <a-button data-test="copy-all" @click="copy(d.all_text, t('bulk.all'))"><CopyOutlined /> {{ t('bulk.copy_all') }}</a-button>
-        <a :href="files + 'users.csv'" class="ant-btn"><DownloadOutlined /> CSV</a>
-        <a v-if="d.has_certs" :href="d.ready_p12 ? files + 'android-files.zip' : undefined" class="ant-btn" :class="{ 'ant-btn-disabled': !d.ready_p12 }" :aria-disabled="!d.ready_p12"><FileZipOutlined /> {{ t('bulk.zip') }}</a>
+        <a-button :href="files + 'users.csv'"><DownloadOutlined /> CSV</a-button>
+        <a-button v-if="d.has_certs" :href="d.ready_p12 ? files + 'android-files.zip' : undefined" :disabled="!d.ready_p12"><FileZipOutlined /> {{ t('bulk.zip') }}</a-button>
         <a-button @click="router.push({ name: 'batch-print', params: { batch } })"><PrinterOutlined /> {{ t('bulk.print') }}</a-button>
       </template>
     </div>

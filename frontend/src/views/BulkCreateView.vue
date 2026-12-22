@@ -89,9 +89,7 @@ async function save() {
 .narrow { max-width: 760px; }
 .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .full { width: 100%; }
-.hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
-.login-types { display: flex; width: 100%; }
-.login-types :deep(.ant-radio-button-wrapper) { flex: 1 1 0; text-align: center; padding-inline: 6px; }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.5; overflow-wrap: anywhere; }
 :global(html[dir='rtl']) .flip { transform: scaleX(-1); }
 @media (max-width: 600px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

@@ -7,7 +7,7 @@ from rest_framework import serializers
 
 from .. import delivery, prefs, services
 from ..forms import choice_from_user
-from ..models import VPNUser
+from ..models import SHORT_TOKEN_LENGTH, VPNUser
 
 S = VPNUser.Status
 
@@ -34,6 +34,7 @@ class UserSerializer(serializers.ModelSerializer):
     remaining_bytes = serializers.IntegerField(allow_null=True)
     login_type = serializers.SerializerMethodField()
     cert_pending = serializers.SerializerMethodField()
+    short_link = serializers.SerializerMethodField()
 
     class Meta:
         model = VPNUser
@@ -42,10 +43,15 @@ class UserSerializer(serializers.ModelSerializer):
             "used_bytes", "traffic_limit", "usage_percent", "remaining_bytes", "expires_at", "days_left", "time_percent",
             "waiting_first_use", "first_use_days", "reset_interval", "reset_label", "next_reset_at", "in_sync", "eap_provisioned",
             "cert_provisioned", "files_ready", "android_file_changed", "cert_pending", "last_seen", "last_error", "created_at", "batch",
+            "short_link",
         ]
 
     def get_login_type(self, u):
         return choice_from_user(u)
+
+    def get_short_link(self, u):
+        """False for a link made before v2.1 (43 characters); «Shorten link» issues a short one."""
+        return len(u.token) <= SHORT_TOKEN_LENGTH
 
     def get_cert_pending(self, u):
         return u.has_cert and not (u.files_ready and u.cert_provisioned)
@@ -87,10 +93,17 @@ def delivery_payload(user, request):
         tab["fields"] = tab["fields"] or []
         tab["sections"] = tab["sections"] or []
         tabs.append(tab)
+    from .. import message
+
+    messages = {lang: message.all_formats(user, request, lang) for lang in message.LANGUAGES}
+    default_lang = message.default_language(request)
     return {
         "user": UserSerializer(user).data,
         "tabs": tabs,
-        "message": d["full_text"],
+        "message": messages[default_lang]["telegram"],
+        "messages": messages,  # {en|fa: {telegram, plain, html, structure}}: the card switches language without a request
+        "message_language": default_lang,
+        "message_language_setting": prefs.panel_settings().message_language,
         "link": d["link"],
         "qr": qr_svg(d["link"]),
         "pending": d["pending"],
@@ -117,7 +130,7 @@ def panel_settings_payload(ps=None):
         "first_use_default": ps.first_use_default, "numeric_passwords": ps.numeric_passwords, "password_length": ps.password_length,
         "jalali": ps.jalali, "time_zone": ps.time_zone, "public_url": ps.public_url,
         "message_android": ps.message_android, "message_iphone": ps.message_iphone, "message_status": ps.message_status,
-        "profile_password": ps.profile_password,
+        "message_guide": ps.message_guide, "message_language": ps.message_language, "profile_password": ps.profile_password,
         "ike_limit_enabled": ps.ike_limit_enabled, "ike_limit_rate": ps.ike_limit_rate, "ike_limit_burst": ps.ike_limit_burst,
     }
 

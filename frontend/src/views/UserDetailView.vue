@@ -48,6 +48,7 @@
             <div class="grow">
               <p class="muted small">{{ t('delivery.link_warning') }}</p>
               <a-button block class="mt-s" @click="ui.openDelivery(d.user.id)"><SendOutlined /> {{ t('users.card') }}</a-button>
+              <a-button v-if="!d.user.short_link" block type="primary" ghost class="mt-s" data-test="shorten" @click="actions.shorten(d.user)"><ScissorOutlined /> {{ t('actions.shorten') }}</a-button>
               <a-button block class="mt-s" @click="regenerate"><SyncOutlined /> {{ t('detail.new_link') }}</a-button>
             </div>
           </div>
@@ -103,7 +104,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
-  ArrowLeftOutlined, CalendarOutlined, CloudUploadOutlined, DeleteOutlined, PoweroffOutlined, ReloadOutlined, SendOutlined, SyncOutlined,
+  ArrowLeftOutlined, CalendarOutlined, CloudUploadOutlined, DeleteOutlined, PoweroffOutlined, ReloadOutlined, ScissorOutlined, SendOutlined, SyncOutlined,
 } from '@ant-design/icons-vue'
 import AmountModal from '@/components/AmountModal.vue'
 import CopyField from '@/components/CopyField.vue'
@@ -185,9 +186,7 @@ watch(() => props.id, load)
 .actions-bar { gap: 8px; }
 .flip { transform: scaleX(var(--flip, 1)); }
 :global(html[dir='rtl']) .flip { --flip: -1; }
-.hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
-.login-types { display: flex; width: 100%; }
-.login-types :deep(.ant-radio-button-wrapper) { flex: 1 1 0; text-align: center; padding-inline: 6px; }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.5; overflow-wrap: anywhere; }
 .link-row { display: flex; gap: 14px; align-items: flex-start; }
 .qr { flex: none; background: #fff; border-radius: 10px; padding: 4px; border: 1px solid var(--line); }
 .qr :deep(svg) { width: 140px; height: 140px; display: block; }

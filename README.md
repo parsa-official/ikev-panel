@@ -134,28 +134,49 @@ After creating a user (and from the **Card** button of any user) a card opens wi
 
 Menu names differ a little between phone brands; the card says so once.
 
-**The message.** «Copy message» copies a short text in the panel's current language (the card shows it exactly as it will be pasted):
+**The message.** It is built once in the backend as a structure (title, fields, links: `vpn/message.py`) and rendered three ways. The card shows exactly what each button copies (a Telegram / Plain / Hidden links toggle):
 
-```
-🔐 VPN – user07
+- **«Copy for Telegram»** (main button): only the three values are wrapped in backticks, so after sending, Telegram shows each as a separate tap-to-copy monospace value:
 
-Server: vpn.example.com
-Username: user07
-Password: 482913
+  ```
+  🔐 Account – user07
 
-🤖 Android (install once): https://panel.example.com:8090/s/<token>/ca.pem
-```
+  Server: `vpn.example.com`
+  Username: `user07`
+  Password: `482913`
 
-No guides and no Remote ID line: the guides stay on the customer page and in the card. For a user with an Android file the last line is `🤖 Android file: …/s/<token>/user07.p12 – file password: …`. Settings → Message switches the optional lines: the Android line (on by default; it only appears with the server's own CA or a `.p12`), `📱 iPhone (open in Safari): …/user07.mobileconfig` and `ℹ️ Status: …/s/<token>/` (both off by default).
+  🤖 Android certificate: https://panel.example.com:8090/ca
+  📖 Setup guide: https://panel.example.com:8090/g?lang=en
+  ```
+- **«Copy (plain)»**: the same text without backticks, for other apps.
+- **«Copy with hidden links»** (experimental): puts HTML and plain text on the clipboard together. The values are `<code>` and the links are words with a hidden URL («🤖 Android certificate · 📖 Setup guide · ℹ️ Account status»). Some Telegram apps keep this formatting on paste and some don't.
 
-**One-tap files** (same token checks and rate limit as the customer page; a new link invalidates them):
+**Message language** is separate from the panel's: the card has its own EN / فا switch above the preview, and all three buttons copy the chosen language. It starts at Settings → Message → «Default message language» (Persian by default; English, Persian or «Same as the panel»). Your last choice is remembered per admin in the browser. The links carry the language (`/g?lang=fa`, `/s/<token>/?lang=fa`), so the guide and the status page open in the message's language (they still have their own switch). In Persian the labels are Persian, but the values stay Western digits and left to right. No invisible direction marks are added: Telegram would copy them along with a tapped value.
+
+Link lines are set in Settings → Message: Android certificate (on), Setup guide (on), iPhone one-tap profile (off) and status page (off). The Android line only appears with CERT=own-ca; a user with an Android file gets `🤖 Android file: …/s/<token>/user07.p12 – file password: …` instead.
+
+For a Telegram bot: `GET /api/users/<id>/message/?lang=en|fa&format=telegram|plain|html` returns `{text, structure}`. Without `format` it returns all three renderings plus the structure (admin session required).
+
+**Short links.** Files that belong to no account have short public paths with no token. They hold no secret, are rate limited and `noindex`:
 
 | Link | What it is |
 |---|---|
-| `/s/<token>/ca.pem` | the server CA (`application/x-x509-ca-cert`), only with CERT=own-ca |
+| `/ca` | the server CA `ca.pem` (`application/x-x509-ca-cert`, download), only with CERT=own-ca |
+| `/ca.mobileconfig`, `/ca.cer` | the CA for Apple devices / Windows |
+| `/g` | the public setup guide (below) |
+
+New status links have a 10-character token (base62 from `secrets`, about 59 bits, together with the per-address rate limit). Links made before v2.1 (43 characters) keep working. «Shorten link» (user menu, user page, and a bulk action for selected users) issues a short token. **The old link stops working**, so send the customer the new one.
+
+**Per-user files** stay under the token (same checks and rate limit as the status page; a new link invalidates them):
+
+| Link | What it is |
+|---|---|
+| `/s/<token>/` | the status page |
 | `/s/<token>/NAME.p12` | the current Android certificate file |
 | `/s/<token>/NAME.mobileconfig` | iPhone / iPad / Mac profile made on the fly: the CA (own-ca only) + an IKEv2 VPN (AES-256-GCM, SHA2-256, DH group 19, 1440 min, MOBIKE on, redirect off), with the password inside unless Settings → Message says otherwise. Installing it again replaces it (stable identifiers). Open it in **Safari**, then Settings → Profile Downloaded → Install, and turn the VPN on. |
 | `/s/<token>/NAME.sswan` | strongSwan app profile for Android: `ikev2-eap` with the CA, or `ikev2-cert` with the `.p12` inside |
+
+**Setup guide `/g`.** One public page for everyone (no user data): tabs for iPhone/iPad, Android and Windows, its own EN / فا switch (English by default, `?lang=` from the message wins), and the tab picked from `?d=` or the visitor's device. Each tab shows its pictures as a carousel: swipe on phones, arrows and dots on a computer, tap for full screen, with an optional caption. The iPhone tab has two sub-tabs, «With the Brooog VPN app» and «Built-in VPN (no app)», once the app sub-tab has pictures. A tab without pictures shows the text guide. Pictures are managed in Settings → «Setup guide»: upload PNG/JPG/WebP (at most 3 MB each, checked to be real images), drag to reorder (or use the arrows), captions in English and Persian, delete. They are re-encoded without metadata, shrunk to at most 1280 px wide, saved as JPEG in `PANEL_DATA_DIR/guide/` and served with a one-year cache. The customer status page has a «Setup guide (with pictures)» button that opens the matching tab.
 
 The customer page has a big «Install on iPhone» button (with a note to use Safari and a copy-link button) and a «strongSwan app (one file)» button under the Android guide; the admin card has «Download iPhone profile».
 
@@ -173,7 +194,7 @@ The customer's own page (`/s/<token>/`) needs no login, has no link to the admin
 ## Settings
 
 - **Panel access:** current address, port and protocol. Choose a new port and address; **it shows the address you must open before you apply, and asks to confirm**. The worker edits `/etc/ikevpanel.env` (port, allowed hosts, CSRF origins), updates the firewall and restarts `ikevpanel-web`. Reserved ports (80, 443, 3000, SSH and the VPN's) and ports another program is using are refused, in the form and again in the worker.
-- **Admin account**, **New users** (username pattern, passwords, defaults, quick buttons), **Message** (the optional lines of the copied message, password inside the iPhone profile), **Brute-force protection**, **Display** (language, theme, time zone, Jalali dates in Persian, customer link base address).
+- **Admin account**, **New users** (username pattern, passwords, defaults: 30 days and 1 device for a new install; an update changes them only if they were still empty), **Message** (the link lines, default message language, password inside the iPhone profile), **Setup guide** (pictures of `/g`), **Brute-force protection**, **Display** (language, theme, time zone, Jalali dates in Persian, customer link base address).
 
 ## Three sign-in methods on the server
 
@@ -258,8 +279,8 @@ How it is served: `vpn/views_spa.py` renders one HTML shell for every admin rout
 
 ```
 VPN_BACKEND=fake python manage.py test vpn          # logic, worker, API (auth, CSRF, lockout, validation, every endpoint), one-tap files, both languages
-bash deploy/tests/test-install.sh                   # the installer on a sandbox server made public by hand, without Node.js (99 checks)
-cd frontend && npm run test:e2e                     # the admin app in Chrome: create/deliver/act/bulk, EN/فا × light/dark at 375/1024/1440 px
+bash deploy/tests/test-install.sh                   # the installer on a sandbox server made public by hand, without Node.js (101 checks)
+cd frontend && npm run test:e2e                     # the admin app in Chrome: create/deliver/act/bulk, the guide upload, the drawer and the three copy buttons at 320/375/390 px, EN/فا × light/dark at 320–1440 px
 python deploy/tests/ui_check.py http://127.0.0.1:8000/legacy admin PASSWORD   # the legacy pages' layout
 ```
 
@@ -276,7 +297,7 @@ python deploy/tools/i18n_tool.py check      # fails on missing translations or m
 
 With gettext installed, `python manage.py makemessages -l fa` and `python manage.py compilemessages` do the same. A test fails if the catalog is incomplete or the `.mo` is stale. JavaScript strings come from a small JSON catalog rendered by `{% js_catalog %}`. Digits and dates follow the language: English uses Western digits and Gregorian dates; Persian uses Persian digits and Jalali dates (switchable); usernames, passwords, IPs and keys are always Western digits, left to right.
 
-**Code map:** `frontend/` (the admin app), `vpn/api/` (its JSON API), `vpn/services.py` (actions shared by the API and the legacy pages), `vpn/views_spa.py` (the app's HTML shell), `vpn/profiles.py` (`.mobileconfig` / `.sswan`), `vpn/lockout.py` (login lockout), `vpn/backend.py` (everything that talks to the VPN server), `vpn/worker.py` (the root worker), `vpn/ikelimit.py` (the rate-limit rule), `vpn/naming.py` and `vpn/passwords.py`, `vpn/delivery.py` (cards, guides, messages), `vpn/hostctl.py` (editing the env file), `vpn/sysstat.py` (server numbers from `/proc`), `vpn/views.py` (legacy pages, at `/legacy/`), `vpn/views_public.py`, `vpn/forms.py`, `vpn/templates/`, `vpn/static/`, `deploy/`, and `docs/brooog-ikev2.sh` (the real brooog script every command was checked against). The admin area can be moved under a secret path with `PANEL_ADMIN_PREFIX=manage-x7k2`; customer links stay at `/s/...`. Terminal output (worker log, `vpn_check`, installer, backend errors) is always English.
+**Code map:** `frontend/` (the admin app), `vpn/api/` (its JSON API), `vpn/services.py` (actions shared by the API and the legacy pages), `vpn/views_spa.py` (the app's HTML shell), `vpn/profiles.py` (`.mobileconfig` / `.sswan`), `vpn/message.py` (the copy message), `vpn/views_guide.py` + `vpn/guideimg.py` (`/ca`, `/g` and its pictures), `vpn/lockout.py` (login lockout), `vpn/backend.py` (everything that talks to the VPN server), `vpn/worker.py` (the root worker), `vpn/ikelimit.py` (the rate-limit rule), `vpn/naming.py` and `vpn/passwords.py`, `vpn/delivery.py` (cards, guides, messages), `vpn/hostctl.py` (editing the env file), `vpn/sysstat.py` (server numbers from `/proc`), `vpn/views.py` (legacy pages, at `/legacy/`), `vpn/views_public.py`, `vpn/forms.py`, `vpn/templates/`, `vpn/static/`, `deploy/`, and `docs/brooog-ikev2.sh` (the real brooog script every command was checked against). The admin area can be moved under a secret path with `PANEL_ADMIN_PREFIX=manage-x7k2`; customer links stay at `/s/...`. Terminal output (worker log, `vpn_check`, installer, backend errors) is always English.
 
 ---
 
@@ -292,6 +313,15 @@ sudo bash deploy/install.sh
 ```
 
 اگه قبلاً پنل رو دستی عمومی کرده بودی (drop-in با `--certfile`)، همین دستور همه‌چیز رو به تنظیم‌های `PANEL_TLS_*` منتقل می‌کنه، اول مکانیزم جدید رو روی یه پورت محلی امتحان می‌کنه، از قبلی پشتیبان می‌ذاره (`/root/ikevpanel-backup-*`) و اگه چیزی جواب نداد برش می‌گردونه. به پورت‌های ۸۰، ۴۴۳ و ۳۰۰۰، Docker، nginx و تنظیمات certbot دست نمی‌زنه.
+
+**چیزهای جدید (نسخه ۲.۱):**
+
+- **پیام اکانت:** عنوان «🔐 اکانت – نام» و سه دکمه: «کپی برای تلگرام» (فقط سرور، نام کاربری و رمز داخل بک‌تیک‌اند تا در تلگرام با یک لمس کپی شوند)، «کپی ساده» و «کپی با لینک پنهان» (آزمایشی؛ بعضی نسخه‌های تلگرام قالب را نگه می‌دارند و بعضی نه). پیش‌نمایش دقیقاً همان چیزی است که کپی می‌شود.
+- **زبان پیام جدا از زبان پنل:** کلید EN / فا بالای پیش‌نمایش. پیش‌فرض از تنظیمات ← پیام («فارسی» پیش‌فرض است) و آخرین انتخاب در مرورگر یادش می‌ماند. لینک‌ها `?lang=` دارند تا راهنما و صفحه‌ی وضعیت با همان زبان باز شوند.
+- **لینک‌های کوتاه:** `/ca` (گواهی اندروید)، `/ca.mobileconfig`، `/ca.cer` و `/g` بدون توکن. توکن کاربرهای جدید ۱۰ کاراکتر است و لینک‌های قدیمی هم کار می‌کنند. «کوتاه کردن لینک» برای یک کاربر یا گروهی (لینک قبلی دیگر کار نمی‌کند).
+- **راهنمای تصویری `/g`:** تب آیفون (با برنامه Brooog یا VPN داخلی)، اندروید و ویندوز، با اسلاید تصویر و توضیح. تصویرها را در تنظیمات ← «راهنمای نصب» بارگذاری، مرتب و حذف کنید. صفحه‌ی وضعیت مشتری دکمه‌ی «راهنمای نصب (تصویری)» دارد.
+- **فرم کاربر جدید:** برچسب‌های کوتاه «یوزر و رمز / فایل اندروید / هر دو» که روی گوشی‌های کوچک بیرون نمی‌زنند. پیش‌فرض ۳۰ روز و ۱ دستگاه است (در آپدیت فقط اگر قبلاً خالی بوده عوض می‌شود).
+- **API برای ربات تلگرام:** `GET /api/users/<id>/message/?lang=fa&format=telegram`
 
 **چیزهای جدید (نسخه ۲):**
 

@@ -16,7 +16,7 @@
   <div class="cust">
     <div class="cust-top">
       <form class="langsw" method="post" action="{% url 'customer_language' %}" aria-label="{% trans 'Language' %}">
-        {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+        {% csrf_token %}<input type="hidden" name="next" value="{% block lang_next %}{{ request.path }}{% endblock %}">
         <button type="submit" name="language" value="en" lang="en" class="{% if LANGUAGE_CODE == 'en' %}on{% endif %}" aria-label="English">EN</button><button type="submit" name="language" value="fa" lang="fa" class="{% if LANGUAGE_CODE == 'fa' %}on{% endif %}" aria-label="فارسی">فا</button>
       </form>
       <button class="icon-btn" type="button" data-theme-toggle aria-label="{% trans 'Toggle dark / light theme' %}"><span class="theme-moon">{% icon "moon" %}</span><span class="theme-sun">{% icon "sun" %}</span></button>
@@ -26,5 +26,6 @@
   <div class="toasts" id="toasts" aria-live="polite" style="top:14px"></div>
   {% js_catalog %}
   <script src="{% static 'vpn/panel.js' %}"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

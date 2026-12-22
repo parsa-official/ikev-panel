@@ -64,8 +64,12 @@
         <p class="muted small">{{ t('settings.message_help') }}</p>
         <a-form layout="vertical" @submit.prevent="save('message', msg)">
           <a-form-item :extra="t('settings.msg_android_help')"><a-checkbox v-model:checked="msg.message_android" data-test="msg-android">{{ t('settings.msg_android') }}</a-checkbox></a-form-item>
+          <a-form-item><a-checkbox v-model:checked="msg.message_guide" data-test="msg-guide">{{ t('settings.msg_guide') }}</a-checkbox></a-form-item>
           <a-form-item><a-checkbox v-model:checked="msg.message_iphone" data-test="msg-iphone">{{ t('settings.msg_iphone') }}</a-checkbox></a-form-item>
           <a-form-item><a-checkbox v-model:checked="msg.message_status" data-test="msg-status">{{ t('settings.msg_status') }}</a-checkbox></a-form-item>
+          <a-form-item :label="t('settings.msg_language')" :extra="t('settings.msg_language_help')" v-bind="st('message', 'message_language')">
+            <a-select v-model:value="msg.message_language" :options="[{ value: 'fa', label: 'فارسی' }, { value: 'en', label: 'English' }, { value: 'panel', label: t('settings.same_as_panel') }]" />
+          </a-form-item>
           <a-form-item :extra="t('settings.profile_password_help')"><a-checkbox v-model:checked="msg.profile_password">{{ t('settings.profile_password') }}</a-checkbox></a-form-item>
           <a-button type="primary" html-type="submit" :loading="busy === 'message'" data-test="save-message">{{ t('common.save') }}</a-button>
         </a-form>
@@ -114,6 +118,8 @@
         </a-form>
       </a-card>
 
+      <GuideManager />
+
       <a-card size="small" :title="t('settings.about')">
         <dl class="kv">
           <dt>{{ t('settings.version') }}</dt><dd class="ltr">{{ session.version }}</dd>
@@ -129,6 +135,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import GuideManager from '@/components/GuideManager.vue'
 import { api } from '@/api'
 import { useFeedback } from '@/composables'
 import { useSession } from '@/stores/session'
@@ -165,7 +172,7 @@ async function load() {
     account.username = d.value.account.username
     Object.assign(defaults, pick(v, ['default_login', 'default_days', 'default_gb', 'default_devices', 'days_presets', 'gb_presets',
       'username_prefix', 'username_digits', 'first_use_default', 'numeric_passwords', 'password_length']))
-    Object.assign(msg, pick(v, ['message_android', 'message_iphone', 'message_status', 'profile_password']))
+    Object.assign(msg, pick(v, ['message_android', 'message_guide', 'message_iphone', 'message_status', 'message_language', 'profile_password']))
     Object.assign(rate, pick(v, ['ike_limit_enabled', 'ike_limit_rate', 'ike_limit_burst']))
     Object.assign(display, pick(v, ['time_zone', 'jalali', 'public_url']))
   } catch (e) { fail(e) }

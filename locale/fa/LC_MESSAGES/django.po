@@ -99,11 +99,15 @@ msgid "%(n)s user created"
 msgid_plural "%(n)s users created"
 msgstr[0] "%(n)s یوزر ساخته شد"
 
+#: vpn/services.py:295
+msgid "%(name)s already has a short link."
+msgstr "%(name)s از قبل لینک کوتاه دارد."
+
 #: vpn/services.py:193
 msgid "%(name)s has unlimited traffic."
 msgstr "%(name)s حجم نامحدود داره."
 
-#: vpn/services.py:322
+#: vpn/services.py:326
 msgid "%(name)s was added to the panel."
 msgstr "%(name)s به پنل اضافه شد."
 
@@ -174,7 +178,7 @@ msgstr ""
 "ساخت کلید جدید در صفِ worker است؛ تا یکی دو دقیقه‌ی دیگه این صفحه رو تازه "
 "کن."
 
-#: vpn/services.py:377
+#: vpn/services.py:381
 msgid "A new key was requested. It will be made within a minute or two."
 msgstr "درخواست ساخت کلید جدید ثبت شد. تا یکی دو دقیقه‌ی دیگه ساخته می‌شه."
 
@@ -182,7 +186,7 @@ msgstr "درخواست ساخت کلید جدید ثبت شد. تا یکی دو 
 msgid "A new link was made. The old link no longer works."
 msgstr "لینک جدید ساخته شد. لینک قبلی دیگه کار نمی‌کنه."
 
-#: vpn/services.py:320
+#: vpn/services.py:324
 msgid ""
 "A user named %(name)s already exists in the panel and has this login. Change"
 " or delete it first."
@@ -194,12 +198,20 @@ msgstr ""
 msgid "A user with this name is already in the panel"
 msgstr "یوزری با این نام توی پنل هست"
 
+#: vpn/message.py:82
+msgid "Account"
+msgstr "اکانت"
+
+#: vpn/message.py:81
+msgid "Account status"
+msgstr "وضعیت اکانت"
+
 #: vpn/templates/vpn/_user_list.html:9 vpn/templates/vpn/live.html:35
 #: vpn/templates/vpn/psk.html:55
 msgid "Actions"
 msgstr "عملیات"
 
-#: vpn/models.py:80 vpn/services.py:25
+#: vpn/models.py:85 vpn/services.py:25
 msgid "Active"
 msgstr "فعال"
 
@@ -278,13 +290,9 @@ msgstr "همه آماده‌اند ✓"
 msgid "Android"
 msgstr "اندروید"
 
-#: vpn/forms.py:19 vpn/models.py:362
+#: vpn/forms.py:19 vpn/models.py:367
 msgid "Android (file)"
 msgstr "اندروید (فایل)"
-
-#: vpn/delivery.py:249
-msgid "Android (install once)"
-msgstr "اندروید (یک بار نصب کنید)"
 
 #: vpn/delivery.py:105 vpn/delivery.py:122
 msgid "Android 10 and older"
@@ -314,11 +322,15 @@ msgstr ""
 msgid "Android 11 and newer"
 msgstr "اندروید ۱۱ و جدیدتر"
 
+#: vpn/message.py:73
+msgid "Android certificate"
+msgstr "گواهی اندروید"
+
 #: vpn/forms.py:519
 msgid "Android certificate link"
 msgstr "لینک گواهی اندروید"
 
-#: vpn/models.py:91 vpn/services.py:24 vpn/templates/vpn/_user_list.html:16
+#: vpn/message.py:70 vpn/models.py:96 vpn/services.py:24
 msgid "Android file"
 msgstr "فایل اندروید"
 
@@ -329,10 +341,6 @@ msgstr "فایل اندروید (گواهی)"
 #: vpn/templates/vpn/bulk_print.html:11
 msgid "Android file password"
 msgstr "رمز فایل اندروید"
-
-#: vpn/delivery.py:246
-msgid "Android file: %(url)s – file password: %(password)s"
-msgstr "فایل اندروید: %(url)s – رمز فایل: %(password)s"
 
 #: vpn/templates/vpn/bulk_result.html:12
 msgid "Android files (zip)"
@@ -376,7 +384,7 @@ msgstr "بایت"
 msgid "Back"
 msgstr "بازگشت"
 
-#: vpn/forms.py:536
+#: vpn/forms.py:539
 msgid "Base address of customer links"
 msgstr "آدرس پایه‌ی لینک مشتری"
 
@@ -384,13 +392,17 @@ msgstr "آدرس پایه‌ی لینک مشتری"
 msgid "being made"
 msgstr "در حال ساخت"
 
-#: vpn/forms.py:17 vpn/models.py:360
+#: vpn/forms.py:17 vpn/models.py:365
 msgid "Both"
 msgstr "هر دو"
 
 #: vpn/templates/vpn/settings.html:75
 msgid "Brute-force protection"
 msgstr "محافظت در برابر حدس زدن رمز"
+
+#: vpn/views_guide.py:79
+msgid "Built-in VPN (no app)"
+msgstr "VPN داخلی گوشی (بدون برنامه)"
 
 #: vpn/templates/vpn/_create_sheet.html:21 vpn/templates/vpn/base.html:58
 #: vpn/templates/vpn/bulk_form.html:3
@@ -417,6 +429,10 @@ msgstr "انصراف"
 msgid "capacity unknown"
 msgstr "ظرفیت نامعلوم"
 
+#: vpn/api/guide.py:66
+msgid "Caption saved."
+msgstr "توضیح ذخیره شد."
+
 #: vpn/templates/vpn/_user_actions.html:3
 msgid "Card"
 msgstr "کارت"
@@ -425,13 +441,17 @@ msgstr "کارت"
 msgid "Careful:"
 msgstr "حواست باشه:"
 
-#: vpn/models.py:44 vpn/services.py:34
+#: vpn/models.py:49 vpn/services.py:34
 msgid "Certificate"
 msgstr "گواهی"
 
 #: vpn/api/views.py:280 vpn/views.py:129
 msgid "Changes saved."
 msgstr "تغییرات ذخیره شد."
+
+#: vpn/api/guide.py:43
+msgid "Choose a device."
+msgstr "دستگاه را انتخاب کنید."
 
 #: vpn/forms.py:480
 msgid "Choose a number from %(min)d to %(max)d."
@@ -457,6 +477,10 @@ msgstr "عددی از ۱ تا ۶۰۰ بذار."
 msgid "Choose a number from 1 to 8."
 msgstr "عددی از ۱ تا ۸ بذار."
 
+#: vpn/api/guide.py:46
+msgid "Choose a picture."
+msgstr "یک تصویر انتخاب کنید."
+
 #: vpn/api/views.py:316
 msgid "Choose at least one user."
 msgstr "دست‌کم یک کاربر را انتخاب کنید."
@@ -479,7 +503,7 @@ msgstr "دستگاه وصل"
 msgid "Connection"
 msgstr "اتصال"
 
-#: vpn/templates/vpn/customer.html:23 vpn/templates/vpn/user_detail.html:60
+#: vpn/templates/vpn/customer.html:24 vpn/templates/vpn/user_detail.html:60
 msgid "Connection details"
 msgstr "اطلاعات اتصال"
 
@@ -583,7 +607,7 @@ msgstr "رمز فعلی"
 msgid "Customer link"
 msgstr "لینک مشتری"
 
-#: vpn/models.py:49
+#: vpn/models.py:54
 msgid "Daily"
 msgstr "روزانه"
 
@@ -612,6 +636,10 @@ msgstr "نوع ورود پیش‌فرض"
 msgid "Default max devices"
 msgstr "حداکثر دستگاه پیش‌فرض"
 
+#: vpn/forms.py:524
+msgid "Default message language"
+msgstr "زبان پیش‌فرض پیام"
+
 #: vpn/forms.py:438
 msgid "Default traffic (GB)"
 msgstr "حجم پیش‌فرض (گیگ)"
@@ -636,7 +664,7 @@ msgstr "یوزر %(name)s حذف بشه؟ اتصالش قطع می‌شه و گ�
 msgid "Delete user %(name)s? Their connection is cut."
 msgstr "یوزر %(name)s حذف بشه؟ اتصالش قطع می‌شه."
 
-#: vpn/models.py:84
+#: vpn/models.py:89
 msgid "Deleting"
 msgstr "در حال حذف"
 
@@ -663,7 +691,7 @@ msgstr "فقط عدد (رمز عددی توی تنظیمات روشنه)."
 msgid "Disable"
 msgstr "غیرفعال کردن"
 
-#: vpn/models.py:83 vpn/services.py:29 vpn/templates/vpn/dashboard.html:28
+#: vpn/models.py:88 vpn/services.py:29 vpn/templates/vpn/dashboard.html:28
 msgid "Disabled"
 msgstr "غیرفعال"
 
@@ -672,7 +700,7 @@ msgstr "غیرفعال"
 msgid "Disconnect"
 msgstr "قطع"
 
-#: vpn/services.py:368
+#: vpn/services.py:372
 msgid ""
 "Disconnect requested. It happens within a few seconds (at most one worker "
 "cycle)."
@@ -689,7 +717,7 @@ msgstr "این اتصال قطع بشه؟"
 msgid "Disk (/)"
 msgstr "دیسک (/)"
 
-#: vpn/templates/vpn/settings.html:111
+#: vpn/templates/vpn/settings.html:113
 msgid "Display"
 msgstr "نمایش"
 
@@ -697,7 +725,7 @@ msgstr "نمایش"
 msgid "Display settings saved."
 msgstr "تنظیمات نمایش ذخیره شد."
 
-#: vpn/models.py:421
+#: vpn/models.py:429
 msgid "Done"
 msgstr "انجام شد"
 
@@ -706,6 +734,7 @@ msgid "Done for %(n)d users."
 msgstr "برای %(n)d کاربر انجام شد."
 
 #: vpn/templates/vpn/_delivery.html:45 vpn/templates/vpn/_delivery.html:59
+#: vpn/templates/vpn/guide.html:53
 msgid "Download"
 msgstr "دانلود"
 
@@ -785,7 +814,7 @@ msgstr "خالی = رمز عوض نشه. حداقل ۱۰ کاراکتر."
 msgid "Empty = no expiry"
 msgstr "خالی = بدون انقضا"
 
-#: vpn/forms.py:538
+#: vpn/forms.py:541
 msgid "Empty = the address you are using to open the panel now."
 msgstr "خالی = همون آدرسی که الان پنل رو باهاش باز کردی."
 
@@ -805,7 +834,7 @@ msgstr "فعال کردن"
 msgid "Enabled"
 msgstr "فعال باشد"
 
-#: vpn/forms.py:534
+#: vpn/forms.py:537
 msgid "English always shows Gregorian dates."
 msgstr "انگلیسی همیشه تاریخ میلادی نشون می‌ده."
 
@@ -817,11 +846,11 @@ msgstr "خطا"
 msgid "Error:"
 msgstr "خطا:"
 
-#: vpn/models.py:81 vpn/services.py:27 vpn/templates/vpn/_user_list.html:37
+#: vpn/models.py:86 vpn/services.py:27 vpn/templates/vpn/_user_list.html:37
 msgid "Expired"
 msgstr "منقضی"
 
-#: vpn/models.py:106
+#: vpn/models.py:111
 msgid "Expires"
 msgstr "انقضا"
 
@@ -833,7 +862,7 @@ msgstr "نزدیک انقضا"
 msgid "Expiry"
 msgstr "انقضا"
 
-#: vpn/models.py:422
+#: vpn/models.py:430
 msgid "Failed"
 msgstr "ناموفق"
 
@@ -847,6 +876,10 @@ msgstr "ورود با فایل روی سرور روشن نیست. روی سرو�
 
 #: vpn/delivery.py:188 vpn/templates/vpn/_bulk_table.html:10
 msgid "File password"
+msgstr "رمز فایل"
+
+#: vpn/message.py:71
+msgid "file password"
 msgstr "رمز فایل"
 
 #: vpn/templates/vpn/user_detail.html:53
@@ -964,19 +997,31 @@ msgstr "IP داخلی"
 msgid "iPhone & Windows (username and password)"
 msgstr "آیفون و ویندوز (یوزر و رمز)"
 
-#: vpn/delivery.py:253
+#: vpn/message.py:79
 msgid "iPhone (open in Safari)"
 msgstr "آیفون (در Safari باز کنید)"
+
+#: vpn/views_guide.py:77
+msgid "iPhone / iPad"
+msgstr "آیفون / آیپد"
 
 #: vpn/delivery.py:177
 msgid "iPhone / iPad / Mac"
 msgstr "آیفون / آیپد / مک"
 
+#: vpn/models.py:454
+msgid "iPhone / iPad: built-in VPN (no app)"
+msgstr "آیفون / آیپد: VPN داخلی (بدون برنامه)"
+
+#: vpn/models.py:453
+msgid "iPhone / iPad: with the Brooog VPN app"
+msgstr "آیفون / آیپد: با برنامه Brooog VPN"
+
 #: vpn/delivery.py:177
 msgid "iPhone / Mac"
 msgstr "آیفون / مک"
 
-#: vpn/models.py:361
+#: vpn/models.py:366
 msgid "iPhone and Windows (username and password)"
 msgstr "آیفون و ویندوز (یوزر و رمز)"
 
@@ -984,7 +1029,7 @@ msgstr "آیفون و ویندوز (یوزر و رمز)"
 msgid "iPhone one-tap install link"
 msgstr "لینک نصب یک‌لمسی آیفون"
 
-#: vpn/forms.py:533
+#: vpn/forms.py:536
 msgid "Jalali dates (in Persian)"
 msgstr "تاریخ شمسی (در فارسی)"
 
@@ -1111,7 +1156,7 @@ msgstr "ساخت کلید جدید خطا داد:"
 msgid "Manage your IKEv2 VPN customers"
 msgstr "مدیریت مشتری‌های VPN با IKEv2"
 
-#: vpn/models.py:110
+#: vpn/models.py:115
 msgid "Max devices"
 msgstr "حداکثر دستگاه"
 
@@ -1128,7 +1173,7 @@ msgstr "مگ"
 msgid "Memory (RAM)"
 msgstr "حافظه (RAM)"
 
-#: vpn/delivery.py:229
+#: vpn/delivery.py:229 vpn/views_guide.py:98
 msgid ""
 "Menu names differ a little between phone brands (Samsung, Xiaomi, "
 "Huawei...): look for the same words."
@@ -1148,7 +1193,7 @@ msgstr "تنظیمات پیام ذخیره شد."
 msgid "Method"
 msgstr "روش"
 
-#: vpn/models.py:51
+#: vpn/models.py:56
 msgid "Monthly"
 msgstr "ماهانه"
 
@@ -1180,7 +1225,7 @@ msgstr ""
 msgid "Network"
 msgstr "شبکه"
 
-#: vpn/models.py:48
+#: vpn/models.py:53
 msgid "Never"
 msgstr "هیچ‌وقت"
 
@@ -1225,6 +1270,10 @@ msgstr "پیش‌فرض‌ها ذخیره شد."
 #: vpn/templates/vpn/_create_sheet.html:10
 msgid "Next"
 msgstr "بعدی"
+
+#: vpn/templates/vpn/guide.html:38
+msgid "Next picture"
+msgstr "تصویر بعدی"
 
 #: vpn/templates/vpn/_limits_fields.html:29
 msgid "Next reset: %(d)s"
@@ -1287,7 +1336,7 @@ msgstr "هنوز بررسی نشده (worker هر چرخه گزارش می‌د�
 msgid "Not connected yet"
 msgstr "هنوز وصل نشده"
 
-#: vpn/forms.py:81 vpn/models.py:87
+#: vpn/forms.py:81 vpn/models.py:92
 msgid "Note"
 msgstr "یادداشت"
 
@@ -1321,7 +1370,7 @@ msgstr "از %(total)s یوزر"
 msgid "Off"
 msgstr "خاموش"
 
-#: vpn/forms.py:524
+#: vpn/forms.py:527
 msgid "Off: the iPhone asks for the password once when the VPN is turned on."
 msgstr "خاموش: آیفون هنگام روشن کردن VPN یک بار رمز را می‌پرسد."
 
@@ -1344,6 +1393,14 @@ msgstr "الان وصل‌اند"
 #: vpn/models.py:19
 msgid "Only English letters, digits and . _ @ - (up to 64 characters)."
 msgstr "فقط حروف انگلیسی، عدد و . _ @ - (تا ۶۴ کاراکتر)."
+
+#: vpn/guideimg.py:40
+msgid "Only PNG, JPG and WebP pictures can be uploaded."
+msgstr "فقط تصویرهای PNG، JPG و WebP را می‌شود بارگذاری کرد."
+
+#: vpn/templates/vpn/guide.html:29
+msgid "Open full screen"
+msgstr "نمایش تمام‌صفحه"
 
 #: vpn/delivery.py:81
 msgid ""
@@ -1392,7 +1449,11 @@ msgstr ""
 msgid "Or set it up by hand:"
 msgstr "یا دستی تنظیم کنید:"
 
-#: vpn/models.py:82 vpn/services.py:28
+#: vpn/api/guide.py:88
+msgid "Order saved."
+msgstr "ترتیب ذخیره شد."
+
+#: vpn/models.py:87 vpn/services.py:28
 msgid "Out of traffic"
 msgstr "حجم تمام"
 
@@ -1408,7 +1469,7 @@ msgstr "خارج از پنل"
 msgid "Panel access"
 msgstr "دسترسی به پنل"
 
-#: vpn/models.py:417
+#: vpn/models.py:425
 msgid "Panel address and port"
 msgstr "آدرس و پورت پنل"
 
@@ -1420,7 +1481,7 @@ msgstr "آدرس یا دامنه‌ی پنل"
 msgid "Panel port"
 msgstr "پورت پنل"
 
-#: vpn/delivery.py:162 vpn/delivery.py:241 vpn/forms.py:140
+#: vpn/delivery.py:162 vpn/forms.py:140 vpn/forms.py:200
 msgid "Password"
 msgstr "رمز"
 
@@ -1428,7 +1489,7 @@ msgstr "رمز"
 msgid "Passwords"
 msgstr "رمزها"
 
-#: vpn/models.py:420
+#: vpn/models.py:428
 msgid "Pending"
 msgstr "در انتظار"
 
@@ -1439,6 +1500,33 @@ msgid ""
 msgstr ""
 "به ازای هر آدرس مبدأ. چند مشتری می‌تونن پشت یه آدرس اپراتور موبایل باشن، پس "
 "سخاوتمندانه بذار."
+
+#: vpn/templates/vpn/guide.html:8
+msgid ""
+"Pick your device. Your username and password are in the message you "
+"received."
+msgstr ""
+"دستگاهتان را انتخاب کنید. نام کاربری و رمز در پیامی است که دریافت کرده‌اید."
+
+#: vpn/templates/vpn/guide.html:60
+msgid "Picture"
+msgstr "تصویر"
+
+#: vpn/templates/vpn/guide.html:39
+msgid "Picture %(n)s"
+msgstr "تصویر %(n)s"
+
+#: vpn/api/guide.py:56
+msgid "Picture added."
+msgstr "تصویر اضافه شد."
+
+#: vpn/api/guide.py:73
+msgid "Picture deleted."
+msgstr "تصویر حذف شد."
+
+#: vpn/templates/vpn/guide.html:26
+msgid "Pictures, swipe or use the arrows"
+msgstr "تصویرها؛ با کشیدن انگشت یا فلش‌ها جابه‌جا شوید"
 
 #: vpn/api/views.py:74
 msgid "Please correct the errors below."
@@ -1478,6 +1566,10 @@ msgid ""
 msgstr ""
 "موقع ساخت یوزر، «شروع از اولین اتصال» از قبل تیک خورده باشه (فقط وقتی روز "
 "تعیین شده باشه اعمال می‌شه)."
+
+#: vpn/templates/vpn/guide.html:37
+msgid "Previous picture"
+msgstr "تصویر قبلی"
 
 #: vpn/templates/vpn/bulk_print.html:5 vpn/templates/vpn/bulk_result.html:13
 msgid "Print"
@@ -1519,7 +1611,7 @@ msgstr ""
 "IP عمومی فقط همین‌جا و از روی حافظه‌ی سرور نشون داده می‌شه؛ توی دیتابیس یا "
 "لاگ ذخیره نمی‌شه."
 
-#: vpn/forms.py:523
+#: vpn/forms.py:526
 msgid "Put the password inside the iPhone profile"
 msgstr "رمز داخل پروفایل آیفون باشد"
 
@@ -1580,7 +1672,11 @@ msgstr "صفر کردن مصرف"
 msgid "Running"
 msgstr "روشن"
 
-#: vpn/templates/vpn/settings.html:106 vpn/templates/vpn/settings.html:118
+#: vpn/forms.py:525 vpn/models.py:391
+msgid "Same as the panel"
+msgstr "مثل زبان پنل"
+
+#: vpn/templates/vpn/settings.html:108 vpn/templates/vpn/settings.html:120
 #: vpn/templates/vpn/settings.html:42
 msgid "Save"
 msgstr "ذخیره"
@@ -1601,7 +1697,7 @@ msgstr "دیده شده %(ago)s"
 msgid "Separated by commas, e.g. 7,30,60,90"
 msgstr "با کاما جدا کن، مثلاً 7,30,60,90"
 
-#: vpn/delivery.py:157 vpn/delivery.py:189 vpn/delivery.py:238
+#: vpn/delivery.py:157 vpn/delivery.py:189 vpn/message.py:62
 msgid "Server"
 msgstr "سرور"
 
@@ -1639,6 +1735,18 @@ msgstr "زمان فعال بودن سرور"
 #: vpn/templates/vpn/settings.html:3
 msgid "Settings"
 msgstr "تنظیمات"
+
+#: vpn/message.py:75
+msgid "Setup guide"
+msgstr "راهنمای نصب"
+
+#: vpn/templates/vpn/customer.html:22
+msgid "Setup guide (with pictures)"
+msgstr "راهنمای نصب (تصویری)"
+
+#: vpn/forms.py:523
+msgid "Setup guide link"
+msgstr "لینک راهنمای نصب"
 
 #: vpn/templates/vpn/psk.html:27
 msgid "Shared key"
@@ -1717,8 +1825,8 @@ msgstr "از اولین اتصالت شروع می‌شه (%(n)s روز)"
 msgid "State"
 msgstr "وضعیت"
 
-#: vpn/delivery.py:255 vpn/templates/vpn/_bulk_table.html:10
-#: vpn/templates/vpn/_user_list.html:9
+#: vpn/templates/vpn/_bulk_table.html:10 vpn/templates/vpn/_user_list.html:9
+#: vpn/templates/vpn/user_detail.html:40
 msgid "Status"
 msgstr "وضعیت"
 
@@ -1841,9 +1949,17 @@ msgid ""
 "today."
 msgstr "روزها از اولین باری که مشتری وصل می‌شه حساب می‌شن، نه از امروز."
 
+#: vpn/guideimg.py:30
+msgid "The file is empty."
+msgstr "فایل خالی است."
+
 #: vpn/templates/vpn/bulk_result.html:12
 msgid "The files are not ready yet"
 msgstr "فایل‌ها هنوز آماده نشدن"
+
+#: vpn/api/guide.py:84
+msgid "The list of pictures changed meanwhile. Reload the page."
+msgstr "فهرست تصویرها در این فاصله تغییر کرده است. صفحه را دوباره باز کنید."
 
 #: vpn/templates/vpn/_delivery.html:71
 msgid "The message (exactly as it is copied):"
@@ -1876,6 +1992,14 @@ msgstr "رمز باید حداقل %(n)d کاراکتر باشه."
 msgid "The password must not contain \" or \\."
 msgstr "رمز نباید \" یا \\ داشته باشه."
 
+#: vpn/api/guide.py:48 vpn/guideimg.py:32
+msgid "The picture is larger than 3 MB."
+msgstr "حجم تصویر بیشتر از ۳ مگابایت است."
+
+#: vpn/guideimg.py:43 vpn/guideimg.py:48
+msgid "The picture is too large."
+msgstr "ابعاد تصویر خیلی بزرگ است."
+
 #: vpn/forms.py:408
 msgid "The port must be a number from 1024 to 65535."
 msgstr "پورت باید عددی بین ۱۰۲۴ تا ۶۵۵۳۵ باشه."
@@ -1896,7 +2020,7 @@ msgstr ""
 msgid "the server address"
 msgstr "همون آدرس سرور"
 
-#: vpn/services.py:375
+#: vpn/services.py:379
 msgid "The shared key (PSK) is not turned on on the server."
 msgstr "کلید مشترک (PSK) روی سرور روشن نیست."
 
@@ -1941,6 +2065,10 @@ msgid ""
 msgstr ""
 "اعداد مال کل سروره (چون پروژه‌های دیگه هم روش اجرا می‌شن)، نه فقط VPN."
 
+#: vpn/guideimg.py:50
+msgid "This file is not a valid picture."
+msgstr "این فایل تصویر معتبری نیست."
+
 #: vpn/templates/vpn/live.html:15
 msgid "This list is out of date (the worker wrote nothing since %(ago)s)."
 msgstr "این لیست قدیمیه (worker از %(ago)s چیزی ننوشته)."
@@ -1949,7 +2077,7 @@ msgstr "این لیست قدیمیه (worker از %(ago)s چیزی ننوشته)
 msgid "This name is reserved for the server's own certificate. Pick another."
 msgstr "این نام برای گواهی خود سرور رزرو شده، یه نام دیگه بذار."
 
-#: vpn/templates/vpn/customer.html:27
+#: vpn/templates/vpn/customer.html:28
 msgid "This page is only for you; do not share its link."
 msgstr "این صفحه مخصوص خودته؛ لینکش رو به کسی نده."
 
@@ -1989,7 +2117,7 @@ msgstr "این نام کاربری قبلاً گرفته شده. نام آزاد
 msgid "Time left"
 msgstr "زمان باقی‌مانده"
 
-#: vpn/forms.py:532
+#: vpn/forms.py:535
 msgid "Time zone"
 msgstr "منطقه‌ی زمانی"
 
@@ -2032,7 +2160,7 @@ msgstr "ترافیک"
 msgid "Traffic (GB)"
 msgstr "حجم (گیگابایت)"
 
-#: vpn/models.py:108
+#: vpn/models.py:113
 msgid "Traffic limit (bytes)"
 msgstr "سقف حجم (بایت)"
 
@@ -2063,7 +2191,7 @@ msgid ""
 msgstr ""
 "Type: IKEv2. Server: %(server)s. Remote ID: %(server)s. Local ID: خالی بذار."
 
-#: vpn/services.py:34 vpn/services.py:351
+#: vpn/services.py:34 vpn/services.py:355
 #: vpn/templates/vpn/_status_cards.html:33
 msgid "Unknown"
 msgstr "ناشناس"
@@ -2072,19 +2200,23 @@ msgstr "ناشناس"
 msgid "unknown"
 msgstr "نامشخص"
 
-#: vpn/api/views.py:304 vpn/services.py:273
+#: vpn/api/guide.py:81 vpn/api/views.py:304 vpn/services.py:273
 msgid "Unknown action."
 msgstr "عملیات ناشناخته."
 
-#: vpn/services.py:366
+#: vpn/services.py:370
 msgid "Unknown connection."
 msgstr "اتصال ناشناخته."
 
-#: vpn/api/views.py:159
+#: vpn/api/views.py:485
+msgid "Unknown format."
+msgstr "قالب ناشناخته."
+
+#: vpn/api/views.py:159 vpn/api/views.py:482
 msgid "Unknown language."
 msgstr "زبان ناشناخته."
 
-#: vpn/forms.py:548
+#: vpn/forms.py:551
 msgid "Unknown time zone (for example Asia/Tehran)."
 msgstr "منطقه‌ی زمانی نامعتبره (مثلاً Asia/Tehran)."
 
@@ -2139,7 +2271,7 @@ msgstr "فقط حروف انگلیسی و عدد."
 msgid "Used"
 msgstr "مصرف‌شده"
 
-#: vpn/models.py:109
+#: vpn/models.py:114
 msgid "Used (bytes)"
 msgstr "مصرف (بایت)"
 
@@ -2177,7 +2309,7 @@ msgstr "یوزر ساخته شد:"
 msgid "User page"
 msgstr "صفحه‌ی یوزر"
 
-#: vpn/delivery.py:159 vpn/delivery.py:239 vpn/forms.py:136
+#: vpn/delivery.py:159 vpn/forms.py:136 vpn/message.py:63
 msgid "Username"
 msgstr "نام کاربری"
 
@@ -2185,7 +2317,7 @@ msgstr "نام کاربری"
 msgid "Username & password"
 msgstr "یوزر و رمز"
 
-#: vpn/models.py:43 vpn/models.py:90 vpn/services.py:58
+#: vpn/models.py:48 vpn/models.py:95 vpn/services.py:58
 msgid "Username and password"
 msgstr "نام کاربری و رمز"
 
@@ -2210,9 +2342,13 @@ msgstr "یوزرها"
 msgid "VPN connections"
 msgstr "اتصال‌های VPN"
 
-#: vpn/views_public.py:169 vpn/views_spa.py:114
+#: vpn/views_public.py:177 vpn/views_spa.py:114
 msgid "VPN Panel"
 msgstr "پنل VPN"
+
+#: vpn/templates/vpn/guide.html:3 vpn/templates/vpn/guide.html:7
+msgid "VPN setup guide"
+msgstr "راهنمای نصب VPN"
 
 #: vpn/templates/vpn/dashboard.html:53
 msgid "VPN traffic, last 30 days"
@@ -2234,13 +2370,21 @@ msgstr "منتظر اعمال روی سرور"
 msgid "Waiting to be applied ⏳"
 msgstr "در انتظار اعمال ⏳"
 
-#: vpn/models.py:50
+#: vpn/models.py:55
 msgid "Weekly"
 msgstr "هفتگی"
 
-#: vpn/delivery.py:215
+#: vpn/delivery.py:215 vpn/models.py:456 vpn/views_guide.py:90
 msgid "Windows"
 msgstr "ویندوز"
+
+#: vpn/views_guide.py:88
+msgid "With an Android file (.p12)"
+msgstr "با فایل اندروید (‎.p12‎)"
+
+#: vpn/views_guide.py:78
+msgid "With the Brooog VPN app"
+msgstr "با برنامه Brooog VPN"
 
 #: vpn/templates/vpn/user_detail.html:67
 msgid ""
@@ -2254,7 +2398,7 @@ msgstr ""
 msgid "Without http and without a port. Empty = keep the current address."
 msgstr "بدون http و بدون پورت. خالی = همون آدرس فعلی."
 
-#: vpn/forms.py:554
+#: vpn/forms.py:557
 msgid "Write it like https://example.com:8090, without a path."
 msgstr "مثل https://example.com:8090 بنویس، بدون مسیر."
 

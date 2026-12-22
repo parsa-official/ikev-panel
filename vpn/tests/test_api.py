@@ -141,7 +141,8 @@ class UserApiTests(ApiBase):
             d = r.json()
             self.assertEqual(d["user"]["username"], name)
             self.assertEqual(d["user"]["login_type"], login)
-            self.assertTrue(d["message"].startswith("🔐 VPN – %s" % name))
+            self.assertTrue(d["message"].startswith("🔐 "))
+            self.assertIn(name, d["messages"]["en"]["telegram"])
             self.assertIn("<svg", d["qr"])
             u = self.get(name)
             self.assertEqual((u.traffic_limit, u.max_devices, u.days_left), (10 * GB, 2, 30))
@@ -244,7 +245,7 @@ class UserApiTests(ApiBase):
         self.assertFalse(self.get("bob").android_file_changed)  # opening the card counts as sent
         self.assertIn("/s/%s/bob.p12" % u.token, d["message"])
         self.assertEqual(d["tabs"][0]["profile"]["name"], "bob.mobileconfig")
-        fa = self.api("get", "api_user_message", {"language": "fa"}, args=[u.pk]).json()["message"]
+        fa = self.api("get", "api_user_message", {"lang": "fa", "format": "plain"}, args=[u.pk]).json()["text"]
         self.assertIn("سرور", fa)
         self.assertIn("<svg", self.api("get", "api_user_qr", args=[u.pk]).json()["svg"])
 

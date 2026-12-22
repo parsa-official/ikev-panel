@@ -3,7 +3,7 @@ import json
 
 from django.conf import settings
 from django.core.cache import cache
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
@@ -54,7 +54,8 @@ def _blocked(request):
 def _find(request, token):
     if _blocked(request):
         raise _TooMany()
-    user = VPNUser.objects.filter(token=token).exclude(status=S.DELETING).first() if 20 <= len(token) <= 64 else None
+    # 10-character tokens since v2.1; the 43-character ones made before keep working
+    user = VPNUser.objects.filter(token=token).exclude(status=S.DELETING).first() if 10 <= len(token) <= 64 else None
     if user is None:
         _throttled(request, miss=True)
         raise Http404
@@ -87,7 +88,14 @@ def customer_page(request, token):
         user = _find(request, token)
     except _TooMany:
         return _too_many()
-    return _private(render(request, "vpn/customer.html", {"u": user, "d": delivery.build(user, request, public=True)}))
+    from django.urls import reverse
+    from django.utils.translation import get_language
+
+    from .views_guide import device_from_agent
+
+    device = device_from_agent(request) or ("android" if user.has_cert and not user.has_eap else "")
+    guide = reverse("guide") + "?lang=" + (get_language() or "en") + ("&d=" + device if device else "")
+    return _private(render(request, "vpn/customer.html", {"u": user, "d": delivery.build(user, request, public=True), "guide_link": guide}))
 
 
 @never_cache
@@ -156,7 +164,7 @@ def customer_language(request):
     if lang not in prefs.SUPPORTED_LANGUAGES:
         lang = prefs.DEFAULT_LANGUAGE
     target = request.POST.get("next", "")
-    if not (target.startswith(prefs.CUSTOMER_PREFIX) and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()})):
+    if not (prefs.is_public_path(target.split("?")[0]) and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()})):
         target = prefs.CUSTOMER_PREFIX
     response = redirect(target)
     response.set_cookie(prefs.CUSTOMER_COOKIE, lang, max_age=365 * 24 * 3600, samesite="Lax", secure=request.is_secure())

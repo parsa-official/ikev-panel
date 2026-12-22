@@ -36,7 +36,7 @@ INSTALLED_APPS = [
     "vpn",
 ]
 
-PANEL_VERSION = "2.0.0"
+PANEL_VERSION = "2.1.0"
 
 # The JSON API of the admin app (/api/): the same session login and CSRF protection as the pages, nothing else.
 # No tokens: the browser never keeps a credential in localStorage.
@@ -47,6 +47,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
     "EXCEPTION_HANDLER": "vpn.api.views.exception_handler",
+    "URL_FORMAT_OVERRIDE": None,  # ?format= belongs to the message endpoint (telegram|plain|html), not to content negotiation
 }
 
 MIDDLEWARE = [
@@ -179,6 +180,7 @@ VPN_USERS_FILE = Path(env("VPN_USERS_FILE", "/etc/swanctl/conf.d/brooog-users.co
 # Files the worker copies for the web app to serve (group PANEL_GROUP, mode 640).
 CERTS_DIR = DATA_DIR / "certs"  # <username>/<username>.p12
 CLIENT_FILES_DIR = DATA_DIR / "client"  # ca.mobileconfig, ca.pem, ca.cer, windows-setup.ps1
+GUIDE_DIR = DATA_DIR / "guide"  # pictures of the public setup guide (/g), written by the web app
 
 # Panel self-management (the worker, running as root, edits these; the web app never does).
 PANEL_ENV_FILE = Path(env(

@@ -28,6 +28,7 @@
       <a-button size="small" @click="actions.askAmount('traffic', [...selected])"><CloudUploadOutlined /> {{ t('actions.add_traffic') }}</a-button>
       <a-button size="small" @click="actions.bulk([...selected], 'enable')">{{ t('actions.enable') }}</a-button>
       <a-button size="small" @click="actions.bulk([...selected], 'disable')">{{ t('actions.disable') }}</a-button>
+      <a-button size="small" @click="actions.shortenMany([...selected])"><ScissorOutlined /> {{ t('actions.shorten_many') }}</a-button>
       <a-button size="small" danger @click="actions.removeMany([...selected])"><DeleteOutlined /> {{ t('common.delete') }}</a-button>
       <a-button size="small" type="text" :aria-label="t('users.clear_selection')" @click="selected = []"><CloseOutlined /></a-button>
     </div>
@@ -100,7 +101,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { CalendarOutlined, CloseOutlined, CloudUploadOutlined, DeleteOutlined, PlusOutlined, UsergroupAddOutlined } from '@ant-design/icons-vue'
+import { CalendarOutlined, CloseOutlined, CloudUploadOutlined, DeleteOutlined, PlusOutlined, ScissorOutlined, UsergroupAddOutlined } from '@ant-design/icons-vue'
 import AmountModal from '@/components/AmountModal.vue'
 import ExpiryBar from '@/components/ExpiryBar.vue'
 import LoginIcons from '@/components/LoginIcons.vue'

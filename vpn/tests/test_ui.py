@@ -203,7 +203,7 @@ class HtmxFlowTests(Base):
         text = d["full_text"]
         for needle in ("ali", "Abcdefgh1234", self.get("ali").p12_password, "vpn.example.test", "/s/%s/ali.p12" % u.token):
             self.assertIn(needle, text)
-        self.assertTrue(text.startswith("🔐 VPN – ali"))
+        self.assertTrue(text.startswith("🔐 Account – ali"))
 
     def test_ca_files_only_with_own_ca(self):
         self.backend.configure_server(cert_type="letsencrypt")

@@ -63,3 +63,12 @@ html[lang='fa'] body { font-family: var(--font-fa); }
   .no-print { display: none !important; }
   body { background: #fff; }
 }
+
+/* login type (Password / Android file / Both): three equal full-width columns; a long label wraps inside its own
+   button instead of spilling over the hint below */
+.login-types.ant-radio-group { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+.login-types .ant-radio-button-wrapper { height: auto; min-height: 32px; line-height: 1.3; padding: 6px 4px; text-align: center;
+  white-space: normal; overflow-wrap: anywhere; display: flex; align-items: center; justify-content: center; min-width: 0; }
+.login-types .ant-radio-button-wrapper > span:last-child { min-width: 0; }
+.ant-form-item-explain, .ant-form-item-extra { overflow-wrap: anywhere; }
+.ant-radio-group-solid .ant-radio-button-wrapper, .ant-btn { max-width: 100%; }

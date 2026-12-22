@@ -59,12 +59,13 @@ test('create, deliver, act, bulk', async ({ page }) => {
     await expect(card).toBeVisible()
     await expect(card.locator('.uname')).toHaveText(name)
     const preview = card.locator('[data-test=message-preview]')
-    await expect(preview).toContainText(`🔐 VPN – ${name}`)
+    await card.locator('[data-test=message-lang] label:has(input[value=en])').click()
+    await expect(preview).toContainText(`🔐 Account – ${name}`)
     await expect(preview).not.toContainText('Remote ID')
     if (type !== 'cert') await expect(card.locator('[data-test=iphone-profile]')).toBeVisible()
-    await card.locator('[data-test=copy-message]').click()
+    await card.locator('[data-test=copy-telegram]').click()
     const copied = await page.evaluate(() => navigator.clipboard.readText())
-    expect(copied).toContain(`Username: ${name}`)
+    expect(copied).toContain(`Username: \`${name}\``)
     if (type === 'eap') await page.screenshot({ path: `${SHOTS}/delivery-1280-en.png` })
     await page.keyboard.press('Escape')
     await expect(card).toBeHidden()
@@ -102,7 +103,7 @@ test('create, deliver, act, bulk', async ({ page }) => {
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`b${RUN}x01`)
 })
 
-for (const [w, h] of [[375, 812], [1024, 768], [1440, 900]]) {
+for (const [w, h] of [[320, 640], [375, 812], [390, 844], [1024, 768], [1440, 900]]) {
   test(`layout ${w}px in en/fa and light/dark`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500 })
     const page = await ctx.newPage()
@@ -117,6 +118,7 @@ for (const [w, h] of [[375, 812], [1024, 768], [1440, 900]]) {
           expect(await page.evaluate(() => [document.documentElement.lang, document.documentElement.dir, document.documentElement.dataset.theme]))
             .toEqual([lang, lang === 'fa' ? 'rtl' : 'ltr', theme])
           await noSidewaysScroll(page, tag)
+          expect(await page.evaluate(OVERFLOW_JS, 'main'), tag).toEqual([])
           if (['/', '/users', '/settings'].includes(path)) {
             await page.screenshot({ path: `${SHOTS}/${path === '/' ? 'dashboard' : path.slice(1)}-${w}-${lang}-${theme}.png`, fullPage: true })
           }
@@ -137,3 +139,146 @@ for (const [w, h] of [[375, 812], [1024, 768], [1440, 900]]) {
     await ctx.close()
   })
 }
+
+// ---------------------------------------------------------------- v2.1: drawer and message box on small phones
+const OVERFLOW_JS = (root) => {
+  const box = document.querySelector(root)
+  if (!box) return ['no ' + root]
+  const bad = []
+  const r = (e) => e.getBoundingClientRect()
+  // text never leaves its own button / segment / tag
+  box.querySelectorAll('.ant-radio-button-wrapper, .ant-btn, .ant-tag, .ant-segmented-item, .fchip').forEach((el) => {
+    if (!el.offsetParent) return
+    const b = r(el)
+    el.querySelectorAll('span, label').forEach((c) => {
+      const cb = r(c)
+      if (cb.width && (cb.left < b.left - 1 || cb.right > b.right + 1 || cb.top < b.top - 1 || cb.bottom > b.bottom + 1)) {
+        bad.push(`text outside ${el.className.split(' ')[0]}: "${(c.textContent || '').trim().slice(0, 30)}"`)
+      }
+    })
+  })
+  // a control never covers its hint / error / extra text
+  box.querySelectorAll('.ant-form-item').forEach((item) => {
+    const parts = [...item.querySelectorAll('.ant-form-item-control-input, .hint, .ant-form-item-explain, .ant-form-item-extra')].filter((e) => e.offsetParent)
+    for (let i = 0; i < parts.length; i++) {
+      for (let j = i + 1; j < parts.length; j++) {
+        if (parts[i].contains(parts[j]) || parts[j].contains(parts[i])) continue
+        const a = r(parts[i]), b = r(parts[j])
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) {
+          bad.push(`overlap in "${(item.querySelector('label')?.textContent || '').trim()}": ${parts[i].className} / ${parts[j].className}`)
+        }
+      }
+    }
+  })
+  // nothing wider than the panel
+  const outer = r(box)
+  box.querySelectorAll('*').forEach((el) => {
+    const b = r(el)
+    if (b.width && el.offsetParent && (b.right > outer.right + 1 || b.left < outer.left - 1) && !el.closest('.ant-select-dropdown, .chips-scroll')) {
+      // content cut off by an ellipsis / scrolling container that itself fits is fine
+      let clipped = false
+      for (let p = el.parentElement; p && p !== box.parentElement; p = p.parentElement) {
+        const cs = getComputedStyle(p)
+        if (cs.overflowX !== 'visible') { const pb = r(p); if (pb.right <= outer.right + 1 && pb.left >= outer.left - 1) { clipped = true; break } }
+      }
+      if (!clipped) bad.push(`wider than the panel: ${el.tagName}.${String(el.className).slice(0, 40)} "${(el.textContent || '').trim().slice(0, 30)}"`)
+    }
+  })
+  return [...new Set(bad)].slice(0, 8)
+}
+
+for (const w of [320, 375, 390]) {
+  test(`new user drawer and message box at ${w}px`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 760 }, isMobile: true, hasTouch: true })
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const page = await ctx.newPage()
+    await login(page)
+    for (const lang of ['en', 'fa']) {
+      for (const theme of ['light', 'dark']) {
+        await setPrefs(page, lang, theme)
+        await page.goto('/users')
+        await page.locator('.fab').click()
+        const drawer = page.locator('.ant-drawer-content')
+        await expect(drawer.locator('input[name=username]')).not.toHaveValue('')
+        await page.waitForTimeout(400)
+        // defaults: 30 days chip selected, 1 device
+        await expect(drawer.getByRole('button', { name: lang === 'fa' ? '۳۰' : '30', exact: true })).toHaveClass(/ant-btn-primary/)
+        await expect(drawer.locator('.limits .two input').first()).toHaveValue(lang === 'fa' ? /^(1|۱)$/ : '1')
+        // short labels in three equal columns
+        const labels = await drawer.locator('.login-types .ant-radio-button-wrapper').allInnerTexts()
+        expect(labels.map((x) => x.trim())).toEqual(lang === 'fa' ? ['یوزر و رمز', 'فایل اندروید', 'هر دو'] : ['Password', 'Android file', 'Both'])
+        const widths = await drawer.locator('.login-types .ant-radio-button-wrapper').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))
+        expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2)
+        expect(await page.evaluate(OVERFLOW_JS, '.ant-drawer-content'), `drawer ${w}px ${lang} ${theme}`).toEqual([])
+        if (w === 390) await page.screenshot({ path: `${SHOTS}/drawer-${w}-${lang}-${theme}.png` })
+
+        // create (both logins) and check the message box
+        const name = `m${w}${lang}${theme[0]}${RUN}`
+        await drawer.locator('input[name=username]').fill(name)
+        await drawer.locator('.login-types label:has(input[value=eap])').click()
+        await drawer.locator('[data-test=create-save]').click()
+        const card = page.locator('[data-test=delivery]')
+        await expect(card).toBeVisible()
+        await page.waitForTimeout(400)
+        expect(await page.evaluate(OVERFLOW_JS, '.ant-drawer-content'), `card ${w}px ${lang} ${theme}`).toEqual([])
+        const preview = card.locator('[data-test=message-preview]')
+        // the message language is independent of the panel's
+        await card.locator('[data-test=message-lang] label:has(input[value=fa])').click()
+        await expect(preview).toContainText(`🔐 اکانت – ${name}`)
+        expect(await page.evaluate(() => document.documentElement.lang)).toBe(lang)
+        await card.locator('[data-test=message-lang] label:has(input[value=en])').click()
+        await expect(preview).toContainText(`🔐 Account – ${name}`)
+
+        await card.locator('[data-test=copy-telegram]').click()
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(name)
+        const tg = await page.evaluate(() => navigator.clipboard.readText())
+        expect(tg).toContain(`Username: \`${name}\``)
+        expect(tg).toContain('/g?lang=en')
+        await card.locator('[data-test=copy-plain]').click()
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).not.toContain('`')
+        const plain = await page.evaluate(() => navigator.clipboard.readText())
+        expect(plain).toBe(tg.replace(/`/g, ''))
+        await card.locator('[data-test=copy-html]').click()
+        const readHtml = () => page.evaluate(async () => {
+          const items = await navigator.clipboard.read()
+          const item = items.find((i) => i.types.includes('text/html'))
+          return item ? await (await item.getType('text/html')).text() : ''
+        })
+        await expect.poll(readHtml, { timeout: 5000 }).toContain('<code>')
+        const html = await readHtml()
+        expect(html).toContain(`<code>${name}</code>`)
+        expect(html).toContain('>📖 Setup guide</a>')
+        await expect(card.locator('.html-preview code').first()).toBeVisible()
+        if (w === 390) await page.screenshot({ path: `${SHOTS}/message-${w}-${lang}-${theme}.png`, fullPage: false })
+        await page.keyboard.press('Escape')
+      }
+    }
+    await ctx.close()
+  })
+}
+
+
+test('setup guide: upload a picture, it shows on /g', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await login(page)
+  await page.goto('/settings')
+  const box = page.locator('[data-test=guide-manager]')
+  await box.locator('[data-test=guide-device] label:has(input[value=android])').click()
+  // a 2x2 red PNG, made here (no file from the disk)
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64')
+  await box.locator('[data-test=guide-file]').setInputFiles({ name: 'step.png', mimeType: 'image/png', buffer: png })
+  await expect(box.locator('.gitem')).toHaveCount(1)
+  await box.locator('.gitem input[dir=ltr]').fill('Open the app')
+  await box.locator('.gitem input[dir=ltr]').blur()
+  await page.waitForTimeout(500)
+  await page.goto('/g?d=android&lang=en')
+  await expect(page.locator('#g-android [data-carousel] img')).toHaveCount(1)
+  await expect(page.locator('#g-android figcaption')).toContainText('Open the app')
+  await page.screenshot({ path: `${SHOTS}/guide-1280-en.png`, fullPage: true })
+  // clean up so the other runs start the same
+  await page.goto('/settings')
+  await page.locator('[data-test=guide-manager] [data-test=guide-device] label:has(input[value=android])').click()
+  await page.locator('[data-test=guide-manager] .gitem .ant-btn-dangerous').click()
+  await page.locator('.ant-modal-confirm-btns .ant-btn-dangerous').click()
+  await expect(page.locator('[data-test=guide-manager] .gitem')).toHaveCount(0)
+})

@@ -1,7 +1,7 @@
 from django.urls import path
 
 from .. import views as legacy_views
-from . import views
+from . import guide, views
 
 urlpatterns = [
     path("session/", views.SessionView.as_view(), name="api_session"),
@@ -19,12 +19,15 @@ urlpatterns = [
     path("users/<int:pk>/", views.UserView.as_view(), name="api_user"),
     path("users/<int:pk>/action/", views.user_action, name="api_user_action"),
     path("users/<int:pk>/delivery/", views.user_delivery, name="api_user_delivery"),
-    path("users/<int:pk>/message/", views.preview_message, name="api_user_message"),
+    path("users/<int:pk>/message/", views.user_message, name="api_user_message"),
     path("users/<int:pk>/qr/", views.qr, name="api_user_qr"),
     path("batches/<str:batch>/", views.batch, name="api_batch"),
     path("live/", views.live, name="api_live"),
     path("live/disconnect/", views.live_disconnect, name="api_live_disconnect"),
     path("psk/", views.PSKView.as_view(), name="api_psk"),
+    path("guide/", guide.GuideImagesView.as_view(), name="api_guide"),
+    path("guide/reorder/", guide.GuideReorderView.as_view(), name="api_guide_reorder"),
+    path("guide/<int:pk>/", guide.GuideImageView.as_view(), name="api_guide_image"),
     path("settings/", views.SettingsView.as_view(), name="api_settings"),
     path("settings/<str:section>/", views.SettingsView.as_view(), name="api_settings_section"),
     # files (plain Django views: session login, attachment responses)
