@@ -227,13 +227,13 @@ class CustomerPageLanguageTests(Base):
             return self.client.get(reverse("user_delivery", args=[u.pk]), **HTMX).context["d"]["full_text"]
 
         en = text()
-        self.assertTrue(en.startswith("🔐 Account – user01\n\nServer: "))
-        self.assertIn("Username: `user01`", en)
+        self.assertTrue(en.startswith("🔐 Account – user01\n\n🌐 Server:\n```\n"))
+        self.assertIn("👤 Username:\n```\nuser01\n```", en)
         self.assertNotIn("Add VPN Configuration", en)  # the guides stay on the pages, not in the message
         self.use_language("fa")
         fa = text()
-        self.assertTrue(fa.startswith("🔐 اکانت – user01\n\nسرور: "))
-        self.assertIn("نام کاربری: `user01`", fa)
+        self.assertTrue(fa.startswith("🔐 اکانت – user01\n\n🌐 سرور:\n```\n"))
+        self.assertIn("👤 یوزرنیم:\n```\nuser01\n```", fa)
         self.assertNotEqual(en, fa)
         self.assertIn("📲 راه‌اندازی: http://testserver/i/%s?lang=fa" % u.token, fa)
         self.assertIn("123456", fa)

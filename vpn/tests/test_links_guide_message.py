@@ -252,22 +252,27 @@ class MessageTests(Users):
 
     def test_default_telegram_layout(self):
         self.assertEqual(self.render(self.ali, "en", "telegram"), "\n".join([
-            "🔐 Account – ali", "", "Server: `%s`" % self.server, "Username: `ali`", "Password: `123456`", "",
+            "🔐 Account – ali", "", "🌐 Server:", "```", self.server, "```", "👤 Username:", "```", "ali", "```", "🔑 Password:", "```", "123456", "```", "",
             "📲 Setup: http://testserver/i/%s?lang=en" % self.ali.token]))
         self.assertEqual(self.render(self.ali, "fa", "telegram"), "\n".join([
-            "🔐 اکانت – ali", "", "سرور: `%s`" % self.server, "نام کاربری: `ali`", "رمز: `123456`", "",
+            "🔐 اکانت – ali", "", "🌐 سرور:", "```", self.server, "```", "👤 یوزرنیم:", "```", "ali", "```", "🔑 پسورد:", "```", "123456", "```", "",
             "📲 راه‌اندازی: http://testserver/i/%s?lang=fa" % self.ali.token]))
 
     def test_plain_is_telegram_without_backticks(self):
         for lang in ("en", "fa"):
             for u in (self.ali, self.bob, self.cyrus):
-                self.assertEqual(self.render(u, lang, "plain"), self.render(u, lang, "telegram").replace("`", ""))
+                plain, tg = self.render(u, lang, "plain"), self.render(u, lang, "telegram")
+                self.assertNotIn("`", plain)
+                self.assertEqual(plain.splitlines()[0], tg.splitlines()[0])
+                self.assertEqual(plain.splitlines()[-1], tg.splitlines()[-1])  # the same setup link, outside the code blocks
 
     def test_only_the_three_values_have_backticks(self):
         set_conf(message_iphone=True, message_status=True)
         for lang in ("en", "fa"):
             text = self.render(self.ali, lang, "telegram")
-            self.assertEqual(re.findall(r"`([^`]*)`", text), [self.server, "ali", "123456"])
+            self.assertEqual(re.findall(r"```\n(.*?)\n```", text), [self.server, "ali", "123456"])
+            self.assertFalse(re.search(r"```[^\n]", text.replace("```\n", "")))  # nothing after a closing ```
+            self.assertNotIn("`", text.splitlines()[-1])  # the setup link stays plain text
 
     def test_html(self):
         set_conf(message_status=True)
@@ -308,7 +313,8 @@ class MessageTests(Users):
                                     self.assertIn("/s/%s/ali.mobileconfig" % self.ali.token, text, tag)
                                 if fmt != "html":
                                     links = 1 + int(android) + int(guide) + int(iphone) + int(status)  # the setup link is always there
-                                    self.assertEqual(len(text.splitlines()), 5 + links + 1, tag)
+                                    fields = 12 if fmt == "telegram" else 3  # telegram: label + ``` + value + ``` per value
+                                    self.assertEqual(len(text.splitlines()), 2 + fields + 1 + links, tag)
 
     def test_certificate_users(self):
         set_conf(message_android=True)
@@ -354,7 +360,7 @@ class MessageTests(Users):
         url = reverse("api_user_message", args=[self.ali.pk])
         all3 = self.client.get(url, {"lang": "en"}).json()
         self.assertEqual(set(all3) >= {"telegram", "plain", "html", "structure", "language"}, True)
-        self.assertEqual(all3["structure"]["fields"][0], {"key": "server", "label": "Server", "value": self.server})
+        self.assertEqual(all3["structure"]["fields"][0], {"key": "server", "label": "Server", "tg": "🌐 Server", "value": self.server})
         self.assertEqual([link["key"] for link in all3["structure"]["links"]], ["setup"])
         for fmt in ("telegram", "plain", "html"):
             r = self.client.get(url, {"lang": "fa", "format": fmt}).json()

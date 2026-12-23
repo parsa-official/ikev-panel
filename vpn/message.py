@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from django.urls import reverse
 from django.utils.html import escape
-from django.utils.translation import gettext as _, override
+from django.utils.translation import gettext as _, pgettext, override
 
 from . import prefs
 from .models import ServerInfo
@@ -74,10 +74,10 @@ def build(user, request, lang, conf=None):
     conf = conf or prefs.panel_settings()
     info = ServerInfo.get()
     with override(lang):
-        fields = [{"key": "server", "label": _("Server"), "value": info.address},
-                  {"key": "username", "label": _("Username"), "value": user.username}]
+        fields = [{"key": "server", "label": _("Server"), "tg": "🌐 " + pgettext("telegram message", "Server"), "value": info.address},
+                  {"key": "username", "label": _("Username"), "tg": "👤 " + pgettext("telegram message", "Username"), "value": user.username}]
         if user.has_eap:
-            fields.append({"key": "password", "label": _("Password"), "value": user.password})
+            fields.append({"key": "password", "label": _("Password"), "tg": "🔑 " + pgettext("telegram message", "Password"), "value": user.password})
         # one link that opens the right setup for the customer's device; the other lines are optional (Settings → Message)
         links = [{"key": "setup", "icon": "📲", "label": _("Setup"), "url": setup_url(request, user, lang)}]
         p12_ready = user.has_cert and user.files_ready and user.cert_provisioned
@@ -99,17 +99,16 @@ def build(user, request, lang, conf=None):
     return {"language": lang, "dir": "rtl" if lang == "fa" else "ltr", "title": title, "fields": fields, "links": links}
 
 
-def _tick(value):
-    """`value` for Telegram's tap-to-copy; a value that itself has a backtick is left plain (it would break the markup)."""
-    return "`%s`" % value if value and "`" not in value else value
-
-
 def render(msg, fmt):
     if fmt == "html":
         return render_html(msg)
-    code = _tick if fmt == "telegram" else (lambda v: v)
     lines = [msg["title"], ""]
-    lines += ["%s: %s" % (f["label"], code(f["value"])) for f in msg["fields"]]
+    if fmt == "telegram":
+        # each value in its own ``` block: Telegram shows a copy button on each. Nothing after the closing ```.
+        for f in msg["fields"]:
+            lines += ["%s:" % f.get("tg", f["label"]), "```", str(f["value"] or "").replace("`", ""), "```"]
+    else:
+        lines += ["%s: %s" % (f["label"], f["value"]) for f in msg["fields"]]
     if msg["links"]:
         lines.append("")
         for link in msg["links"]:

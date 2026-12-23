@@ -411,19 +411,21 @@ class MessageLayoutTests(Users):
     def test_layout_in_both_languages(self):
         t = self.ali.token
         self.assertEqual(self.msg(self.ali, "en"), "\n".join([
-            "🔐 Account – ali", "", "Server: `%s`" % self.server, "Username: `ali`", "Password: `123456`", "",
+            "🔐 Account – ali", "", "🌐 Server:", "```", self.server, "```", "👤 Username:", "```", "ali", "```", "🔑 Password:", "```", "123456", "```", "",
             "📲 Setup: http://testserver/i/%s?lang=en" % t]))
         self.assertEqual(self.msg(self.ali, "fa"), "\n".join([
-            "🔐 اکانت – ali", "", "سرور: `%s`" % self.server, "نام کاربری: `ali`", "رمز: `123456`", "",
+            "🔐 اکانت – ali", "", "🌐 سرور:", "```", self.server, "```", "👤 یوزرنیم:", "```", "ali", "```", "🔑 پسورد:", "```", "123456", "```", "",
             "📲 راه‌اندازی: http://testserver/i/%s?lang=fa" % t]))
-        self.assertEqual(self.msg(self.ali, "en", "plain"), self.msg(self.ali, "en").replace("`", ""))
+        self.assertEqual(self.msg(self.ali, "en", "plain"), "\n".join([
+            "🔐 Account – ali", "", "Server: %s" % self.server, "Username: ali", "Password: 123456", "",
+            "📲 Setup: http://testserver/i/%s?lang=en" % t]))
         html = self.msg(self.ali, "fa", "html")
         self.assertIn('<a href="http://testserver/i/%s?lang=fa">📲 راه‌اندازی</a>' % t, html)
         self.assertIn("<code>123456</code>", html)
 
     def test_certificate_only_user_gets_only_the_setup_link(self):
         text = self.msg(self.bob, "en")
-        self.assertEqual(text, "\n".join(["🔐 Account – bob", "", "Server: `%s`" % self.server, "Username: `bob`", "",
+        self.assertEqual(text, "\n".join(["🔐 Account – bob", "", "🌐 Server:", "```", self.server, "```", "👤 Username:", "```", "bob", "```", "",
                                           "📲 Setup: http://testserver/i/%s?lang=en" % self.bob.token]))
 
     def test_old_lines_are_off_by_default_but_still_available(self):
@@ -431,8 +433,8 @@ class MessageLayoutTests(Users):
         self.assertEqual((conf.message_android, conf.message_guide, conf.message_iphone, conf.message_status), (False,) * 4)
         set_conf(message_android=True, message_guide=True, message_status=True)
         lines = self.msg(self.ali, "en").splitlines()
-        self.assertEqual(lines[6], "📲 Setup: http://testserver/i/%s?lang=en" % self.ali.token)  # the setup link comes first
-        self.assertEqual(lines[7:], ["🤖 Android certificate: http://testserver/ca", "📖 Setup guide: http://testserver/g?lang=en",
+        self.assertEqual(lines[15], "📲 Setup: http://testserver/i/%s?lang=en" % self.ali.token)  # the setup link comes first
+        self.assertEqual(lines[16:], ["🤖 Android certificate: http://testserver/ca", "📖 Setup guide: http://testserver/g?lang=en",
                                      "ℹ️ Account status: http://testserver/s/%s/?lang=en" % self.ali.token])
 
     def test_delivery_card_has_setup_link_qr_and_png(self):

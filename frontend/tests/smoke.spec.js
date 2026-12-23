@@ -549,7 +549,7 @@ test('Share modal: the phone share sheet gets the message and the QR code', asyn
   await card.locator('[data-test=share-sheet]').click()
   const shared = await page.evaluate(() => window.__shared)
   expect(shared).toHaveLength(1)
-  expect(shared[0].text).toContain('`' + d.user.username + '`')  // the Telegram format with backticks
+  expect(shared[0].text).toContain('```\n' + d.user.username + '\n```')  // each value in its own triple-backtick block
   expect(shared[0].text).toMatch(/\/i\/[A-Za-z0-9]{10}\?lang=/)
   expect(shared[0].files).toHaveLength(1)
   expect(shared[0].files[0][1]).toBe('image/png')
