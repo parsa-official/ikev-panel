@@ -374,3 +374,16 @@ class ShellTests(ApiBase):
         finally:
             views_spa.MANIFEST = orig
             views_spa._cache.update({"mtime": None, "data": None})
+
+
+class OnlineOrderingTests(ApiBase):
+    def test_online_sort_puts_inactive_users_last_both_ways(self):
+        for name, status, online in (("a1", S.ACTIVE, 2), ("a2", S.ACTIVE, 0), ("a3", S.ACTIVE, 1),
+                                     ("x1", S.EXPIRED, 3), ("x2", S.QUOTA, 0), ("x3", S.DISABLED, 1)):
+            self.make(name, status=status, online=online)
+        names = lambda o: [u["username"] for u in self.api("get", "api_users", {"ordering": o}).json()["results"]]  # noqa: E731
+        self.assertEqual(names("-online")[:3], ["a1", "a3", "a2"])
+        self.assertEqual(set(names("-online")[3:]), {"x1", "x2", "x3"})
+        self.assertEqual(names("online")[:3], ["a2", "a3", "a1"])
+        self.assertEqual(set(names("online")[3:]), {"x1", "x2", "x3"})
+        self.assertEqual([u["username"] for u in self.api("get", "api_users", {"f": "expired"}).json()["results"]], ["x1"])

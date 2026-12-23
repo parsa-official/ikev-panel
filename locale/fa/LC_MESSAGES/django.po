@@ -145,7 +145,7 @@ msgstr "(اتصال‌ها یه لحظه قطع می‌شن)"
 msgid "(connections drop for a moment)."
 msgstr "(اتصال‌ها یه لحظه قطع می‌شن)."
 
-#: vpn/setup.py:277
+#: vpn/setup.py:304
 msgid "(from your message)"
 msgstr "(داخل پیامت)"
 
@@ -200,7 +200,7 @@ msgstr "درخواست ساخت کلید جدید ثبت شد. تا یکی دو 
 msgid "A new link was made. The old link no longer works."
 msgstr "لینک جدید ساخته شد. لینک قبلی دیگه کار نمی‌کنه."
 
-#: vpn/setup.py:225
+#: vpn/setup.py:252
 msgid ""
 "A second window for installing a certificate appears. That's normal, it's "
 "your account's: OK / Install."
@@ -316,6 +316,10 @@ msgstr "همه‌ی اتصال‌ها"
 msgid "all ready ✓"
 msgstr "همه آماده‌اند ✓"
 
+#: vpn/templates/vpn/_setup_overview.html:3
+msgid "All steps in one picture"
+msgstr "همه‌ی مرحله‌ها در یک تصویر"
+
 #: vpn/delivery.py:187 vpn/delivery.py:197 vpn/delivery.py:203
 msgid "Android"
 msgstr "اندروید"
@@ -400,11 +404,11 @@ msgstr "این نام کاربری قبلاً برای یه ادمین دیگه 
 msgid "anything, for example your name"
 msgstr "هر چیزی، مثلاً اسم خودت"
 
-#: vpn/api/guide.py:195
+#: vpn/api/guide.py:204
 msgid "App file deleted."
 msgstr "فایل برنامه حذف شد."
 
-#: vpn/api/guide.py:178
+#: vpn/api/guide.py:187
 msgid "App file saved."
 msgstr "فایل برنامه ذخیره شد."
 
@@ -479,7 +483,7 @@ msgstr "انصراف"
 msgid "capacity unknown"
 msgstr "ظرفیت نامعلوم"
 
-#: vpn/api/guide.py:88
+#: vpn/api/guide.py:97
 msgid "Caption saved."
 msgstr "توضیح ذخیره شد."
 
@@ -503,7 +507,7 @@ msgstr "پنجره‌ی گواهی (ورود با فایل)"
 msgid "Changes saved."
 msgstr "تغییرات ذخیره شد."
 
-#: vpn/api/guide.py:169
+#: vpn/api/guide.py:178
 msgid "Choose a file."
 msgstr "یک فایل انتخاب کنید."
 
@@ -531,11 +535,11 @@ msgstr "عددی از ۱ تا ۶۰۰ بذار."
 msgid "Choose a number from 1 to 8."
 msgstr "عددی از ۱ تا ۸ بذار."
 
-#: vpn/api/guide.py:66
+#: vpn/api/guide.py:71
 msgid "Choose a picture."
 msgstr "یک تصویر انتخاب کنید."
 
-#: vpn/api/guide.py:132 vpn/api/guide.py:63 vpn/api/guide.py:92
+#: vpn/api/guide.py:101 vpn/api/guide.py:141 vpn/api/guide.py:68
 msgid "Choose a step."
 msgstr "یک مرحله انتخاب کنید."
 
@@ -618,7 +622,7 @@ msgstr "کپی لینک مشتری"
 msgid "Copy failed"
 msgstr "کپی نشد"
 
-#: vpn/setup.py:200 vpn/templates/vpn/_bulk_table.html:17
+#: vpn/setup.py:227 vpn/templates/vpn/_bulk_table.html:17
 #: vpn/templates/vpn/_delivery.html:23
 msgid "Copy link"
 msgstr "کپی لینک"
@@ -835,7 +839,7 @@ msgstr ""
 "فایل %(file)s رو دانلود و باز کن. وقتی گوشی گفت یه پروفایل دانلود شد، توی "
 "تنظیمات ← General ← VPN & Device Management نصبش کن."
 
-#: vpn/setup.py:238
+#: vpn/setup.py:265
 msgid "Download certificate"
 msgstr "دانلود گواهی"
 
@@ -851,7 +855,7 @@ msgstr "Download on the"
 msgid "Download the profile"
 msgstr "دانلود پروفایل"
 
-#: vpn/setup.py:237
+#: vpn/setup.py:264
 msgid ""
 "Download the server certificate file and, when the app asks for the server "
 "certificate, pick this file."
@@ -929,7 +933,7 @@ msgstr "فعال باشد"
 msgid "English always shows Gregorian dates."
 msgstr "انگلیسی همیشه تاریخ میلادی نشون می‌ده."
 
-#: vpn/setup.py:227
+#: vpn/setup.py:254
 msgid "Enter the password while importing:"
 msgstr "رمز رو موقع Import وارد کن:"
 
@@ -1047,7 +1051,7 @@ msgstr ""
 "اگه خواست، اعتماد کامل بهش رو روشن کن: تنظیمات ← General ← About ← "
 "Certificate Trust Settings."
 
-#: vpn/setup.py:222
+#: vpn/setup.py:249
 msgid ""
 "If it doesn't open from the notification, open it from Chrome's Downloads."
 msgstr "اگه از اعلان باز نشد، از Downloads کروم بازش کن."
@@ -1070,11 +1074,11 @@ msgstr ""
 "اگه برای هر نفر انقضا و حجم می‌خوای، یوزر «نام کاربری و رمز» یا «فایل» بساز "
 "و PSK رو به کسی نده."
 
-#: vpn/setup.py:195
+#: vpn/setup.py:222
 msgid "Ignore the 'Need a server' banner inside the app, you don't need it."
 msgstr "بنر \"Need a server\" داخل اپ رو نادیده بگیر، لازم نیست."
 
-#: vpn/api/guide.py:141 vpn/forms.py:537 vpn/forms.py:539
+#: vpn/api/guide.py:150 vpn/forms.py:537 vpn/forms.py:539
 msgid "IKEv2 app"
 msgstr "اپ IKEv2"
 
@@ -1083,7 +1087,7 @@ msgstr "اپ IKEv2"
 msgid "IKEv2 Panel"
 msgstr "پنل IKEv2"
 
-#: vpn/setup.py:221
+#: vpn/setup.py:248
 msgid "Import account"
 msgstr "وارد کردن اکانت"
 
@@ -1109,7 +1113,7 @@ msgstr ""
 msgid "Install on iPhone"
 msgstr "نصب روی آیفون"
 
-#: vpn/setup.py:205
+#: vpn/setup.py:232
 msgid "Install profile"
 msgstr "نصب پروفایل"
 
@@ -1121,7 +1125,7 @@ msgstr "نصب strongSwan"
 msgid "Install the app"
 msgstr "نصب برنامه"
 
-#: vpn/setup.py:187 vpn/setup.py:233
+#: vpn/setup.py:214 vpn/setup.py:260
 msgid "Install the IKEv2 app:"
 msgstr "اپ IKEv2 رو نصب کن:"
 
@@ -1137,7 +1141,7 @@ msgstr ""
 "برنامه strongSwan را از Google Play نصب کنید و این فایل را با آن باز کنید. "
 "کل پروفایل VPN اضافه می‌شود."
 
-#: vpn/setup.py:216
+#: vpn/setup.py:243
 msgid "Install the strongSwan app:"
 msgstr "اپ strongSwan رو نصب کن:"
 
@@ -1296,7 +1300,7 @@ msgstr "ساختن لینک جدید"
 msgid "Make a new link? The old link will stop working."
 msgstr "لینک جدید ساخته بشه؟ لینک قبلی دیگه کار نمی‌کنه."
 
-#: vpn/setup.py:191
+#: vpn/setup.py:218
 msgid "Make sure «Password (EAP)» is selected."
 msgstr "گزینه‌ی «Password (EAP)» انتخاب باشه."
 
@@ -1574,6 +1578,7 @@ msgstr "فقط حروف انگلیسی، عدد و . _ @ - (تا ۶۴ کاراک
 msgid "Only PNG, JPG and WebP pictures can be uploaded."
 msgstr "فقط تصویرهای PNG، JPG و WebP را می‌شود بارگذاری کرد."
 
+#: vpn/templates/vpn/_setup_overview.html:2
 #: vpn/templates/vpn/_setup_slides.html:6
 msgid "Open full screen"
 msgstr "نمایش تمام‌صفحه"
@@ -1590,11 +1595,11 @@ msgstr ""
 "تنظیمات ← General ← VPN & Device Management ← VPN ← Add VPN Configuration رو"
 " باز کن."
 
-#: vpn/setup.py:211
+#: vpn/setup.py:238
 msgid "Open Settings → VPN and turn on «%(name)s»."
 msgstr "برو Settings ← VPN و «%(name)s» رو روشن کن."
 
-#: vpn/setup.py:206
+#: vpn/setup.py:233
 msgid ""
 "Open Settings → «Profile Downloaded» at the top → Install → the phone's "
 "passcode → Install."
@@ -1614,7 +1619,7 @@ msgstr ""
 msgid "open source (GPL)"
 msgstr "متن‌باز (GPL)"
 
-#: vpn/setup.py:189
+#: vpn/setup.py:216
 msgid "Open the app and tap «Add VPN Connection»."
 msgstr "اپ رو باز کن و «Add VPN Connection» رو بزن."
 
@@ -1649,11 +1654,11 @@ msgstr ""
 msgid "Or set it up by hand:"
 msgstr "یا دستی تنظیم کنید:"
 
-#: vpn/api/guide.py:122
+#: vpn/api/guide.py:131
 msgid "Order saved."
 msgstr "ترتیب ذخیره شد."
 
-#: vpn/templates/vpn/_setup_platform.html:16
+#: vpn/templates/vpn/_setup_platform.html:17
 msgid "Other way"
 msgstr "راه دیگه"
 
@@ -1717,15 +1722,15 @@ msgstr "تصویر"
 msgid "Picture %(n)s"
 msgstr "تصویر %(n)s"
 
-#: vpn/api/guide.py:76
+#: vpn/api/guide.py:85
 msgid "Picture added."
 msgstr "تصویر اضافه شد."
 
-#: vpn/api/guide.py:106
+#: vpn/api/guide.py:115
 msgid "Picture deleted."
 msgstr "تصویر حذف شد."
 
-#: vpn/api/guide.py:96
+#: vpn/api/guide.py:105
 msgid "Picture moved."
 msgstr "تصویر منتقل شد."
 
@@ -1792,7 +1797,7 @@ msgstr "چاپ یوزرها"
 msgid "Printable version"
 msgstr "نسخه‌ی قابل چاپ"
 
-#: vpn/forms.py:537 vpn/models.py:404 vpn/setup.py:251
+#: vpn/forms.py:537 vpn/models.py:404 vpn/setup.py:278
 msgid "Profile (one file)"
 msgstr "پروفایل (یک فایل)"
 
@@ -1910,7 +1915,7 @@ msgstr "جستجوی نام یا یادداشت"
 msgid "Seen %(ago)s"
 msgstr "دیده شده %(ago)s"
 
-#: vpn/setup.py:240
+#: vpn/setup.py:267
 msgid "Select «Password (EAP)»."
 msgstr "گزینه‌ی «Password (EAP)» رو انتخاب کن."
 
@@ -2091,7 +2096,7 @@ msgstr "در حال ساخت روی سرور"
 msgid "Stopped!"
 msgstr "خاموش!"
 
-#: vpn/forms.py:539 vpn/models.py:405 vpn/setup.py:252
+#: vpn/forms.py:539 vpn/models.py:405 vpn/setup.py:279
 msgid "strongSwan app"
 msgstr "اپ strongSwan"
 
@@ -2107,18 +2112,18 @@ msgstr "strongSwan روی سرور خاموشه، پس هیچ‌کس نمی‌ت
 msgid "Swap"
 msgstr "Swap"
 
-#: vpn/setup.py:228
+#: vpn/setup.py:255
 msgid ""
 "Tap the account. The first time, Android asks to allow the VPN connection: "
 "OK. Done."
 msgstr ""
 "روی اکانت بزن. بار اول اندروید اجازه‌ی اتصال VPN رو می‌پرسه: OK. تمام."
 
-#: vpn/setup.py:243
+#: vpn/setup.py:270
 msgid "Tap the connection and allow the VPN."
 msgstr "روی اتصال بزن و اجازه‌ی VPN رو بده."
 
-#: vpn/setup.py:194
+#: vpn/setup.py:221
 msgid ""
 "Tap the connection to connect. The first time, the iPhone asks to add a VPN:"
 " Allow."
@@ -2126,15 +2131,15 @@ msgstr ""
 "روی اتصال بزن تا وصل بشه. بار اول آیفون اجازه‌ی اضافه کردن VPN رو می‌پرسه: "
 "Allow."
 
-#: vpn/setup.py:239
+#: vpn/setup.py:266
 msgid "Tap «Add VPN Connection». Server:"
 msgstr "«Add VPN Connection» رو بزن. Server:"
 
-#: vpn/setup.py:218 vpn/setup.py:220
+#: vpn/setup.py:245 vpn/setup.py:247
 msgid "Tap «Import account» and open it with strongSwan → Import."
 msgstr "«وارد کردن اکانت» رو بزن و با strongSwan باز کن ← Import."
 
-#: vpn/setup.py:202 vpn/setup.py:204
+#: vpn/setup.py:229 vpn/setup.py:231
 msgid "Tap «Install profile» → Allow."
 msgstr "«نصب پروفایل» رو بزن ← Allow."
 
@@ -2246,7 +2251,7 @@ msgstr "حجم فایل بیشتر از %(n)d مگابایت است."
 msgid "The files are not ready yet"
 msgstr "فایل‌ها هنوز آماده نشدن"
 
-#: vpn/api/guide.py:118
+#: vpn/api/guide.py:127
 msgid "The list of pictures changed meanwhile. Reload the page."
 msgstr "فهرست تصویرها در این فاصله تغییر کرده است. صفحه را دوباره باز کنید."
 
@@ -2290,7 +2295,7 @@ msgstr "رمز باید حداقل %(n)d کاراکتر باشه."
 msgid "The password must not contain \" or \\."
 msgstr "رمز نباید \" یا \\ داشته باشه."
 
-#: vpn/api/guide.py:68 vpn/guideimg.py:32
+#: vpn/api/guide.py:73 vpn/guideimg.py:32
 msgid "The picture is larger than 3 MB."
 msgstr "حجم تصویر بیشتر از ۳ مگابایت است."
 
@@ -2348,7 +2353,7 @@ msgid ""
 msgstr ""
 "نسخه فقط می‌تواند حرف انگلیسی، رقم و . _ + - داشته باشد (حداکثر ۴۰ نویسه)."
 
-#: vpn/setup.py:193 vpn/setup.py:242
+#: vpn/setup.py:220 vpn/setup.py:269
 msgid "Then tap Save."
 msgstr "بعد Save رو بزن."
 
@@ -2398,7 +2403,7 @@ msgstr ""
 "این یک بسته‌ی APK تکه‌تکه (‎.apks / .xapk‎) است، نه یک APK قابل نصب. نسخه‌ی "
 "universal را بارگذاری کنید."
 
-#: vpn/api/guide.py:171 vpn/apk.py:87
+#: vpn/api/guide.py:180 vpn/apk.py:87
 msgid ""
 "This is a split APK: it does not install on its own. Upload a universal APK."
 msgstr ""
@@ -2425,7 +2430,7 @@ msgstr "این نام برای گواهی خود سرور رزرو شده، یه
 msgid "This page is only for you; do not share its link."
 msgstr "این صفحه مخصوص خودته؛ لینکش رو به کسی نده."
 
-#: vpn/setup.py:199
+#: vpn/setup.py:226
 msgid ""
 "This page must be open in Safari. If you opened it in Telegram, tap Open in "
 "Safari in the ••• menu."
@@ -2449,7 +2454,7 @@ msgstr ""
 "این دستور نصب brooog رو دوباره اجرا می‌کنه: strongSwan ری‌استارت می‌شه و "
 "اتصال‌ها یه لحظه قطع می‌شن."
 
-#: vpn/api/guide.py:137
+#: vpn/api/guide.py:146
 msgid "This step shows the default pictures again."
 msgstr "این مرحله دوباره تصویرهای پیش‌فرض را نشان می‌دهد."
 
@@ -2477,7 +2482,7 @@ msgstr "زمان باقی‌مانده"
 msgid "Time zone"
 msgstr "منطقه‌ی زمانی"
 
-#: vpn/setup.py:212
+#: vpn/setup.py:239
 msgid "To turn it on quickly, use Control Center or the Shortcuts app."
 msgstr "برای روشن کردن سریع، از Control Center یا اپ Shortcuts استفاده کن."
 
@@ -2552,7 +2557,7 @@ msgstr "دستی خاموش شده"
 msgid "Type a name."
 msgstr "یک نام بنویسید."
 
-#: vpn/setup.py:190
+#: vpn/setup.py:217
 msgid "Type any name. In Server put this:"
 msgstr "یه اسم دلخواه بنویس. توی Server این رو بذار:"
 
@@ -2576,11 +2581,11 @@ msgstr "ناشناس"
 msgid "unknown"
 msgstr "نامشخص"
 
-#: vpn/api/guide.py:115 vpn/api/views.py:307 vpn/services.py:291
+#: vpn/api/guide.py:124 vpn/api/views.py:307 vpn/services.py:291
 msgid "Unknown action."
 msgstr "عملیات ناشناخته."
 
-#: vpn/api/guide.py:160 vpn/apk.py:118 vpn/apk.py:46
+#: vpn/api/guide.py:169 vpn/apk.py:118 vpn/apk.py:46
 msgid "Unknown app."
 msgstr "برنامه‌ی ناشناخته."
 
@@ -2651,7 +2656,7 @@ msgstr "فقط حروف انگلیسی و عدد، ۶ تا ۶۴ کاراکتر."
 msgid "Use only English letters and digits."
 msgstr "فقط حروف انگلیسی و عدد."
 
-#: vpn/setup.py:182
+#: vpn/setup.py:209
 msgid ""
 "Use the 📲 Setup link in your message for this step: it has your own file."
 msgstr ""
@@ -2729,7 +2734,7 @@ msgstr "نام‌های کاربری"
 msgid "Users"
 msgstr "یوزرها"
 
-#: vpn/api/guide.py:188
+#: vpn/api/guide.py:197
 msgid "Version saved."
 msgstr "نسخه ذخیره شد."
 
@@ -2773,7 +2778,7 @@ msgstr "در انتظار اعمال ⏳"
 msgid "Weekly"
 msgstr "هفتگی"
 
-#: vpn/setup.py:208
+#: vpn/setup.py:235
 msgid "When it asks for the VPN password, enter:"
 msgstr "وقتی رمز VPN رو خواست، این رو وارد کن:"
 

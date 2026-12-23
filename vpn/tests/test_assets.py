@@ -193,7 +193,7 @@ class IconTests(Users):
 
 
 class DefaultPictureTests(Users):
-    DEFAULT = "/static/vpn/guide/ios-ikev2/add-1.webp"
+    DEFAULT = "/static/vpn/guide/ios-profile/safari-1.webp"
 
     def test_every_default_exists_sits_on_a_real_step_and_has_no_metadata(self):
         from PIL import Image
@@ -211,14 +211,19 @@ class DefaultPictureTests(Users):
                         self.assertFalse(im.getexif())
                         self.assertNotIn("exif", im.info)
                     count += 1
-        self.assertEqual(count, 24)
+        self.assertEqual(count, 20)
+        self.assertNotIn("ios-brooog", setup.DEFAULT_IMAGES)  # the iPhone IKEv2 app has an overview instead
+        # nothing left on disk that no step or overview uses
+        used = {d["file"] for steps in setup.DEFAULT_IMAGES.values() for files in steps.values() for d in files}
+        used |= {d["file"] for langs in setup.DEFAULT_OVERVIEWS.values() for d in langs.values()}
+        on_disk = {str(p.relative_to("vpn/static/vpn/guide")) for p in Path("vpn/static/vpn/guide").rglob("*.webp")}
+        self.assertEqual(on_disk, used)
 
     def test_default_is_shown_next_to_its_step(self):
-        html = self.page(self.ali, IPHONE)
-        self.assertIn(self.DEFAULT, step_html(html, "add"))
-        self.assertIn("/static/vpn/guide/ios-ikev2/fill-1.webp", step_html(html, "fill"))
-        self.assertIn("/static/vpn/guide/ios-ikev2/install-1.webp", step_html(html, "install"))
-        self.assertIn("/static/vpn/guide/ios-ikev2/connect-1.webp", step_html(html, "connect"))
+        html = pane(self.page(self.ali, IPHONE), "ios")
+        other = html[html.index("su-other"):]  # the profile method
+        self.assertIn(self.DEFAULT, step_html(other, "safari"))
+        self.assertIn("/static/vpn/guide/ios-profile/enable-1.webp", step_html(other, "enable"))
         android = pane(self.page(self.ali, ANDROID), "android")
         install = step_html(android, "install")  # strongSwan step 1: icon, badges and the small line, no picture
         self.assertNotIn("/static/vpn/guide/", install)
@@ -226,21 +231,67 @@ class DefaultPictureTests(Users):
         self.assertIn("/static/vpn/guide/android-strongswan/connect-1.webp", step_html(android, "connect"))
 
     def test_uploaded_picture_replaces_the_default_and_reset_brings_it_back(self):
-        r = self.client.post(reverse("api_guide"), {"device": "ios-brooog", "step": "add", "file": io.BytesIO(png(300, 200))})
+        r = self.client.post(reverse("api_guide"), {"device": "ios-profile", "step": "safari", "file": io.BytesIO(png(300, 200))})
         self.assertEqual(r.status_code, 201)
-        html = step_html(self.page(self.ali, IPHONE), "add")
+        html = step_html(self.page(self.ali, IPHONE), "safari")
         self.assertNotIn(self.DEFAULT, html)
         self.assertIn(r.json()["url"], html)
-        self.assertIn("/static/vpn/guide/ios-ikev2/fill-1.webp", self.page(self.ali, IPHONE))  # other steps keep theirs
+        self.assertIn("/static/vpn/guide/ios-profile/enable-1.webp", self.page(self.ali, IPHONE))  # other steps keep theirs
         payload = self.client.get(reverse("api_guide")).json()
-        add = next(st for m in payload["methods"] if m["key"] == "ios-brooog" for st in m["steps"] if st["key"] == "add")
-        self.assertEqual([d["url"] for d in add["defaults"]], [self.DEFAULT])
-        r = self.client.post(reverse("api_guide_reset"), json.dumps({"device": "ios-brooog", "step": "add"}), content_type="application/json")
+        st = next(st for m in payload["methods"] if m["key"] == "ios-profile" for st in m["steps"] if st["key"] == "safari")
+        self.assertEqual([d["url"] for d in st["defaults"]], [self.DEFAULT])
+        r = self.client.post(reverse("api_guide_reset"), json.dumps({"device": "ios-profile", "step": "safari"}), content_type="application/json")
         self.assertEqual(r.status_code, 200)
-        self.assertFalse(GuideImage.objects.filter(device="ios-brooog", step="add").exists())
-        self.assertIn(self.DEFAULT, step_html(self.page(self.ali, IPHONE), "add"))
+        self.assertFalse(GuideImage.objects.filter(device="ios-profile", step="safari").exists())
+        self.assertIn(self.DEFAULT, step_html(self.page(self.ali, IPHONE), "safari"))
         self.assertEqual(self.client.post(reverse("api_guide_reset"), json.dumps({"device": "nope", "step": "x"}),
                                           content_type="application/json").status_code, 400)
+
+
+class OverviewTests(Users):
+    FA = "/static/vpn/guide/ios-ikev2/overview-fa.webp"
+
+    def card(self, lang, user=None):
+        html = pane(self.page(user or self.ali, IPHONE, lang=lang), "ios")
+        return html[:html.index("su-other")]  # the recommended card: the IKEv2 app
+
+    def test_persian_page_has_the_overview_under_the_header_and_no_step_pictures(self):
+        card = self.card("fa")
+        self.assertIn('data-test="overview"', card)
+        self.assertIn('data-full="%s"' % self.FA, card)
+        self.assertLess(card.index("</h2>"), card.index('data-test="overview"'))
+        self.assertLess(card.index('data-test="overview"'), card.index('data-step-key="install"'))
+        self.assertNotIn("data-carousel", card)  # no pictures per step
+        self.assertIn('data-copy-text="123456"', card)  # the text steps with their copy buttons stay
+        self.assertIn(self.FA, pane(self.page(None, IPHONE, lang="fa"), "ios"))  # /g too
+        from PIL import Image
+
+        with Image.open("vpn/static/vpn/guide/ios-ikev2/overview-fa.webp") as im:
+            self.assertLessEqual(im.width, 1200)
+            self.assertFalse(im.getexif())
+
+    def test_english_page_has_no_overview_until_one_is_uploaded(self):
+        self.assertNotIn('data-test="overview"', self.card("en"))
+        r = self.client.post(reverse("api_guide"), {"device": "ios-brooog", "step": "overview-en", "file": io.BytesIO(png(400, 300))})
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertIn('data-full="%s"' % r.json()["url"], self.card("en"))
+        self.assertIn(self.FA, self.card("fa"))  # the Persian one is still the default
+        # one picture per slot: a new upload replaces the previous one
+        r2 = self.client.post(reverse("api_guide"), {"device": "ios-brooog", "step": "overview-en", "file": io.BytesIO(png(500, 300))})
+        self.assertEqual(GuideImage.objects.filter(device="ios-brooog", step="overview-en").count(), 1)
+        self.assertIn(r2.json()["url"], self.card("en"))
+        self.assertNotIn(r.json()["url"], self.card("en"))
+
+    def test_every_method_has_two_overview_slots_in_settings(self):
+        payload = self.client.get(reverse("api_guide")).json()
+        for m in payload["methods"]:
+            keys = [o["key"] for o in m["overviews"]]
+            self.assertEqual(keys, [] if m["key"] == "windows" else ["overview-fa", "overview-en"], m["key"])
+        ios = next(m for m in payload["methods"] if m["key"] == "ios-brooog")
+        self.assertEqual([d["url"] for d in ios["overviews"][0]["defaults"]], [self.FA])
+        self.assertEqual(ios["overviews"][1]["defaults"], [])
+        self.assertFalse(setup.slot_ok("windows", "overview-fa"))
+        self.assertTrue(setup.slot_ok("android-strongswan", "overview-en"))
 
 
 class ImportAssetsTests(Users):

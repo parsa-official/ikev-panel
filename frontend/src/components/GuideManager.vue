@@ -9,10 +9,11 @@
     <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple class="file-input" data-test="guide-file" @change="onFiles" />
 
     <ol class="gsteps">
-      <li v-for="(st, n) in currentSteps" :key="st.key" class="gstep" :data-test="`guide-step-${st.key || 'main'}`">
+      <li v-for="(st, n) in currentSlots" :key="st.key" class="gstep" :class="{ overview: st.lang }" :data-test="`guide-step-${st.key || 'main'}`">
         <div class="gstep-head">
-          <span class="gstep-n">{{ num(n + 1) }}</span>
-          <b class="grow">{{ stepLabel(method, st) }}</b>
+          <span v-if="st.lang" class="gstep-n ov" aria-hidden="true">▦</span>
+          <span v-else class="gstep-n">{{ num(n + 1 - overviewCount) }}</span>
+          <b class="grow">{{ st.lang ? t(`guide.overview_${st.lang}`) : stepLabel(method, st) }}</b>
           <a-tag v-if="usesDefaults(st)" color="blue" data-test="uses-default">{{ t('guide.default_tag') }}</a-tag>
           <a-button v-if="st.defaults.length && images(method, st.key).length" size="small" data-test="reset-default" @click="resetStep(st)"><UndoOutlined /> {{ t('guide.reset') }}</a-button>
           <a-button size="small" :loading="uploading > 0 && target.step === st.key" @click="pick(st.key)"><UploadOutlined /> {{ usesDefaults(st) ? t('guide.replace') : t('guide.add') }}</a-button>
@@ -37,7 +38,7 @@
             </div>
           </li>
         </ol>
-        <p v-else-if="!st.defaults.length" class="muted small none">{{ t('guide.none_step') }}</p>
+        <p v-else-if="!st.defaults.length" class="muted small none">{{ st.lang ? t('guide.overview_help') : t('guide.none_step') }}</p>
       </li>
     </ol>
 
@@ -84,7 +85,10 @@ const fileInput = ref(null)
 const k = (key) => key.replace('-', '_')
 const methodLabel = (key) => (te(`guide.m.${k(key)}`) ? t(`guide.m.${k(key)}`) : methods.value.find((m) => m.key === key)?.label || key)
 const stepLabel = (m, st) => (te(`guide.s.${k(m)}.${st.key || 'main'}`) ? t(`guide.s.${k(m)}.${st.key || 'main'}`) : st.label)
-const currentSteps = computed(() => methods.value.find((m) => m.key === method.value)?.steps || [])
+const currentMethod = computed(() => methods.value.find((m) => m.key === method.value))
+// «Overview image (FA)» / «(EN)»: one picture of all steps per language, then the steps
+const overviewCount = computed(() => currentMethod.value?.overviews?.length || 0)
+const currentSlots = computed(() => [...(currentMethod.value?.overviews || []), ...(currentMethod.value?.steps || [])])
 const oldKeys = computed(() => new Set(oldDevices.value.map((d) => d.key)))
 const oldImages = computed(() => all.value.filter((i) => oldKeys.value.has(i.device)))
 const slotOptions = computed(() => methods.value.flatMap((m) => m.steps.map((st, n) => ({
@@ -207,6 +211,8 @@ onMounted(load)
 .gstep-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .gstep-head .grow { flex: 1; min-width: 0; }
 .gstep-n { width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+.gstep.overview { background: var(--soft); }
+.gstep-n.ov { background: var(--muted); }
 .none { margin: 6px 0 0; }
 .gdefaults { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .gdefaults .thumb img { width: 54px; height: 72px; }

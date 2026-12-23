@@ -39,7 +39,12 @@ def methods_payload():
     return [{"key": key, "label": str(labels[key]),
              "steps": [{"key": step, "label": str(label),
                         "defaults": [{"url": d["src"], "width": d["w"], "height": d["h"]} for d in setup.default_slides(key, step)]}
-                       for step, label in steps]}
+                       for step, label in steps],
+             # one picture of all steps per language, at the top of the card (not for Windows)
+             "overviews": [{"key": "overview-%s" % lang, "lang": lang,
+                            "defaults": [{"url": d["src"], "width": d["w"], "height": d["h"]}
+                                         for d in [setup.default_overview(key, lang)] if d]}
+                           for lang in setup.OVERVIEW_LANGS] if key in setup.METHOD_ICONS else []}
             for key, steps in setup.SLOTS.items()]
 
 
@@ -70,6 +75,10 @@ class GuideImagesView(APIView):
             name, width, height = guideimg.save(upload.read(guideimg.MAX_BYTES + 1))
         except guideimg.ImageError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if step in setup.OVERVIEW_SLOTS:  # one overview picture per method and language: the new one replaces the old
+            for prev in GuideImage.objects.filter(device=device, step=step):
+                guideimg.remove(prev.file)
+                prev.delete()
         img = GuideImage.objects.create(device=device, step=step, file=name, width=width, height=height,
                                         position=_next_position(device, step),
                                         caption_en=_caption(request.data.get("caption_en")), caption_fa=_caption(request.data.get("caption_fa")))

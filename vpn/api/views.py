@@ -9,7 +9,7 @@ import secrets
 
 from django.conf import settings
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout, update_session_auth_hash
-from django.db.models import F
+from django.db.models import Case, F, Value, When
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _, gettext_lazy
@@ -35,10 +35,12 @@ from .serializers import (
 )
 
 S = VPNUser.Status
+# the Online column: active users first (by how many devices are online), then the inactive ones, either direction
+_INACTIVE_LAST = Case(When(status=S.ACTIVE, then=Value(0)), default=Value(1)).asc()
 ORDERINGS = {
     "username": "username", "-username": "-username", "created": "created_at", "-created": "-created_at",
     "used": "used_bytes", "-used": "-used_bytes", "expires": F("expires_at").asc(nulls_last=True),
-    "-expires": F("expires_at").desc(nulls_last=True), "online": "online", "-online": "-online", "status": "status", "-status": "-status",
+    "-expires": F("expires_at").desc(nulls_last=True), "online": (_INACTIVE_LAST, "online"), "-online": (_INACTIVE_LAST, "-online"), "status": "status", "-status": "-status",
 }
 MAX_PAGE = 200
 
@@ -226,7 +228,7 @@ class UsersView(APIView):
     def get(self, request):
         listed, current, q = services.filtered_users(request.query_params.get("f", "all"), request.query_params.get("q", ""))
         order = ORDERINGS.get(request.query_params.get("ordering", ""), "-created_at")
-        listed = listed.order_by(order, "-id")
+        listed = listed.order_by(*(order if isinstance(order, tuple) else (order,)), "-id")
         try:
             page = max(1, int(request.query_params.get("page", 1)))
             size = min(MAX_PAGE, max(1, int(request.query_params.get("page_size", 25))))

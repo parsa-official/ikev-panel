@@ -58,6 +58,50 @@ def blur(im, boxes):
     return im
 
 
+# One overview picture per method and language (all steps in one grid), shown at the top of the method card instead of
+# pictures per step. method -> lang -> (subfolder of that method's folder, column swap or None).
+# The FA grid comes with «مرحله 1» at the top LEFT: its two card columns are swapped so it reads right to left
+# (1 top-right, 2 top-left, 3 bottom-right, 4 bottom-left). (left card start, left card end, right card start,
+# right card end) in original pixels; the outer margins and the middle gap keep their place.
+OVERVIEWS = {"ios-brooog": {"fa": ("new2", (20, 589, 609, 1180))}}
+OVERVIEW_MAX_WIDTH = 1200
+
+
+def swap_columns(im, cols):
+    a, l_end, r_start, b = cols
+    out = im.copy()
+    x = a
+    for box in ((r_start, 0, b, im.height), (l_end, 0, r_start, im.height), (a, 0, l_end, im.height)):
+        part = im.crop(box)
+        out.paste(part, (x, 0))
+        x += part.width
+    assert x == b
+    return out
+
+
+def overviews(src):
+    manifest = {}
+    for folder in sorted(p for p in src.iterdir() if p.is_dir()):
+        match = method_of(folder.name)
+        if not match or match[0] not in OVERVIEWS:
+            continue
+        method, asset = match
+        for lang, (sub, cols) in OVERVIEWS[method].items():
+            files = [f for f in sorted((folder / sub).iterdir()) if f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")]
+            if len(files) != 1:
+                raise SystemExit("%s/%s: expected one overview picture, found %d" % (folder.name, sub, len(files)))
+            im = flat_rgb(Image.open(files[0]))
+            if cols:
+                im = swap_columns(im, cols)
+            if im.width > OVERVIEW_MAX_WIDTH:
+                im = im.resize((OVERVIEW_MAX_WIDTH, round(im.height * OVERVIEW_MAX_WIDTH / im.width)), Image.LANCZOS)
+            name = "overview-%s.webp" % lang
+            im.save(STATIC / "guide" / asset / name, "WEBP", quality=QUALITY, method=6)
+            manifest.setdefault(method, {})[lang] = {"file": "%s/%s" % (asset, name), "w": im.width, "h": im.height}
+            print("%-20s %-10s <- %s%s" % (method, name, files[0].name, " (columns swapped)" if cols else ""))
+    return manifest
+
+
 def guide(src):
     manifest = {}
     out_root = STATIC / "guide"
@@ -66,7 +110,7 @@ def guide(src):
         if not match:
             continue
         method, asset = match
-        files = image_files(folder)
+        files = [] if method in OVERVIEWS else image_files(folder)  # a method with an overview gets no step pictures
         target = out_root / asset
         target.mkdir(parents=True, exist_ok=True)
         for old in target.glob("*.webp"):
@@ -87,7 +131,7 @@ def guide(src):
             im.save(target / name, "WEBP", quality=QUALITY, method=6)  # no exif / icc passed: metadata is dropped
             steps.setdefault(step, []).append({"file": "%s/%s" % (asset, name), "w": im.width, "h": im.height})
             print("%-20s %-10s <- %s" % (method, name, f.name))
-    return manifest
+    return {m: steps for m, steps in manifest.items() if steps}  # a method with an overview has no entry
 
 
 def icons(src):
@@ -109,8 +153,10 @@ def icons(src):
 def main():
     src = Path(sys.argv[1] if len(sys.argv) > 1 else "guide-assets")
     manifest = guide(src)
+    over = overviews(src)
     icons(src)
     (ROOT / "vpn" / "guide_defaults.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n", "utf-8")
+    (ROOT / "vpn" / "guide_overviews.json").write_text(json.dumps(over, indent=1, sort_keys=True) + "\n", "utf-8")
 
 
 if __name__ == "__main__":

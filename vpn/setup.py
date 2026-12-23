@@ -62,12 +62,30 @@ except (OSError, ValueError):
     DEFAULT_IMAGES = {}
 
 
+# One overview picture per method and language (all steps in one grid), shown at the top of the method card:
+# {method: {lang: {"file", "w", "h"}}} (vpn/guide_overviews.json). The admin can set their own in Settings → Setup guide
+# («Overview image (FA)» / «(EN)»: the slots "overview-fa" / "overview-en").
+try:
+    DEFAULT_OVERVIEWS = json.loads((Path(__file__).resolve().parent / "guide_overviews.json").read_text("utf-8"))
+except (OSError, ValueError):
+    DEFAULT_OVERVIEWS = {}
+OVERVIEW_LANGS = ("fa", "en")
+OVERVIEW_SLOTS = tuple("overview-%s" % lang for lang in OVERVIEW_LANGS)
+
+
+def default_overview(device, lang):
+    d = DEFAULT_OVERVIEWS.get(device, {}).get(lang)
+    return {"src": static("vpn/guide/" + d["file"]), "w": d["w"], "h": d["h"], "default": True} if d else None
+
+
 def default_slides(device, step):
     return [{"src": static("vpn/guide/" + d["file"]), "w": d["w"], "h": d["h"], "caption": "", "default": True}
             for d in DEFAULT_IMAGES.get(device, {}).get(step, [])]
 
 
 def slot_ok(device, step):
+    if step in OVERVIEW_SLOTS:
+        return device in METHOD_ICONS  # the four methods (not Windows)
     return device in SLOTS and step in {key for key, _label in SLOTS[device]}
 
 
@@ -164,6 +182,15 @@ class Context:
         return [{"src": reverse("guide_image", args=[img.file]), "w": img.width, "h": img.height,
                  "caption": (img.caption_fa if lang == "fa" else img.caption_en) or (img.caption_en or img.caption_fa)}
                 for img in own]
+
+    def overview(self, device, lang):
+        """The overview picture of a method in the page's language: the admin's, else the one shipped, else None."""
+        lang = lang if lang in OVERVIEW_LANGS else "en"
+        own = self.images.get((device, "overview-%s" % lang), [])
+        if own:
+            img = own[0]
+            return {"src": reverse("guide_image", args=[img.file]), "w": img.width, "h": img.height, "default": False}
+        return default_overview(device, lang)
 
     def get_app(self, app, store):
         """Step 1 of a method with an app: the app icon, the store badge and (Android, when uploaded) the APK badge."""
@@ -270,7 +297,7 @@ def _method(c, key, lang, recommended):
     for n, (step_key, parts) in enumerate(built["steps"], 1):
         steps.append({"key": step_key, "n": n, "parts": parts, "slides": c.slides(key, step_key, lang)})
     return {"key": key, "title": method_titles()[key], "icon": METHOD_ICONS[key], "recommended": recommended, "steps": steps,
-            "after": built["after"]}
+            "after": built["after"], "overview": c.overview(key, lang)}
 
 
 def _windows(c, lang):

@@ -1,0 +1,5 @@
+{% load i18n %}{% if o %}
+<button type="button" class="su-overview" data-full="{{ o.src }}" data-test="overview" aria-label="{% trans 'Open full screen' %}">
+  <img src="{{ o.src }}" width="{{ o.w }}" height="{{ o.h }}" alt="{% trans 'All steps in one picture' %}" decoding="async">
+</button>
+{% endif %}

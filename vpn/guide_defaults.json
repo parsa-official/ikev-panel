@@ -68,36 +68,6 @@
    }
   ]
  },
- "ios-brooog": {
-  "add": [
-   {
-    "file": "ios-ikev2/add-1.webp",
-    "h": 1182,
-    "w": 1080
-   }
-  ],
-  "connect": [
-   {
-    "file": "ios-ikev2/connect-1.webp",
-    "h": 1182,
-    "w": 1080
-   }
-  ],
-  "fill": [
-   {
-    "file": "ios-ikev2/fill-1.webp",
-    "h": 1139,
-    "w": 1080
-   }
-  ],
-  "install": [
-   {
-    "file": "ios-ikev2/install-1.webp",
-    "h": 1182,
-    "w": 1080
-   }
-  ]
- },
  "ios-profile": {
   "download": [
    {

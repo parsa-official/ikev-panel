@@ -228,14 +228,13 @@ class GuideImageTests(Users):
     def test_pictures_show_on_their_own_step(self):
         self.client.logout()
         before = self.client.get("/g?d=iphone").content.decode()
-        self.assertIn("/static/vpn/guide/ios-ikev2/add-1.webp", re.search(r'data-step-key="add">(.*?)</li>', before, re.S).group(1))
+        self.assertNotIn("data-carousel", re.search(r'data-step-key="add">(.*?)</li>', before, re.S).group(1))  # the overview instead
         self.client.login(username="admin", password="x" * 12)
         self.upload(png(300, 600), device="ios-brooog", step="add")
         self.client.logout()
         html = self.client.get("/g?d=iphone").content.decode()
         step = re.search(r'data-step-key="add">(.*?)</li>', html, re.S).group(1)
         self.assertIn("/g/img/", step)
-        self.assertNotIn("/static/vpn/guide/ios-ikev2/add-1.webp", step)  # the admin's picture replaces the default
         self.assertEqual(html.count("/g/img/"), 2)  # only this step (the picture and its full-screen link)
 
 

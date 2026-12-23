@@ -4,12 +4,13 @@
 :root {
   --bg: #f3f5f8; --card: #ffffff; --ink: #1b2333; --muted: #667085; --line: #e5e8ef; --brand: #0f766e; --soft: #f7f9fb;
   --ok: #16a34a; --warn: #d97706; --bad: #dc2626;
+  --name-ok: #1d4ed8; --name-bad: #c81e1e;  /* users list: active / inactive names and the red dot (readable text colours) */
   --font-en: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-fa: 'Vazirmatn', 'Inter', system-ui, sans-serif;
   --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --topbar: 56px; --bottombar: 64px;
 }
-html[data-theme='dark'] { --bg: #0b111d; --card: #141c2b; --ink: #e7ecf6; --muted: #93a0b8; --line: #263249; --soft: #101827; }
+html[data-theme='dark'] { --name-ok: #8ab4ff; --name-bad: #f87171; --bg: #0b111d; --card: #141c2b; --ink: #e7ecf6; --muted: #93a0b8; --line: #263249; --soft: #101827; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { font-family: var(--font-en); -webkit-font-smoothing: antialiased; }
 html[lang='fa'] body { font-family: var(--font-fa); }

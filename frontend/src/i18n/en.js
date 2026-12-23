@@ -44,7 +44,7 @@ export default {
   users: {
     new: 'New user', all: 'All', search: 'Search name or note', sort: 'Sort', share: 'Share', selected: '{n} selected',
     clear_selection: 'Clear selection', select_x: 'Select {name}', more_actions: 'More actions for {name}',
-    col_user: 'User', col_status: 'Status', col_usage: 'Usage', col_expiry: 'Expiry', col_actions: 'Actions', total: '{n} user | {n} users',
+    col_user: 'User', col_status: 'Status', col_online: 'Online', col_usage: 'Usage', col_expiry: 'Expiry', col_actions: 'Actions', total: '{n} user | {n} users',
     unlimited: 'Unlimited', no_expiry: 'No expiry', first_use_n: 'Starts on first use ({n} days)', days_left: '{n} day left | {n} days left',
     devices: '{n} device | {n} devices', devices_of: '{n} of {m} devices', online: 'Online', offline: 'Offline',
     syncing: 'Being applied on the server (within a minute)', none_match: 'No user matches.', none_yet: 'No users yet. Create the first one.',
@@ -162,6 +162,8 @@ export default {
   guide: {
     title: 'Setup guide', help: 'Pictures next to the steps of the setup page; a step without a picture shows only its text. Public version:',
     add: 'Add pictures', none_step: 'No picture: only the text is shown.',
+    overview_fa: 'Overview image (FA)', overview_en: 'Overview image (EN)',
+    overview_help: 'No overview picture in this language: each step shows its own pictures.',
     replace: 'Replace', reset: 'Reset to default', default_tag: 'Default pictures',
     default_help: 'Shipped with the panel. Your own pictures replace them on this step.',
     reset_q: 'Go back to the default pictures?', reset_text: 'Your pictures of this step are deleted.',

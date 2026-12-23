@@ -9,11 +9,13 @@
         <div class="su-head">
           <h2 class="su-title">{% app_icon m.icon 44 %}<span>{{ m.title }}</span></h2>
           {% if m.recommended %}<span class="su-badge">⭐ {% trans "Recommended" %}</span>{% endif %}</div>
+        {% include "vpn/_setup_overview.html" with o=m.overview %}
         {% include "vpn/_setup_method.html" with m=m %}
       </article>
     {% else %}
       <details class="card panel su-card su-other">
         <summary><span class="su-other-k">{% trans "Other way" %}:</span> {% app_icon m.icon 28 %}<b>{{ m.title }}</b></summary>
+        {% include "vpn/_setup_overview.html" with o=m.overview %}
         {% include "vpn/_setup_method.html" with m=m %}
       </details>
     {% endif %}

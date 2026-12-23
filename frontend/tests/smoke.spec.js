@@ -87,7 +87,8 @@ test('create, deliver, act, bulk', async ({ page }) => {
   await row.locator('[data-test=row-menu]').click()
   await page.locator('.ant-dropdown-menu-item', { hasText: 'Disable' }).click()
   await page.locator('.ant-modal-confirm-btns .ant-btn-primary').click()
-  await expect(row.locator('.status-tag')).toHaveText('Disabled')
+  await expect(row.locator('.online .dot')).toHaveClass(/\bbad\b/)  // red dot and red name, the reason in the tooltip
+  await expect(row.locator('.uname')).toHaveAttribute('aria-label', `${name} · Disabled`)
   await row.locator('[data-test=row-menu]').click()
   await page.locator('.ant-dropdown-menu-item-danger').click()
   await page.locator('.ant-modal-confirm-btns .ant-btn-dangerous').click()
@@ -526,4 +527,88 @@ test('desktop: no Share… button, the copy buttons stay', async ({ page }) => {
   await expect(page.locator('.ant-modal-title')).toHaveText('Share with the customer')
   await expect(page.locator('[data-test=delivery]')).toBeVisible()
   await expect(page.locator('[data-test=share-sheet]')).toHaveCount(0)
+})
+
+test('users list: the Online column and red names for inactive users', async ({ browser }) => {
+  const EXPECT = {  // username: [devices text, dot state, name colour state]
+    'ul-online': ['1/2', 'on', 'is-active'], 'ul-offline': ['0/1', '', 'is-active'], 'ul-nolimit': ['1/∞', 'on', 'is-active'],
+    'ul-expired': ['0/1', 'bad', 'is-inactive'], 'ul-quota': ['0/3', 'bad', 'is-inactive'], 'ul-disabled': ['0/1', 'bad', 'is-inactive'],
+  }
+  const TIPS = { 'ul-expired': 'Expired', 'ul-quota': 'Out of traffic', 'ul-disabled': 'Disabled' }
+  for (const [w, h] of [[1280, 900], [390, 844]]) {
+    for (const theme of ['light', 'dark']) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(w < 500 ? { isMobile: true, hasTouch: true } : {}) })
+      const page = await ctx.newPage()
+      await login(page)
+      await page.evaluate((th) => localStorage.setItem('ikev-theme', th), theme)
+      const tag = `${w} ${theme}`
+      // the worker marks expired / out of traffic and counts the fake sessions within a few seconds
+      await expect.poll(async () => {
+        const d = await (await page.request.get('/api/users/?q=ul-&page_size=50')).json()
+        const by = Object.fromEntries(d.results.map((u) => [u.username, u]))
+        return [by['ul-online']?.online, by['ul-expired']?.status, by['ul-quota']?.status]
+      }, { timeout: 30000, message: tag }).toEqual([1, 'expired', 'quota'])
+      await page.goto('/users?q=ul-&o=-online')
+      if (w > 500) await expect(page.locator('.users-table thead')).toContainText('Online')
+      await expect(page.locator(w > 500 ? '.users-table .status-tag' : '.ucard .status-tag')).toHaveCount(0)  // no status badge
+      for (const [name, [devs, dot, cls]] of Object.entries(EXPECT)) {
+        const cell = page.locator(`[data-test=online-${name}]`)
+        await expect(cell, `${tag} ${name}`).toHaveText(devs)
+        const d = cell.locator('.dot')
+        if (dot) await expect(d, `${tag} ${name}`).toHaveClass(new RegExp(`\\b${dot}\\b`))
+        else await expect(d, `${tag} ${name}`).not.toHaveClass(/\b(on|bad)\b/)
+        await expect(page.locator(`[data-test=name-${name}]`), `${tag} ${name}`).toHaveClass(new RegExp(cls))
+        if (TIPS[name]) {
+          await expect(page.locator(`[data-test=name-${name}]`)).toHaveAttribute('aria-label', `${name} · ${TIPS[name]}`)
+          await expect(d).toHaveAttribute('aria-label', `${TIPS[name]} · Offline`)
+        }
+      }
+      await expect(page.locator('[data-test=online-ul-online] .dot')).toHaveAttribute('aria-label', 'Online')
+      // sorted by online: active users first (most online first), the inactive ones last
+      const names = await page.locator('[data-test^=name-ul-]').allInnerTexts()
+      expect(names.slice(0, 3).sort(), tag).toEqual(['ul-nolimit', 'ul-offline', 'ul-online'])
+      expect(names.slice(3).sort(), tag).toEqual(['ul-disabled', 'ul-expired', 'ul-quota'])
+      // red is readable: the inactive name has a different colour from the active one
+      const [ok, bad] = await Promise.all(['ul-online', 'ul-expired'].map((n) => page.locator(`[data-test=name-${n}]`).evaluate((e) => getComputedStyle(e).color)))
+      expect(ok, tag).not.toBe(bad)
+      await page.screenshot({ path: `${SHOTS}/users-list-${w}-${theme}.png`, fullPage: true })
+      // the filter tabs still work
+      await page.goto('/users?q=ul-&f=expired')
+      await expect(page.locator('[data-test^=name-ul-]')).toHaveCount(1)
+      await expect(page.locator('[data-test=name-ul-expired]')).toBeVisible()
+      await ctx.close()
+    }
+  }
+})
+
+test('setup page: the iPhone IKEv2 overview picture, Persian only', async ({ browser, page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await login(page)
+  const d = await makeUser(page, `ov${RUN}`, 'eap')
+  const path = new URL(d.setup_link).pathname
+  for (const lang of ['fa', 'en']) {
+    const ctx = await browser.newContext({ userAgent: UA.ios, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
+    const p = await ctx.newPage()
+    await p.goto(`${path}?lang=${lang}`)
+    const card = p.locator('#su-ios .su-main')
+    const ov = card.locator('[data-test=overview]')
+    if (lang === 'fa') {
+      await expect(ov).toBeVisible()
+      await expect(card.locator('[data-carousel]')).toHaveCount(0)  // no pictures per step
+      await expect(card.locator('.su-val')).toHaveCount(3)  // server, username, password with their copy buttons
+      const [o, c] = [await ov.boundingBox(), await card.boundingBox()]
+      expect(o.width).toBeLessThanOrEqual(480)
+      expect(o.width).toBeGreaterThan(c.width - 60)  // the full card width on a phone
+      await expect.poll(() => ov.locator('img').evaluate((i) => i.complete && i.naturalWidth > 1000)).toBe(true)
+      await ov.click()  // full screen
+      await expect(p.locator('#gfull')).toBeVisible()
+      await p.locator('#gfull img').click()  // tap: real size, to look closer
+      await expect(p.locator('#gfull')).toHaveClass(/zoomed/)
+      await p.locator('#gfull [data-close]').click()
+    } else {
+      await expect(ov).toHaveCount(0)
+    }
+    await card.screenshot({ path: `${SHOTS}/setup-390-ios-overview-${lang}.png` })
+    await ctx.close()
+  }
 })

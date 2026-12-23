@@ -88,11 +88,13 @@
   document.addEventListener('click', function (e) {
     var img = e.target.closest('[data-full]');
     if (img && dialog) {
+      dialog.classList.remove('zoomed');
       dialog.querySelector('img').src = img.getAttribute('data-full');
       dialog.querySelector('img').alt = (img.querySelector('img') || {}).alt || '';
       if (dialog.showModal) dialog.showModal(); else window.open(img.getAttribute('data-full'), '_blank');
       return;
     }
+    if (dialog && e.target === dialog.querySelector('img')) { dialog.classList.toggle('zoomed'); return; }
     if (dialog && (e.target === dialog || e.target.closest('[data-close]'))) dialog.close();
   });
 })();

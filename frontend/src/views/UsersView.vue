@@ -40,16 +40,16 @@
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'user'">
           <div class="row">
-            <router-link :to="{ name: 'user', params: { id: record.id } }" class="ltr ellipsis uname">{{ record.username }}</router-link>
+            <router-link :to="{ name: 'user', params: { id: record.id } }" class="ltr ellipsis uname" :class="nameClass(record)"
+              :title="nameTip(record)" :aria-label="nameTip(record)" :data-test="'name-' + record.username">{{ record.username }}</router-link>
             <LoginIcons :user="record" />
           </div>
           <div v-if="record.note" class="muted small ellipsis" :title="record.note">{{ record.note }}</div>
         </template>
         <template v-else-if="column.key === 'status'">
-          <div class="row">
-            <StatusTag :status="record.status" :label="record.status_label" />
-            <span class="dot" :class="{ on: record.online > 0 }" :title="record.online ? t('users.online') : t('users.offline')"></span>
-            <span class="small muted num nowrap">{{ devices(record) }}</span>
+          <div class="row online" :data-test="'online-' + record.username">
+            <span class="dot" :class="dotClass(record)" role="img" :title="dotTip(record)" :aria-label="dotTip(record)"></span>
+            <span class="devs nowrap" dir="ltr">{{ devices(record) }}</span>
           </div>
         </template>
         <template v-else-if="column.key === 'usage'"><UsageBar :user="record" /></template>
@@ -72,10 +72,13 @@
         <a-card v-for="u in data.results" :key="u.id" size="small" class="ucard" :class="{ sel: selected.includes(u.id) }" :data-test="'ucard-' + u.username">
           <div class="row">
             <a-checkbox :checked="selected.includes(u.id)" :aria-label="t('users.select_x', { name: u.username })" @change="toggleSel(u.id)" />
-            <router-link :to="{ name: 'user', params: { id: u.id } }" class="ltr ellipsis uname grow">{{ u.username }}</router-link>
+            <router-link :to="{ name: 'user', params: { id: u.id } }" class="ltr ellipsis uname grow" :class="nameClass(u)"
+              :title="nameTip(u)" :aria-label="nameTip(u)" :data-test="'name-' + u.username">{{ u.username }}</router-link>
             <LoginIcons :user="u" />
-            <span class="dot" :class="{ on: u.online > 0 }"></span>
-            <StatusTag :status="u.status" :label="u.status_label" />
+            <span class="row online" :data-test="'online-' + u.username">
+              <span class="dot" :class="dotClass(u)" role="img" :title="dotTip(u)" :aria-label="dotTip(u)"></span>
+              <span class="devs nowrap" dir="ltr">{{ devices(u) }}</span>
+            </span>
           </div>
           <div v-if="u.note" class="muted small ellipsis mt-xs">{{ u.note }}</div>
           <div class="ugrid">
@@ -83,7 +86,6 @@
             <ExpiryBar :user="u" />
           </div>
           <div class="row mt-s">
-            <span class="small muted num">{{ devices(u) }}</span>
             <div class="grow"></div>
             <a-button size="small" type="primary" ghost @click="ui.openDelivery(u.id)"><ShareIcon /> {{ t('users.share') }}</a-button>
             <UserMenu :user="u" :actions="actions" />
@@ -108,7 +110,6 @@ import ExpiryBar from '@/components/ExpiryBar.vue'
 import LoginIcons from '@/components/LoginIcons.vue'
 import PlatformIcon from '@/components/PlatformIcon.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
-import StatusTag from '@/components/StatusTag.vue'
 import UsageBar from '@/components/UsageBar.vue'
 import UserMenu from '@/components/UserMenu.vue'
 import { api } from '@/api'
@@ -148,7 +149,7 @@ const sortOptions = computed(() => [
 ])
 const columns = computed(() => [
   { key: 'user', title: t('users.col_user'), width: '27%', sorter: true, sortOrder: sortOrderFor('username') },
-  { key: 'status', title: t('users.col_status'), width: '20%', sorter: true, sortOrder: sortOrderFor('online') },
+  { key: 'status', title: t('users.col_online'), width: '12%', sorter: true, sortOrder: sortOrderFor('online') },
   { key: 'usage', title: t('users.col_usage'), width: '18%', sorter: true, sortOrder: sortOrderFor('used') },
   { key: 'expiry', title: t('users.col_expiry'), width: '20%', sorter: true, sortOrder: sortOrderFor('expires') },
   { key: 'actions', title: t('users.col_actions'), width: 130, align: 'end' },
@@ -173,8 +174,16 @@ const amountProps = computed(() => (actions.amount.value.kind === 'extend'
   ? { title: t('actions.extend'), unit: t('units.days'), presets: session.settings.days_presets || [30], initial: 30, min: 1, max: 3650, step: 1 }
   : { title: t('actions.add_traffic'), unit: 'GB', presets: session.settings.gb_presets || [10], initial: 10, min: 0.1, max: 100000, step: 0.5 }))
 
+// the Online column: green = active and online, gray = active and offline, red = not active (whatever its devices do).
+// Never colour only: the dot and the name carry the reason as a tooltip and aria-label.
+const isActive = (u) => u.status === 'active'
+const dotClass = (u) => (isActive(u) ? { on: u.online > 0 } : { bad: true })
+const dotTip = (u) => [isActive(u) ? null : u.status_label, u.online > 0 ? t('users.online') : t('users.offline')].filter(Boolean).join(' · ')
+const nameClass = (u) => (isActive(u) ? 'is-active' : 'is-inactive')
+const nameTip = (u) => (isActive(u) ? u.username : `${u.username} · ${u.status_label}`)
 function devices(u) {
-  return u.max_devices ? t('users.devices_of', { n: num(u.online), m: num(u.max_devices) }) : t('users.devices', { n: num(u.online) }, u.online)
+  // online/max: 0/1, 1/2, 1/∞ (no limit)
+  return `${num(u.online)}/${u.max_devices ? num(u.max_devices) : '∞'}`
 }
 
 async function load(page = 1) {
@@ -225,6 +234,11 @@ watch(() => route.query.f, (f) => { if (typeof f === 'string' && f !== query.f) 
 .bulkbar { position: sticky; top: calc(var(--topbar) + 6px); z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
   padding: 8px 12px; margin-bottom: 10px; background: var(--card); border: 1px solid var(--brand); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
 .uname { font-weight: 600; max-width: 100%; }
+.uname.is-active { color: var(--name-ok); }
+.uname.is-inactive { color: var(--name-bad); }
+.online { gap: 8px; flex-wrap: nowrap; }
+.devs { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px; }
+.dot.bad { background: var(--name-bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--name-bad) 22%, transparent); }
 .users-table :deep(.ant-table-cell) { overflow: hidden; }
 .actions { justify-content: flex-end; flex-wrap: nowrap; }
 .ucard.sel { outline: 2px solid var(--brand); }
