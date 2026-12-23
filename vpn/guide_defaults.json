@@ -74,6 +74,11 @@
     "file": "ios-profile/download-1.webp",
     "h": 1440,
     "w": 1080
+   },
+   {
+    "file": "ios-profile/download-2.webp",
+    "h": 1440,
+    "w": 1080
    }
   ],
   "enable": [
@@ -111,13 +116,6 @@
    },
    {
     "file": "ios-profile/install-6.webp",
-    "h": 1440,
-    "w": 1080
-   }
-  ],
-  "safari": [
-   {
-    "file": "ios-profile/safari-1.webp",
     "h": 1440,
     "w": 1080
    }

@@ -1,6 +1,8 @@
 {% load i18n vpn_ui %}{% for p in parts %}
   {% if p.t == "text" %}<p class="su-text">{{ p.text|isolate_latin }}</p>
   {% elif p.t == "note" %}<p class="su-note">{{ p.text|isolate_latin }}</p>
+  {% elif p.t == "list" %}{% if p.text %}<p class="su-text">{{ p.text|isolate_latin }}</p>{% endif %}
+    <ol class="su-sub">{% for it in p.items %}<li>{{ it|isolate_latin }}</li>{% endfor %}</ol>
   {% elif p.t == "tip" %}<p class="su-tip">💡 {{ p.text|isolate_latin }}</p>
   {% elif p.t == "value" %}
     <div class="frow su-val">

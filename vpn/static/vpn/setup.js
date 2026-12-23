@@ -62,8 +62,8 @@
     var i = current(car), n = slides(car).length;
     car.querySelectorAll('[data-dot]').forEach(function (d, j) { d.classList.toggle('on', j === i); d.setAttribute('aria-current', j === i ? 'true' : 'false'); });
     var prev = car.querySelector('[data-step="-1"]'), next = car.querySelector('[data-step="1"]');
-    if (prev) prev.disabled = i === 0;
-    if (next) next.disabled = i === n - 1;
+    if (prev) prev.hidden = i === 0;  // no arrow at the ends
+    if (next) next.hidden = i === n - 1;
   }
   document.querySelectorAll('[data-carousel]').forEach(function (car) {
     var track = car.querySelector('.gtrack');

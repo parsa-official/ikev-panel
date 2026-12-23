@@ -171,7 +171,7 @@ def isolate_latin(text):
         if not re.search(r"[A-Za-z]", m.group(0)):
             continue
         out.append(escape(str(text)[last:m.start()]))
-        out.append("<bdi>%s</bdi>" % escape(m.group(0)))
+        out.append('<bdi dir="ltr">%s</bdi>' % escape(m.group(0)))
         last = m.end()
     out.append(escape(str(text)[last:]))
     return mark_safe("".join(out))

@@ -34,8 +34,10 @@ def pane(html, key):
 
 
 def step_html(html, step):
+    """One step of the setup page, up to the next step (a step's sub-lists have their own </li>)."""
     start = html.index('data-step-key="%s"' % step)
-    return html[start:html.find("</li>", start)]
+    ends = [i for i in (html.find('<li class="su-step"', start + 1), html.find("</section>", start), html.find("</details>", start)) if i > 0]
+    return html[start:min(ends)]
 
 
 class ApkUploadTests(Users):
@@ -193,7 +195,7 @@ class IconTests(Users):
 
 
 class DefaultPictureTests(Users):
-    DEFAULT = "/static/vpn/guide/ios-profile/safari-1.webp"
+    DEFAULT = "/static/vpn/guide/ios-profile/download-1.webp"
 
     def test_every_default_exists_sits_on_a_real_step_and_has_no_metadata(self):
         from PIL import Image
@@ -222,7 +224,7 @@ class DefaultPictureTests(Users):
     def test_default_is_shown_next_to_its_step(self):
         html = pane(self.page(self.ali, IPHONE), "ios")
         other = html[html.index("su-other"):]  # the profile method
-        self.assertIn(self.DEFAULT, step_html(other, "safari"))
+        self.assertIn(self.DEFAULT, step_html(other, "download"))
         self.assertIn("/static/vpn/guide/ios-profile/enable-1.webp", step_html(other, "enable"))
         android = pane(self.page(self.ali, ANDROID), "android")
         install = step_html(android, "install")  # strongSwan step 1: icon, badges and the small line, no picture
@@ -231,19 +233,19 @@ class DefaultPictureTests(Users):
         self.assertIn("/static/vpn/guide/android-strongswan/connect-1.webp", step_html(android, "connect"))
 
     def test_uploaded_picture_replaces_the_default_and_reset_brings_it_back(self):
-        r = self.client.post(reverse("api_guide"), {"device": "ios-profile", "step": "safari", "file": io.BytesIO(png(300, 200))})
+        r = self.client.post(reverse("api_guide"), {"device": "ios-profile", "step": "download", "file": io.BytesIO(png(300, 200))})
         self.assertEqual(r.status_code, 201)
-        html = step_html(self.page(self.ali, IPHONE), "safari")
+        html = step_html(self.page(self.ali, IPHONE), "download")
         self.assertNotIn(self.DEFAULT, html)
         self.assertIn(r.json()["url"], html)
         self.assertIn("/static/vpn/guide/ios-profile/enable-1.webp", self.page(self.ali, IPHONE))  # other steps keep theirs
         payload = self.client.get(reverse("api_guide")).json()
-        st = next(st for m in payload["methods"] if m["key"] == "ios-profile" for st in m["steps"] if st["key"] == "safari")
-        self.assertEqual([d["url"] for d in st["defaults"]], [self.DEFAULT])
-        r = self.client.post(reverse("api_guide_reset"), json.dumps({"device": "ios-profile", "step": "safari"}), content_type="application/json")
+        st = next(st for m in payload["methods"] if m["key"] == "ios-profile" for st in m["steps"] if st["key"] == "download")
+        self.assertEqual([d["url"] for d in st["defaults"]], [self.DEFAULT, self.DEFAULT.replace("-1.", "-2.")])
+        r = self.client.post(reverse("api_guide_reset"), json.dumps({"device": "ios-profile", "step": "download"}), content_type="application/json")
         self.assertEqual(r.status_code, 200)
-        self.assertFalse(GuideImage.objects.filter(device="ios-profile", step="safari").exists())
-        self.assertIn(self.DEFAULT, step_html(self.page(self.ali, IPHONE), "safari"))
+        self.assertFalse(GuideImage.objects.filter(device="ios-profile", step="download").exists())
+        self.assertIn(self.DEFAULT, step_html(self.page(self.ali, IPHONE), "download"))
         self.assertEqual(self.client.post(reverse("api_guide_reset"), json.dumps({"device": "nope", "step": "x"}),
                                           content_type="application/json").status_code, 400)
 
@@ -352,7 +354,7 @@ class ImportAssetsTests(Users):
         for _ in range(2):
             self.run_cmd(str(src), "--images")
         steps = list(GuideImage.objects.filter(device="ios-profile").order_by("step", "position").values_list("step", flat=True))
-        self.assertEqual(sorted(steps), sorted(["safari", "download"] + ["install"] * 6 + ["enable"]))
+        self.assertEqual(sorted(steps), sorted(["download", "download"] + ["install"] * 6 + ["enable"]))
         self.assertEqual(list(GuideImage.objects.filter(device="ios-brooog").values_list("step", flat=True).order_by("step")),
                          ["add", "fill", "install"])  # 3 shots in this fake folder: the 4th step (connect) gets none
         self.assertFalse(GuideImage.objects.filter(device="android-strongswan", step="install").exists())  # shot 1 is not used

@@ -174,7 +174,7 @@ export default {
     m: { ios_brooog: 'آیفون · اپ IKEv2', ios_profile: 'آیفون · پروفایل', android_strongswan: 'اندروید · strongSwan', android_brooog: 'اندروید · اپ IKEv2', windows: 'ویندوز' },
     s: {
       ios_brooog: { install: 'نصب برنامه', ca: 'گواهی سرور (فقط CA اختصاصی)', add: '«Add VPN Connection»', fill: 'سرور، نام کاربری، رمز', connect: 'اتصال' },
-      ios_profile: { safari: 'باز کردن در Safari', download: 'دانلود پروفایل', install: 'نصب پروفایل', enable: 'روشن کردن VPN' },
+      ios_profile: { download: 'دانلود پروفایل (Safari)', install: 'نصب پروفایل', enable: 'روشن کردن VPN' },
       android_strongswan: { install: 'نصب strongSwan', import: 'وارد کردن اکانت', password: 'رمز هنگام وارد کردن (ورود با نام کاربری و رمز)',
         cert: 'پنجره‌ی گواهی (ورود با فایل)', connect: 'اتصال' },
       android_brooog: { install: 'نصب برنامه', ca: 'گواهی سرور (فقط CA اختصاصی)', fill: 'سرور، نام کاربری، رمز', connect: 'اتصال' },

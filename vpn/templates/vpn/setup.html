@@ -38,7 +38,7 @@
     {% include "vpn/_setup_slides.html" with slides=w.slides %}
     {% include "vpn/_setup_parts.html" with parts=w.values %}
     {% if w.files %}<div class="su-buttons">{% for f in w.files %}<a class="btn" href="{{ f.url }}" download>{% icon "download" %} <span class="ltr">{{ f.name }}</span></a>{% endfor %}</div>{% endif %}
-    <ol class="su-steps plain">{% for item in w.items %}<li class="su-step"><span class="su-n" aria-hidden="true">{{ forloop.counter|num }}</span><div class="su-body"><p class="su-text">{{ item|isolate_latin }}</p></div></li>{% endfor %}</ol>
+    <ol class="su-steps plain">{% for parts in w.steps %}<li class="su-step"><span class="su-n" aria-hidden="true">{{ forloop.counter|num }}</span><div class="su-body">{% include "vpn/_setup_parts.html" with parts=parts %}</div></li>{% endfor %}</ol>
   </div>
   {% endif %}
   {% endwith %}

@@ -219,7 +219,11 @@ class StepTests(Users):
 
     def test_ios_profile_steps(self):
         m = self.method(self.ali, "ios-profile")
-        self.assertEqual(self.step_keys(m), ["safari", "download", "install", "enable"])
+        self.assertEqual(self.step_keys(m), ["download", "install", "enable"])  # «Safari» and «download» are one step
+        first = m["steps"][0]["parts"]
+        buttons = next(p for p in first if p["t"] == "buttons")["buttons"]
+        self.assertEqual([(b["label"], b["style"]) for b in buttons], [("Install profile", "primary"), ("Copy link", "default")])
+        self.assertEqual(first[-1], {"t": "note", "text": "If it's open in Telegram, copy the link and open it in Safari."})
         html = self.page(self.ali, IPHONE)
         self.assertIn('href="/s/%s/ali.mobileconfig" download' % self.ali.token, html)
         self.assertIn("data-copy-page", html)
@@ -260,8 +264,10 @@ class StepTests(Users):
 
     def test_steps_in_persian_keep_values_ltr(self):
         html = self.page(self.ali, IPHONE, lang="fa")
-        self.assertIn("اپ <bdi>IKEv2</bdi> رو نصب کن:", html)  # English names are isolated in Persian sentences
-        self.assertIn("<bdi>«Profile Downloaded»</bdi>", html)
+        self.assertIn('اپ <bdi dir="ltr">IKEv2</bdi> رو نصب کن:', html)  # English names are isolated in Persian sentences
+        self.assertIn('<bdi dir="ltr">«Profile Downloaded»</bdi>', html)
+        self.assertIn('روی <bdi dir="ltr">Allow</bdi> بزن', html)
+        self.assertIn("اگه توی تلگرام بازه، لینک رو کپی کن و توی <bdi dir=\"ltr\">Safari</bdi> باز کن.", html)
         self.assertIn('<span class="fv ltr" dir="ltr">123456</span>', html)
         self.assertIn("⭐ پیشنهادی", html)
         self.assertIn("راه دیگه", html)
@@ -342,10 +348,10 @@ class StepPictureTests(Users):
         img = GuideImage.objects.get()
         self.assertEqual((img.device, img.step), ("android-strongswan", "import"))
         html = self.page(self.ali, ANDROID)
-        step = re.search(r'data-step-key="import">(.*?)</li>', html, re.S).group(1)
+        step = re.search(r'data-step-key="import">(.*?)(?=<li class="su-step"|</section>)', html, re.S).group(1)
         self.assertIn(reverse("guide_image", args=[img.file]), step)
         self.assertIn("Tap Import", step)
-        other = re.search(r'data-step-key="install">(.*?)</li>', html, re.S).group(1)
+        other = re.search(r'data-step-key="install">(.*?)(?=<li class="su-step"|</section>)', html, re.S).group(1)
         self.assertNotIn("/g/img/", other)  # other steps keep the pictures shipped with the panel
         self.assertIn("/static/vpn/guide/android-strongswan/connect-1.webp", html)
 
@@ -475,3 +481,35 @@ class MessageDefaultsMigrationTests(TransactionTestCase):
         executor.migrate(executor.loader.graph.leaf_nodes())
         ps = PanelSettings.objects.get(pk=1)
         self.assertEqual((ps.message_android, ps.message_guide, ps.message_status), (False, False, True))  # only the two
+
+
+class StepTextAndCarouselTests(Users):
+    def test_no_arrow_chains_anywhere(self):
+        for lang in ("en", "fa"):
+            for agent in (IPHONE, ANDROID, WINDOWS):
+                for user in (self.ali, self.bob, self.cyrus, None):
+                    html = self.page(user, agent, lang)
+                    body = html[html.index("<main"):] if "<main" in html else html
+                    self.assertNotRegex(re.sub(r"<[^>]+>", "", body), "[→←]", (lang, agent, user and user.username))
+
+    def test_one_action_per_line(self):
+        html = self.page(self.ali, IPHONE)
+        install = re.search(r'data-step-key="install">(.*?)(?=<li class="su-step"|</section>)', html[html.index("su-other"):], re.S).group(1)
+        self.assertEqual(re.findall(r"<li>(.*?)</li>", install),
+                         ["Tap «Profile Downloaded» at the top", "Tap Install", "Enter the phone&#x27;s passcode", "Tap Install again"])
+        windows = self.page(self.ali, WINDOWS)
+        self.assertIn("<li>Click Install Certificate</li>", windows)
+        self.assertIn("<li>VPN type: IKEv2</li>", windows)
+
+    def test_carousel_chevrons_point_outward_and_count_in_persian(self):
+        for lang, prev, nxt, count in (("en", "‹", "›", "1 of 6"), ("fa", "›", "‹", "۱ از ۶")):
+            html = self.page(self.ali, IPHONE, lang)
+            # prev sits at the inline start (left in EN, right in FA), next at the inline end: always pointing outward
+            self.assertIn('class="garrow prev" data-step="-1" aria-label="%s"><span dir="ltr">%s</span></button>' % ("Previous picture" if lang == "en" else "تصویر قبلی", prev), html)
+            self.assertIn('class="garrow next" data-step="1" aria-label="%s"><span dir="ltr">%s</span></button>' % ("Next picture" if lang == "en" else "تصویر بعدی", nxt), html)
+            self.assertIn('<span class="gnum">%s</span>' % count, html)
+        css = open("vpn/static/vpn/panel.css", encoding="utf-8").read()
+        self.assertNotIn("scaleX(-1)", css[css.index(".garrow"):css.index(".gdots")])
+        js = open("vpn/static/vpn/setup.js", encoding="utf-8").read()
+        self.assertIn("prev.hidden = i === 0", js)
+        self.assertIn("next.hidden = i === n - 1", js)

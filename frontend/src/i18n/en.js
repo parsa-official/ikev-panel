@@ -174,7 +174,7 @@ export default {
     m: { ios_brooog: 'iPhone · IKEv2 app', ios_profile: 'iPhone · Profile', android_strongswan: 'Android · strongSwan', android_brooog: 'Android · IKEv2 app', windows: 'Windows' },
     s: {
       ios_brooog: { install: 'Install the app', ca: 'Server certificate (own CA only)', add: '«Add VPN Connection»', fill: 'Server, username, password', connect: 'Connect' },
-      ios_profile: { safari: 'Open in Safari', download: 'Download the profile', install: 'Install the profile', enable: 'Turn the VPN on' },
+      ios_profile: { download: 'Download the profile (Safari)', install: 'Install the profile', enable: 'Turn the VPN on' },
       android_strongswan: { install: 'Install strongSwan', import: 'Import the account', password: 'Password on import (username/password login)',
         cert: 'Certificate window (certificate login)', connect: 'Connect' },
       android_brooog: { install: 'Install the app', ca: 'Server certificate (own CA only)', fill: 'Server, username, password', connect: 'Connect' },

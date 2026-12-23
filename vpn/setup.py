@@ -40,7 +40,7 @@ SETTING_TO_METHOD = {"ios": {"brooog": "ios-brooog", "profile": "ios-profile"},
 SLOTS = {
     "ios-brooog": [("install", gettext_lazy("Install the app")), ("add", gettext_lazy("Add VPN Connection")), ("fill", gettext_lazy("Server, username, password")),
                    ("connect", gettext_lazy("Connect"))],
-    "ios-profile": [("safari", gettext_lazy("Open in Safari")), ("download", gettext_lazy("Download the profile")),
+    "ios-profile": [("download", gettext_lazy("Download the profile (Safari)")),
                     ("install", gettext_lazy("Install the profile")), ("enable", gettext_lazy("Turn the VPN on"))],
     "android-strongswan": [("install", gettext_lazy("Install strongSwan")), ("import", gettext_lazy("Import the account")),
                            ("password", gettext_lazy("Password on import (username/password login)")),
@@ -107,6 +107,11 @@ def platform_from_agent(agent):
 # ---------------------------------------------------------------- parts
 def _text(text):
     return {"t": "text", "text": text}
+
+
+def _list(items, text=""):
+    """A short sub-list: one action per line (instead of a chain of arrows)."""
+    return {"t": "list", "text": text, "items": list(items)}
 
 
 def _note(text):
@@ -223,28 +228,35 @@ def _ios_app(c):
 
 
 def _ios_profile(c):
-    steps = [("safari", [_text(_("This page must be open in Safari. If you opened it in Telegram, tap Open in Safari in the ••• menu.")),
-                         _buttons(_button(_("Copy link"), "", "default", copy_page=True))])]
+    # one step: download in Safari. The link button is for a page opened inside Telegram (profiles install only from Safari)
+    get = [_list([_("Tap «Install profile»"), _("Tap Allow")])]
+    copy_link = _button(_("Copy link"), "", "default", copy_page=True)
     if c.public:
-        steps.append(("download", [_text(_("Tap «Install profile» → Allow.")), _note(_from_message())]))
+        get += [_buttons(copy_link), _note(_from_message())]
     else:
-        steps.append(("download", [_text(_("Tap «Install profile» → Allow.")),
-                                   _buttons(_button(_("Install profile"), c.file_url(c.files["apple"]), download=True))]))
-    install = [_text(_("Open Settings → «Profile Downloaded» at the top → Install → the phone's passcode → Install."))]
+        get.append(_buttons(_button(_("Install profile"), c.file_url(c.files["apple"]), "primary", download=True), copy_link))
+    get.append(_note(_("If it's open in Telegram, copy the link and open it in Safari.")))
+    steps = [("download", get)]
+    install = [_list([_("Tap «Profile Downloaded» at the top"), _("Tap Install"), _("Enter the phone's passcode"),
+                      _("Tap Install again")], text=_("Open Settings:"))]
     if not c.conf.profile_password:
         install += [_text(_("When it asks for the VPN password, enter:")), c.value("password", _("Password"), secret=True)]
     steps.append(("install", install))
     name = c.conf.display_name(c.user.username) if c.user else c.conf.display_name("…")
-    steps.append(("enable", [_text(_("Open Settings → VPN and turn on «%(name)s».") % {"name": name})]))
+    steps.append(("enable", [_list([_("Open Settings"), _("Tap VPN"), _("Turn on «%(name)s»") % {"name": name}])]))
     return {"steps": steps, "after": [_tip(_("To turn it on quickly, use Control Center or the Shortcuts app."))]}
+
+
+def _import_list():
+    return _list([_("Tap «Import account»"), _("Open the file with strongSwan"), _("Tap Import")])
 
 
 def _android_strongswan(c):
     steps = [("install", [_text(_("Install the strongSwan app:")), c.get_app("strongswan", "google")])]
     if c.public:
-        steps.append(("import", [_text(_("Tap «Import account» and open it with strongSwan → Import.")), _note(_from_message())]))
+        steps.append(("import", [_import_list(), _note(_from_message())]))
     else:
-        steps.append(("import", [_text(_("Tap «Import account» and open it with strongSwan → Import.")),
+        steps.append(("import", [_import_list(),
                                  _buttons(_button(_("Import account"), c.file_url(c.files["sswan"]), download=True)),
                                  _note(_("If it doesn't open from the notification, open it from Chrome's Downloads."))]))
     if c.sswan_kind == "cert":
@@ -300,8 +312,24 @@ def _method(c, key, lang, recommended):
             "after": built["after"], "overview": c.overview(key, lang)}
 
 
+def _windows_steps(ca, has_script):
+    steps = []
+    if ca:
+        steps.append([_list([_("Double-click %(file)s") % {"file": ca}, _("Click Install Certificate"), _("Choose Local Machine"),
+                             _("Choose «Place all certificates in the following store»"),
+                             _("Choose Trusted Root Certification Authorities")], text=_("Install %(file)s once:") % {"file": ca})])
+    if has_script:
+        steps.append([_list([_("Right-click windows-setup.ps1"), _("Choose «Run with PowerShell» (as administrator)")],
+                            text=_("Easiest: run the setup script.")), _note(_("It adds the VPN for you."))])
+    steps.append([_list([_("Open Settings"), _("Click Network & internet"), _("Click VPN"), _("Click Add VPN")],
+                        text=_("Or add it by hand:") if has_script else _("Add the VPN:")),
+                  _list([_("VPN provider: Windows (built-in)"), _("Server name: the server above"), _("VPN type: IKEv2"),
+                         _("Type of sign-in info: User name and password"), _("Type the username and password from above, then Save"),
+                         _("Click Connect")], text=_("Fill in:"))])
+    return steps
+
+
 def _windows(c, lang):
-    server = _("(from your message)") if c.public else c.info.address
     ca = c.ca_url("ca.cer")
     files = []
     if c.public:
@@ -313,12 +341,11 @@ def _windows(c, lang):
         if "windows-setup.ps1" in c.have:
             files.append({"name": "windows-setup.ps1", "url": reverse("customer_file", args=[c.user.token, "windows-setup.ps1"])})
     has_script = any(f["name"] == "windows-setup.ps1" for f in files)
-    items = delivery._windows_steps(server, "ca.cer" if ca else "", has_script)[0]["items"]
     values = [c.server()]
     if c.public or c.user.has_eap:
         values += [c.value("username", _("Username")), c.value("password", _("Password"), secret=True)]
-    return {"values": values, "files": files, "items": items, "slides": c.slides("windows", "", lang),
-            "usable": c.public or c.user.has_eap}
+    return {"values": values, "files": files, "steps": _windows_steps("ca.cer" if ca else "", has_script),
+            "slides": c.slides("windows", "", lang), "usable": c.public or c.user.has_eap}
 
 
 def build(request, user=None, lang="en"):

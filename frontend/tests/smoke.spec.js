@@ -412,6 +412,20 @@ test('setup page /i/<token> at 390 px as iPhone and Android, EN + FA', async ({ 
           await first.locator('button').click()
           await expect.poll(() => p.evaluate(() => navigator.clipboard.readText()), { message: tag }).toBe(value)
         }
+        // carousel arrows point outward on screen (‹ at the left edge, › at the right), only the useful ones are shown
+        for (const car of await pane.locator('.su-main [data-carousel]').all()) {
+          const shown = await car.locator('.garrow:visible').all()
+          for (const b of shown) {
+            const [box, cbox] = [await b.boundingBox(), await car.boundingBox()]
+            const atLeft = box.x - cbox.x < cbox.width / 2
+            expect(await b.innerText(), `${tag} arrow side`).toBe(atLeft ? '‹' : '›')
+          }
+          expect(await car.locator('.garrow.prev:visible').count(), `${tag} no prev at the start`).toBe(0)
+          if (lang === 'fa' && shown.length) {  // in RTL "next" is the left one
+            const box = await car.locator('.garrow.next').boundingBox()
+            expect(box.x - (await car.boundingBox()).x, `${tag} next on the left`).toBeLessThan(60)
+          }
+        }
         // the other way opens, and «Not your device?» shows the tabs
         await pane.locator('details.su-other summary').click()
         await expect(pane.locator('details.su-other'), tag).toHaveAttribute('open', '')

@@ -1,4 +1,4 @@
-{% load i18n vpn_ui %}{% if slides %}
+{% load i18n vpn_ui %}{% get_current_language_bidi as rtl %}{% if slides %}
 <div class="gcar" data-carousel>
   <div class="gtrack" tabindex="0" aria-label="{% trans 'Pictures, swipe or use the arrows' %}">
     {% for s in slides %}
@@ -6,13 +6,15 @@
         <button type="button" class="gimg" data-full="{{ s.src }}" aria-label="{% trans 'Open full screen' %}">
           <img src="{{ s.src }}" width="{{ s.w }}" height="{{ s.h }}" alt="{{ s.caption|default:'' }}" loading="lazy" decoding="async">
         </button>
-        {% if s.caption or slides|length > 1 %}<figcaption>{% if slides|length > 1 %}<span class="gnum">{{ forloop.counter|num }} / {{ slides|length|num }}</span>{% endif %}{% if s.caption %} {{ s.caption }}{% endif %}</figcaption>{% endif %}
+        {% if s.caption or slides|length > 1 %}<figcaption>{% if slides|length > 1 %}<span class="gnum">{% blocktrans trimmed with i=forloop.counter|num n=slides|length|num %}{{ i }} of {{ n }}{% endblocktrans %}</span>{% endif %}{% if s.caption %} {{ s.caption }}{% endif %}</figcaption>{% endif %}
       </figure>
     {% endfor %}
   </div>
   {% if slides|length > 1 %}
-    <button type="button" class="garrow prev" data-step="-1" aria-label="{% trans 'Previous picture' %}">‹</button>
-    <button type="button" class="garrow next" data-step="1" aria-label="{% trans 'Next picture' %}">›</button>
+    {% comment %}prev sits at the inline start, next at the inline end; the chevron always points outward (‹ on the left,
+      › on the right), so in right-to-left pages the left one is "next". The characters change, the icons never flip.{% endcomment %}{# the chevron sits in a dir=ltr span: bidi would mirror ‹ › in a right-to-left page #}
+    <button type="button" class="garrow prev" data-step="-1" aria-label="{% trans 'Previous picture' %}"><span dir="ltr">{% if rtl %}›{% else %}‹{% endif %}</span></button>
+    <button type="button" class="garrow next" data-step="1" aria-label="{% trans 'Next picture' %}"><span dir="ltr">{% if rtl %}‹{% else %}›{% endif %}</span></button>
     <div class="gdots">{% for s in slides %}<button type="button" data-dot="{{ forloop.counter0 }}" aria-label="{% blocktrans with n=forloop.counter %}Picture {{ n }}{% endblocktrans %}"></button>{% endfor %}</div>
   {% endif %}
 </div>

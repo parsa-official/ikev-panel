@@ -17,7 +17,7 @@ FOLDERS = [
 # last step.
 LAYOUT = {
     "ios-brooog": ["install", "add", "fill", "connect"],
-    "ios-profile": ["safari", "download", "install", "install", "install", "install", "install", "install", "enable"],
+    "ios-profile": ["download", "download", "install", "install", "install", "install", "install", "install", "enable"],
     "android-strongswan": [None, "cert", "cert", "cert", "cert", "cert", "connect", "connect"],  # 01: not used (too big, adds nothing)
     "android-brooog": ["fill", "fill", "ca", "connect"],
 }

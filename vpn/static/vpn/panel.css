@@ -482,8 +482,8 @@ body.public { padding-bottom: var(--s6); }
   background: color-mix(in srgb, var(--card) 88%, transparent); color: var(--ink); font-size: 26px; line-height: 1; cursor: pointer;
   display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .garrow:disabled { opacity: .3; cursor: default; }
-.garrow.prev { inset-inline-start: 8px; } .garrow.next { inset-inline-end: 8px; }
-[dir="rtl"] .garrow { transform: scaleX(-1); }
+.garrow.prev { inset-inline-start: 8px; } .garrow.next { inset-inline-end: 8px; }  /* the chevron characters point outward */
+.garrow[hidden] { display: none; }
 .gdots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .gdots button { width: 8px; height: 8px; padding: 0; border-radius: 50%; border: 0; background: var(--line); cursor: pointer; }
 .gdots button.on { background: var(--brand, #0f766e); width: 20px; border-radius: 4px; }
@@ -529,6 +529,9 @@ body.public { padding-bottom: var(--s6); }
 .su-body { min-width: 0; padding-top: 3px; }
 .su-text { margin: 0 0 var(--s2); line-height: 1.7; }
 .su-body > :last-child { margin-bottom: 0; }
+.su-sub { margin: 0 0 var(--s2); padding-inline-start: 1.4em; line-height: 1.7; display: flex; flex-direction: column; gap: 2px; }
+.su-sub li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+[dir="rtl"] .su-sub { list-style: persian; }
 .su-note, .su-tip { margin: var(--s2) 0 0; font-size: .88rem; color: var(--muted); line-height: 1.6; }
 .su-card > .su-note, .su-card > .su-tip { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px dashed var(--line); }
 .su-val { margin: 0 0 var(--s2); padding: 4px 4px 4px var(--s3); padding-inline: var(--s3) 4px; background: var(--card-2); border: 1px solid var(--line);
