@@ -203,13 +203,13 @@ class StepTests(Users):
 
     def test_ios_app_steps_with_values_and_store_button(self):
         m = self.method(self.ali, "ios-brooog")
-        self.assertEqual(self.step_keys(m), ["install", "ca", "add", "fill", "connect"])  # the fake server has its own CA
+        self.assertEqual(self.step_keys(m), ["install", "add", "fill", "connect"])  # no certificate step, even with an own CA
         self.assertEqual(self.values(m), {"Server": self.server, "Username": "ali", "Password": "123456"})
         get = m["steps"][0]["parts"][1]
         self.assertEqual((get["t"], get["store"], get["store_url"], get["icon"], get["apk"]),
                          ("get", "apple", "https://apps.apple.com/us/app/ikev2/id1542583818", "ikev2", None))
-        buttons = [b for s in m["steps"] for p in s["parts"] if p["t"] == "buttons" for b in p["buttons"]]
-        self.assertEqual(buttons[0]["url"], "/ca.mobileconfig")
+        self.assertEqual([b for s in m["steps"] for p in s["parts"] if p["t"] == "buttons" for b in p["buttons"]], [])
+        self.assertNotIn("ca.mobileconfig", json.dumps(m, default=str))
         self.assertIn("Need a server", m["after"][0]["text"])
 
     def test_without_own_ca_there_is_no_certificate_step(self):
@@ -287,7 +287,7 @@ class PublicGuideTests(Users):
         values = self.values(d["ios"]["methods"][0])
         self.assertEqual(set(values.values()), {None})
         html = self.page(None, IPHONE)
-        self.assertIn('href="/ca.mobileconfig"', html)
+        self.assertNotIn('href="/ca.mobileconfig"', html)  # the IKEv2 app needs no certificate; the profile has the CA inside
         self.assertIn("Use the 📲 Setup link in your message", html)  # in place of the per-user profile
         self.assertIn('href="/ca"', self.page(None, ANDROID))
 
@@ -347,7 +347,7 @@ class StepPictureTests(Users):
         self.assertIn("Tap Import", step)
         other = re.search(r'data-step-key="install">(.*?)</li>', html, re.S).group(1)
         self.assertNotIn("/g/img/", other)  # other steps keep the pictures shipped with the panel
-        self.assertIn("/static/vpn/guide/android-strongswan/install-1.webp", html)
+        self.assertIn("/static/vpn/guide/android-strongswan/connect-1.webp", html)
 
     def test_slots_are_checked(self):
         for device, step in (("android-strongswan", "nope"), ("ios-brooog", ""), ("iphone_app", ""), ("other", "install")):

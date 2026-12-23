@@ -138,19 +138,24 @@ class DownloadButtonTests(Users):
             self.assertIn("Direct download (APK)", ss)
             self.assertIn("v2.7.0", ss)
             self.assertIn("If the phone asks, allow installing from this source", ss)
-            self.assertIn("Open source (GPL)", ss)
-            self.assertIn("https://github.com/strongswan/strongswan", ss)
+            self.assertNotIn("Android app file", ss)  # one label on the APK badge
+            self.assertNotIn("GPL", ss)  # the GPL line is in the page footer, not in a step
+            page = self.page(user, ANDROID)
+            foot = page[page.index('class="small center muted su-gpl"'):]
+            self.assertIn('strongSwan: open source (GPL) · <a href="https://github.com/strongswan/strongswan"', foot)
+            self.assertIn(">source</a>", foot)
             self.assertIn("strongswan-192.webp", ss)  # the icon next to the buttons
             other = html[html.index("su-other"):]
             self.assertIn('href="/apk/ikev2.apk" download data-test="apk-ikev2"', other)
             self.assertIn(setup.PLAY_IKEV2_URL, other)
             self.assertIn("v2.7.8", other)
-            self.assertNotIn("Open source (GPL)", other)  # the GPL line is strongSwan's only
+            self.assertNotIn("GPL", other)
 
     def test_persian_labels(self):
         html = pane(self.page(self.ali, ANDROID, lang="fa"), "android")
         self.assertIn("دانلود مستقیم (APK)", html)
         self.assertIn("اگه گوشی پرسید، اجازه‌ی نصب از این منبع رو بده", html)
+        self.assertIn("strongSwan: متن‌باز (GPL) · ", self.page(self.ali, ANDROID, lang="fa"))
 
     def test_iphone_keeps_only_the_app_store(self):
         html = pane(self.page(self.ali, IPHONE), "ios")
@@ -212,8 +217,13 @@ class DefaultPictureTests(Users):
         html = self.page(self.ali, IPHONE)
         self.assertIn(self.DEFAULT, step_html(html, "add"))
         self.assertIn("/static/vpn/guide/ios-ikev2/fill-1.webp", step_html(html, "fill"))
+        self.assertIn("/static/vpn/guide/ios-ikev2/install-1.webp", step_html(html, "install"))
+        self.assertIn("/static/vpn/guide/ios-ikev2/connect-1.webp", step_html(html, "connect"))
         android = pane(self.page(self.ali, ANDROID), "android")
-        self.assertIn("/static/vpn/guide/android-strongswan/install-1.webp", step_html(android, "install"))
+        install = step_html(android, "install")  # strongSwan step 1: icon, badges and the small line, no picture
+        self.assertNotIn("/static/vpn/guide/", install)
+        self.assertNotIn("data-carousel", install)
+        self.assertIn("/static/vpn/guide/android-strongswan/connect-1.webp", step_html(android, "connect"))
 
     def test_uploaded_picture_replaces_the_default_and_reset_brings_it_back(self):
         r = self.client.post(reverse("api_guide"), {"device": "ios-brooog", "step": "add", "file": io.BytesIO(png(300, 200))})
@@ -281,7 +291,7 @@ class ImportAssetsTests(Users):
     def test_dry_run_changes_nothing(self):
         out = self.run_cmd(str(self.make_source(self.tmp / "assets")), "--dry-run", "--images")
         self.assertIn("would import strongswan 2.7.0", out)
-        self.assertIn("would add shot-1.png -> ios-brooog / add", out)
+        self.assertIn("would add shot-1.png -> ios-brooog / install", out)
         self.assertIn("Dry run: nothing was changed.", out)
         self.assertFalse(AppFile.objects.exists())
         self.assertFalse(GuideImage.objects.exists())
@@ -293,7 +303,8 @@ class ImportAssetsTests(Users):
         steps = list(GuideImage.objects.filter(device="ios-profile").order_by("step", "position").values_list("step", flat=True))
         self.assertEqual(sorted(steps), sorted(["safari", "download"] + ["install"] * 6 + ["enable"]))
         self.assertEqual(list(GuideImage.objects.filter(device="ios-brooog").values_list("step", flat=True).order_by("step")),
-                         ["add", "connect", "fill"])
+                         ["add", "fill", "install"])  # 3 shots in this fake folder: the 4th step (connect) gets none
+        self.assertFalse(GuideImage.objects.filter(device="android-strongswan", step="install").exists())  # shot 1 is not used
         self.assertEqual(GuideImage.objects.filter(device="android-strongswan", step="cert").count(), 5)
         self.assertEqual(len(list((self.tmp / "guide").iterdir())), GuideImage.objects.count())
 

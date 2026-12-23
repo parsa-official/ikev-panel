@@ -152,9 +152,9 @@ class Command(BaseCommand):
             return
         for folder in folders:
             method, _static = guide_assets.method_of(folder.name)
-            files = sorted((f for f in folder.iterdir() if f.suffix.lower() in guide_assets.IMAGE_SUFFIXES),
-                           key=lambda f: guide_assets.natural(f.name))
+            files = guide_assets.image_files(folder)
             plan = [(guide_assets.step_for(method, i), f) for i, f in enumerate(files)]
+            plan = [(step, f) for step, f in plan if step is not None]  # screenshots the layout leaves out
             if dry_run:
                 for step, f in plan:
                     self.stdout.write("would add %s -> %s / %s" % (f.name, method, step))

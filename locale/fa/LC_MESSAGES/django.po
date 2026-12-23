@@ -145,7 +145,7 @@ msgstr "(اتصال‌ها یه لحظه قطع می‌شن)"
 msgid "(connections drop for a moment)."
 msgstr "(اتصال‌ها یه لحظه قطع می‌شن)."
 
-#: vpn/setup.py:283
+#: vpn/setup.py:277
 msgid "(from your message)"
 msgstr "(داخل پیامت)"
 
@@ -200,7 +200,7 @@ msgstr "درخواست ساخت کلید جدید ثبت شد. تا یکی دو 
 msgid "A new link was made. The old link no longer works."
 msgstr "لینک جدید ساخته شد. لینک قبلی دیگه کار نمی‌کنه."
 
-#: vpn/setup.py:231
+#: vpn/setup.py:225
 msgid ""
 "A second window for installing a certificate appears. That's normal, it's "
 "your account's: OK / Install."
@@ -277,7 +277,7 @@ msgstr "اضافه به یوزر موجود"
 msgid "Add to panel"
 msgstr "اضافه به پنل"
 
-#: vpn/setup.py:42
+#: vpn/setup.py:41
 msgid "Add VPN Connection"
 msgstr "Add VPN Connection"
 
@@ -351,10 +351,6 @@ msgstr ""
 #: vpn/delivery.py:104 vpn/delivery.py:121
 msgid "Android 11 and newer"
 msgstr "اندروید ۱۱ و جدیدتر"
-
-#: vpn/templates/vpn/_setup_parts.html:23
-msgid "Android app file"
-msgstr "فایل برنامه اندروید"
 
 #: vpn/message.py:89
 msgid "Android certificate"
@@ -499,7 +495,7 @@ msgstr "حواست باشه:"
 msgid "Certificate"
 msgstr "گواهی"
 
-#: vpn/setup.py:48
+#: vpn/setup.py:47
 msgid "Certificate window (certificate login)"
 msgstr "پنجره‌ی گواهی (ورود با فایل)"
 
@@ -557,7 +553,7 @@ msgstr "بستن"
 msgid "Computer"
 msgstr "کامپیوتر"
 
-#: vpn/setup.py:43 vpn/setup.py:48 vpn/setup.py:50
+#: vpn/setup.py:42 vpn/setup.py:47 vpn/setup.py:49
 msgid "Connect"
 msgstr "اتصال"
 
@@ -622,7 +618,7 @@ msgstr "کپی لینک مشتری"
 msgid "Copy failed"
 msgstr "کپی نشد"
 
-#: vpn/setup.py:206 vpn/templates/vpn/_bulk_table.html:17
+#: vpn/setup.py:200 vpn/templates/vpn/_bulk_table.html:17
 #: vpn/templates/vpn/_delivery.html:23
 msgid "Copy link"
 msgstr "کپی لینک"
@@ -839,7 +835,7 @@ msgstr ""
 "فایل %(file)s رو دانلود و باز کن. وقتی گوشی گفت یه پروفایل دانلود شد، توی "
 "تنظیمات ← General ← VPN & Device Management نصبش کن."
 
-#: vpn/setup.py:244
+#: vpn/setup.py:238
 msgid "Download certificate"
 msgstr "دانلود گواهی"
 
@@ -851,11 +847,11 @@ msgstr "دانلود پروفایل آیفون"
 msgid "Download on the"
 msgstr "Download on the"
 
-#: vpn/setup.py:44
+#: vpn/setup.py:43
 msgid "Download the profile"
 msgstr "دانلود پروفایل"
 
-#: vpn/setup.py:243
+#: vpn/setup.py:237
 msgid ""
 "Download the server certificate file and, when the app asks for the server "
 "certificate, pick this file."
@@ -933,7 +929,7 @@ msgstr "فعال باشد"
 msgid "English always shows Gregorian dates."
 msgstr "انگلیسی همیشه تاریخ میلادی نشون می‌ده."
 
-#: vpn/setup.py:233
+#: vpn/setup.py:227
 msgid "Enter the password while importing:"
 msgstr "رمز رو موقع Import وارد کن:"
 
@@ -1051,12 +1047,12 @@ msgstr ""
 "اگه خواست، اعتماد کامل بهش رو روشن کن: تنظیمات ← General ← About ← "
 "Certificate Trust Settings."
 
-#: vpn/setup.py:228
+#: vpn/setup.py:222
 msgid ""
 "If it doesn't open from the notification, open it from Chrome's Downloads."
 msgstr "اگه از اعلان باز نشد، از Downloads کروم بازش کن."
 
-#: vpn/templates/vpn/_setup_parts.html:26
+#: vpn/templates/vpn/_setup_parts.html:24
 msgid "If the phone asks, allow installing from this source"
 msgstr "اگه گوشی پرسید، اجازه‌ی نصب از این منبع رو بده"
 
@@ -1074,7 +1070,7 @@ msgstr ""
 "اگه برای هر نفر انقضا و حجم می‌خوای، یوزر «نام کاربری و رمز» یا «فایل» بساز "
 "و PSK رو به کسی نده."
 
-#: vpn/setup.py:201
+#: vpn/setup.py:195
 msgid "Ignore the 'Need a server' banner inside the app, you don't need it."
 msgstr "بنر \"Need a server\" داخل اپ رو نادیده بگیر، لازم نیست."
 
@@ -1087,11 +1083,11 @@ msgstr "اپ IKEv2"
 msgid "IKEv2 Panel"
 msgstr "پنل IKEv2"
 
-#: vpn/setup.py:227
+#: vpn/setup.py:221
 msgid "Import account"
 msgstr "وارد کردن اکانت"
 
-#: vpn/setup.py:46
+#: vpn/setup.py:45
 msgid "Import the account"
 msgstr "وارد کردن اکانت"
 
@@ -1109,41 +1105,29 @@ msgstr ""
 "Machine ← «Place all certificates in the following store» ← Trusted Root "
 "Certification Authorities."
 
-#: vpn/setup.py:194
-msgid "Install certificate"
-msgstr "نصب گواهی"
-
 #: vpn/templates/vpn/_delivery.html:18
 msgid "Install on iPhone"
 msgstr "نصب روی آیفون"
 
-#: vpn/setup.py:211
+#: vpn/setup.py:205
 msgid "Install profile"
 msgstr "نصب پروفایل"
 
-#: vpn/setup.py:46
+#: vpn/setup.py:45
 msgid "Install strongSwan"
 msgstr "نصب strongSwan"
 
-#: vpn/setup.py:41 vpn/setup.py:49
+#: vpn/setup.py:41 vpn/setup.py:48
 msgid "Install the app"
 msgstr "نصب برنامه"
 
-#: vpn/setup.py:189 vpn/setup.py:239
+#: vpn/setup.py:187 vpn/setup.py:233
 msgid "Install the IKEv2 app:"
 msgstr "اپ IKEv2 رو نصب کن:"
 
-#: vpn/setup.py:45
+#: vpn/setup.py:44
 msgid "Install the profile"
 msgstr "نصب پروفایل"
-
-#: vpn/setup.py:192
-msgid ""
-"Install the server certificate once: tap «Install certificate» → Allow → "
-"open Settings → «Profile Downloaded» at the top → Install."
-msgstr ""
-"گواهی سرور رو یک بار نصب کن: «نصب گواهی» رو بزن ← Allow ← برو Settings ← "
-"بالای صفحه «Profile Downloaded» ← Install."
 
 #: vpn/templates/vpn/_delivery.html:58
 msgid ""
@@ -1153,7 +1137,7 @@ msgstr ""
 "برنامه strongSwan را از Google Play نصب کنید و این فایل را با آن باز کنید. "
 "کل پروفایل VPN اضافه می‌شود."
 
-#: vpn/setup.py:222
+#: vpn/setup.py:216
 msgid "Install the strongSwan app:"
 msgstr "اپ strongSwan رو نصب کن:"
 
@@ -1312,7 +1296,7 @@ msgstr "ساختن لینک جدید"
 msgid "Make a new link? The old link will stop working."
 msgstr "لینک جدید ساخته بشه؟ لینک قبلی دیگه کار نمی‌کنه."
 
-#: vpn/setup.py:197
+#: vpn/setup.py:191
 msgid "Make sure «Password (EAP)» is selected."
 msgstr "گزینه‌ی «Password (EAP)» انتخاب باشه."
 
@@ -1594,7 +1578,7 @@ msgstr "فقط تصویرهای PNG، JPG و WebP را می‌شود بارگذ�
 msgid "Open full screen"
 msgstr "نمایش تمام‌صفحه"
 
-#: vpn/setup.py:44
+#: vpn/setup.py:43
 msgid "Open in Safari"
 msgstr "باز کردن در Safari"
 
@@ -1606,11 +1590,11 @@ msgstr ""
 "تنظیمات ← General ← VPN & Device Management ← VPN ← Add VPN Configuration رو"
 " باز کن."
 
-#: vpn/setup.py:217
+#: vpn/setup.py:211
 msgid "Open Settings → VPN and turn on «%(name)s»."
 msgstr "برو Settings ← VPN و «%(name)s» رو روشن کن."
 
-#: vpn/setup.py:212
+#: vpn/setup.py:206
 msgid ""
 "Open Settings → «Profile Downloaded» at the top → Install → the phone's "
 "passcode → Install."
@@ -1626,11 +1610,11 @@ msgstr ""
 "تنظیمات (Settings) را باز کنید: بالای آن نوشته Profile Downloaded. رویش "
 "بزنید، بعد Install را بزنید و رمز گوشی را وارد کنید."
 
-#: vpn/templates/vpn/_setup_parts.html:27
-msgid "Open source (GPL)"
+#: vpn/templates/vpn/setup.html:50
+msgid "open source (GPL)"
 msgstr "متن‌باز (GPL)"
 
-#: vpn/setup.py:195
+#: vpn/setup.py:189
 msgid "Open the app and tap «Add VPN Connection»."
 msgstr "اپ رو باز کن و «Add VPN Connection» رو بزن."
 
@@ -1705,7 +1689,7 @@ msgstr "پورت پنل"
 msgid "Password"
 msgstr "رمز"
 
-#: vpn/setup.py:47
+#: vpn/setup.py:46
 msgid "Password on import (username/password login)"
 msgstr "رمز هنگام وارد کردن (ورود با نام کاربری و رمز)"
 
@@ -1725,7 +1709,7 @@ msgstr ""
 "به ازای هر آدرس مبدأ. چند مشتری می‌تونن پشت یه آدرس اپراتور موبایل باشن، پس "
 "سخاوتمندانه بذار."
 
-#: vpn/templates/vpn/setup.html:51
+#: vpn/templates/vpn/setup.html:52
 msgid "Picture"
 msgstr "تصویر"
 
@@ -1745,7 +1729,7 @@ msgstr "تصویر حذف شد."
 msgid "Picture moved."
 msgstr "تصویر منتقل شد."
 
-#: vpn/setup.py:51
+#: vpn/setup.py:50
 msgid "Pictures above the steps"
 msgstr "تصویرهای بالای مراحل"
 
@@ -1808,7 +1792,7 @@ msgstr "چاپ یوزرها"
 msgid "Printable version"
 msgstr "نسخه‌ی قابل چاپ"
 
-#: vpn/forms.py:537 vpn/models.py:404 vpn/setup.py:257
+#: vpn/forms.py:537 vpn/models.py:404 vpn/setup.py:251
 msgid "Profile (one file)"
 msgstr "پروفایل (یک فایل)"
 
@@ -1926,7 +1910,7 @@ msgstr "جستجوی نام یا یادداشت"
 msgid "Seen %(ago)s"
 msgstr "دیده شده %(ago)s"
 
-#: vpn/setup.py:246
+#: vpn/setup.py:240
 msgid "Select «Password (EAP)»."
 msgstr "گزینه‌ی «Password (EAP)» رو انتخاب کن."
 
@@ -1956,7 +1940,7 @@ msgstr ""
 "certificate: همون گواهی که الان نصب کردی رو انتخاب کن. CA اون همراهشه و فایل"
 " CA جدا لازم نیست."
 
-#: vpn/setup.py:41 vpn/setup.py:49
+#: vpn/setup.py:48
 msgid "Server certificate (own CA only)"
 msgstr "گواهی سرور (فقط CA اختصاصی)"
 
@@ -1972,7 +1956,7 @@ msgstr "وضعیت سرور"
 msgid "Server uptime"
 msgstr "زمان فعال بودن سرور"
 
-#: vpn/setup.py:42 vpn/setup.py:50
+#: vpn/setup.py:41 vpn/setup.py:49
 msgid "Server, username, password"
 msgstr "سرور، نام کاربری، رمز"
 
@@ -2058,9 +2042,9 @@ msgstr ""
 "حدس زدن رمز رو کند می‌کنه: آدرسی که اتصال جدید زیادی باز کنه برای مدتی رد "
 "می‌شه."
 
-#: vpn/templates/vpn/_setup_parts.html:27
-msgid "Source:"
-msgstr "کد منبع:"
+#: vpn/templates/vpn/setup.html:50
+msgid "source"
+msgstr "کد منبع"
 
 #: vpn/templates/vpn/live.html:35
 msgid "Speed"
@@ -2107,7 +2091,7 @@ msgstr "در حال ساخت روی سرور"
 msgid "Stopped!"
 msgstr "خاموش!"
 
-#: vpn/forms.py:539 vpn/models.py:405 vpn/setup.py:258
+#: vpn/forms.py:539 vpn/models.py:405 vpn/setup.py:252
 msgid "strongSwan app"
 msgstr "اپ strongSwan"
 
@@ -2123,18 +2107,18 @@ msgstr "strongSwan روی سرور خاموشه، پس هیچ‌کس نمی‌ت
 msgid "Swap"
 msgstr "Swap"
 
-#: vpn/setup.py:234
+#: vpn/setup.py:228
 msgid ""
 "Tap the account. The first time, Android asks to allow the VPN connection: "
 "OK. Done."
 msgstr ""
 "روی اکانت بزن. بار اول اندروید اجازه‌ی اتصال VPN رو می‌پرسه: OK. تمام."
 
-#: vpn/setup.py:249
+#: vpn/setup.py:243
 msgid "Tap the connection and allow the VPN."
 msgstr "روی اتصال بزن و اجازه‌ی VPN رو بده."
 
-#: vpn/setup.py:200
+#: vpn/setup.py:194
 msgid ""
 "Tap the connection to connect. The first time, the iPhone asks to add a VPN:"
 " Allow."
@@ -2142,15 +2126,15 @@ msgstr ""
 "روی اتصال بزن تا وصل بشه. بار اول آیفون اجازه‌ی اضافه کردن VPN رو می‌پرسه: "
 "Allow."
 
-#: vpn/setup.py:245
+#: vpn/setup.py:239
 msgid "Tap «Add VPN Connection». Server:"
 msgstr "«Add VPN Connection» رو بزن. Server:"
 
-#: vpn/setup.py:224 vpn/setup.py:226
+#: vpn/setup.py:218 vpn/setup.py:220
 msgid "Tap «Import account» and open it with strongSwan → Import."
 msgstr "«وارد کردن اکانت» رو بزن و با strongSwan باز کن ← Import."
 
-#: vpn/setup.py:208 vpn/setup.py:210
+#: vpn/setup.py:202 vpn/setup.py:204
 msgid "Tap «Install profile» → Allow."
 msgstr "«نصب پروفایل» رو بزن ← Allow."
 
@@ -2364,7 +2348,7 @@ msgid ""
 msgstr ""
 "نسخه فقط می‌تواند حرف انگلیسی، رقم و . _ + - داشته باشد (حداکثر ۴۰ نویسه)."
 
-#: vpn/setup.py:199 vpn/setup.py:248
+#: vpn/setup.py:193 vpn/setup.py:242
 msgid "Then tap Save."
 msgstr "بعد Save رو بزن."
 
@@ -2441,7 +2425,7 @@ msgstr "این نام برای گواهی خود سرور رزرو شده، یه
 msgid "This page is only for you; do not share its link."
 msgstr "این صفحه مخصوص خودته؛ لینکش رو به کسی نده."
 
-#: vpn/setup.py:205
+#: vpn/setup.py:199
 msgid ""
 "This page must be open in Safari. If you opened it in Telegram, tap Open in "
 "Safari in the ••• menu."
@@ -2493,7 +2477,7 @@ msgstr "زمان باقی‌مانده"
 msgid "Time zone"
 msgstr "منطقه‌ی زمانی"
 
-#: vpn/setup.py:218
+#: vpn/setup.py:212
 msgid "To turn it on quickly, use Control Center or the Shortcuts app."
 msgstr "برای روشن کردن سریع، از Control Center یا اپ Shortcuts استفاده کن."
 
@@ -2552,7 +2536,7 @@ msgstr "حجم %(name)s زیاد شد."
 msgid "Traffic reset"
 msgstr "ریست حجم"
 
-#: vpn/setup.py:45
+#: vpn/setup.py:44
 msgid "Turn the VPN on"
 msgstr "روشن کردن VPN"
 
@@ -2568,7 +2552,7 @@ msgstr "دستی خاموش شده"
 msgid "Type a name."
 msgstr "یک نام بنویسید."
 
-#: vpn/setup.py:196
+#: vpn/setup.py:190
 msgid "Type any name. In Server put this:"
 msgstr "یه اسم دلخواه بنویس. توی Server این رو بذار:"
 
@@ -2667,7 +2651,7 @@ msgstr "فقط حروف انگلیسی و عدد، ۶ تا ۶۴ کاراکتر."
 msgid "Use only English letters and digits."
 msgstr "فقط حروف انگلیسی و عدد."
 
-#: vpn/setup.py:184
+#: vpn/setup.py:182
 msgid ""
 "Use the 📲 Setup link in your message for this step: it has your own file."
 msgstr ""
@@ -2789,7 +2773,7 @@ msgstr "در انتظار اعمال ⏳"
 msgid "Weekly"
 msgstr "هفتگی"
 
-#: vpn/setup.py:214
+#: vpn/setup.py:208
 msgid "When it asks for the VPN password, enter:"
 msgstr "وقتی رمز VPN رو خواست، این رو وارد کن:"
 

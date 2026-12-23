@@ -16,14 +16,13 @@
     {% endfor %}</div>
   {% elif p.t == "get" %}
     <div class="su-get" data-test="get-{{ p.icon }}">
-      {% app_icon p.icon 44 %}
+      {% app_icon p.icon 56 %}
       <div class="su-get-btns">
         {% if p.store == "apple" %}<a class="store" href="{{ p.store_url }}" target="_blank" rel="noopener" data-test="store-apple">{% platform_icon "apple" %}<span><small>{% trans "Download on the" %}</small><b>App Store</b></span></a>
         {% else %}<a class="store" href="{{ p.store_url }}" target="_blank" rel="noopener" data-test="store-google">{% platform_icon "googleplay" %}<span><small>{% trans "Get it on" %}</small><b>Google Play</b></span></a>{% endif %}
-        {% if p.apk %}<a class="store store-apk" href="{{ p.apk.url }}" download data-test="apk-{{ p.icon }}" aria-label="{% trans '⬇ Direct download (APK)' %}"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.17l3.59-3.58L18 10l-6 6-6-6 1.41-1.41L11 12.17V3zM5 19h14v2H5z"/></svg><span><small>{% trans "Android app file" %}</small><b>{% trans "Direct download (APK)" %}</b></span></a>{% endif %}
+        {% if p.apk %}<a class="store store-apk" href="{{ p.apk.url }}" download data-test="apk-{{ p.icon }}" aria-label="{% trans '⬇ Direct download (APK)' %}"><svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.17l3.59-3.58L18 10l-6 6-6-6 1.41-1.41L11 12.17V3zM5 19h14v2H5z"/></svg><span><b>{% trans "Direct download (APK)" %}</b></span></a>{% endif %}
+        {% if p.apk %}<p class="su-apk-meta">{% if p.apk.version %}<bdi dir="ltr">v{{ p.apk.version }}</bdi> · {% endif %}{{ p.apk.size|size }} · {% trans "If the phone asks, allow installing from this source" %}</p>{% endif %}
       </div>
     </div>
-    {% if p.apk %}<p class="su-apk-meta">{% if p.apk.version %}<bdi dir="ltr">v{{ p.apk.version }}</bdi> · {% endif %}{{ p.apk.size|size }} · {% trans "If the phone asks, allow installing from this source" %}</p>
-      {% if p.gpl %}<p class="su-apk-meta">{% trans "Open source (GPL)" %} · {% trans "Source:" %} <a href="{{ p.gpl }}" target="_blank" rel="noopener" dir="ltr">{{ p.gpl }}</a></p>{% endif %}{% endif %}
   {% endif %}
 {% endfor %}

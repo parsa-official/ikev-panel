@@ -47,6 +47,7 @@
 
 <p class="center su-switch" data-switch {% if not shown %}hidden{% endif %}><button type="button" class="linkish" data-show-tabs>{% trans "Not your device?" %}</button></p>
 <p class="small center">{{ brand_note }}</p>
+{% if gpl_source %}<p class="small center muted su-gpl">strongSwan: {% trans "open source (GPL)" %} · <a href="{{ gpl_source }}" target="_blank" rel="noopener">{% trans "source" %}</a></p>{% endif %}
 
 <dialog class="gfull" id="gfull" aria-label="{% trans 'Picture' %}">
   <button type="button" class="icon-btn gclose" data-close aria-label="{% trans 'Close' %}">✕</button>

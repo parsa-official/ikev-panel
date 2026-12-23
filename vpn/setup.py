@@ -38,8 +38,7 @@ SETTING_TO_METHOD = {"ios": {"brooog": "ios-brooog", "profile": "ios-profile"},
 
 # Settings → Setup guide: the picture slots (method -> steps). Labels are for the admin only.
 SLOTS = {
-    "ios-brooog": [("install", gettext_lazy("Install the app")), ("ca", gettext_lazy("Server certificate (own CA only)")),
-                   ("add", gettext_lazy("Add VPN Connection")), ("fill", gettext_lazy("Server, username, password")),
+    "ios-brooog": [("install", gettext_lazy("Install the app")), ("add", gettext_lazy("Add VPN Connection")), ("fill", gettext_lazy("Server, username, password")),
                    ("connect", gettext_lazy("Connect"))],
     "ios-profile": [("safari", gettext_lazy("Open in Safari")), ("download", gettext_lazy("Download the profile")),
                     ("install", gettext_lazy("Install the profile")), ("enable", gettext_lazy("Turn the VPN on"))],
@@ -168,7 +167,7 @@ class Context:
 
     def get_app(self, app, store):
         """Step 1 of a method with an app: the app icon, the store badge and (Android, when uploaded) the APK badge."""
-        part = {"t": "get", "icon": app, "store": store, "apk": None, "gpl": ""}
+        part = {"t": "get", "icon": app, "store": store, "apk": None}
         if store == "apple":
             part["store_url"] = APP_STORE_URL
             return part
@@ -176,7 +175,6 @@ class Context:
         found = self.apks.get(app)
         if found:
             part["apk"] = {"url": found["url"], "version": found["version"], "size": found["size"]}
-            part["gpl"] = apk.SOURCE_URL if app == "strongswan" else ""
         return part
 
 
@@ -187,11 +185,7 @@ def _from_message():
 # ---------------------------------------------------------------- the four methods
 def _ios_app(c):
     steps = [("install", [_text(_("Install the IKEv2 app:")), c.get_app("ikev2", "apple")])]
-    ca = c.ca_url("ca.mobileconfig")
-    if ca:
-        steps.append(("ca", [_text(_("Install the server certificate once: tap «Install certificate» → Allow → open Settings → "
-                                     "«Profile Downloaded» at the top → Install.")),
-                             _buttons(_button(_("Install certificate"), ca))]))
+    # no server-certificate step here: the app connects without it (tested); the profile method carries the CA itself
     steps.append(("add", [_text(_("Open the app and tap «Add VPN Connection»."))]))
     steps.append(("fill", [_text(_("Type any name. In Server put this:")), c.server(),
                            _text(_("Make sure «Password (EAP)» is selected.")),
@@ -313,4 +307,6 @@ def build(request, user=None, lang="en"):
         platforms[platform] = {"key": platform, "methods": [_method(c, k, lang, k == first) for k in ordered]}
     platforms["windows"] = dict(_windows(c, lang), key="windows")
     detected = platform_from_agent(request.META.get("HTTP_USER_AGENT", ""))
-    return {"platforms": platforms, "detected": detected, "public": c.public}
+    # the GPL line goes in the page footer, only when the panel itself hands out the strongSwan APK
+    gpl = apk.SOURCE_URL if c.apks.get("strongswan") else ""
+    return {"platforms": platforms, "detected": detected, "public": c.public, "gpl_source": gpl}

@@ -17,19 +17,25 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from vpn.guide_assets import IMAGE_SUFFIXES, method_of, natural, step_for  # noqa: E402  (pure Python, no Django)
+from vpn.guide_assets import image_files, method_of, step_for  # noqa: E402  (pure Python, no Django)
 
 STATIC = ROOT / "vpn" / "static" / "vpn"
 MAX_WIDTH = 1080
 QUALITY = 82
 
 # areas with the Brooog name / logo, in the ORIGINAL pixels of each IKEv2-app screenshot
-BLUR = {
-    "photo_1_2026-12-23_06-45-32.jpg": [(55, 40, 350, 160), (520, 95, 920, 172), (220, 325, 362, 382), (582, 596, 834, 642),
-                                        (92, 922, 495, 1068)],
-    "photo_2_2026-12-23_06-45-32.jpg": [(55, 35, 350, 155), (550, 75, 910, 142), (245, 310, 370, 362), (120, 952, 515, 1065)],
-    "photo_3_2026-12-23_06-45-32.jpg": [(50, 35, 335, 150), (225, 310, 350, 362), (98, 952, 492, 1065)],
-    "photo_2_2026-12-23_06-45-32 part 2.png": [(45, 20, 370, 145), (620, 78, 842, 152)],
+BLUR = {  # "<method>/<file>": boxes
+    # iPhone, IKEv2 app (guide-assets/IOS - IKEV2/new/, 4 screenshots)
+    "ios-brooog/01.jpg": [(295, 300, 435, 340), (920, 785, 1110, 835)],
+    "ios-brooog/02.png": [(245, 145, 470, 195), (755, 315, 915, 378), (608, 918, 1075, 1082)],
+    "ios-brooog/03.png": [(235, 98, 440, 145), (228, 270, 360, 325), (80, 983, 526, 1108)],
+    "ios-brooog/04.png": [(915, 180, 1100, 230), (106, 872, 598, 1020)],
+    # Android, IKEv2 app (the older iPhone screenshots + one Android screen)
+    "android-brooog/photo_1_2026-12-23_06-45-32.jpg": [(55, 40, 350, 160), (520, 95, 920, 172), (220, 325, 362, 382),
+                                                       (582, 596, 834, 642), (92, 922, 495, 1068)],
+    "android-brooog/photo_2_2026-12-23_06-45-32.jpg": [(55, 35, 350, 155), (550, 75, 910, 142), (245, 310, 370, 362), (120, 952, 515, 1065)],
+    "android-brooog/photo_3_2026-12-23_06-45-32.jpg": [(50, 35, 335, 150), (225, 310, 350, 362), (98, 952, 492, 1065)],
+    "android-brooog/photo_2_2026-12-23_06-45-32 part 2.png": [(45, 20, 370, 145), (620, 78, 842, 152)],
 }
 ICONS = {"ikev2": re.compile(r"^ikev2\.(png|jpe?g|webp)$", re.I), "strongswan": re.compile(r"^strongswan\.(png|jpe?g|webp)$", re.I)}
 
@@ -60,7 +66,7 @@ def guide(src):
         if not match:
             continue
         method, asset = match
-        files = sorted((f for f in folder.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES), key=lambda f: natural(f.name))
+        files = image_files(folder)
         target = out_root / asset
         target.mkdir(parents=True, exist_ok=True)
         for old in target.glob("*.webp"):
@@ -69,9 +75,12 @@ def guide(src):
         steps = manifest.setdefault(method, {})
         for i, f in enumerate(files):
             step = step_for(method, i)
+            if step is None:  # this screenshot is not used
+                print("%-20s %-10s <- %s" % (method, "(not used)", f.name))
+                continue
             counts[step] = counts.get(step, 0) + 1
             im = flat_rgb(Image.open(f))
-            im = blur(im, BLUR.get(f.name, []))
+            im = blur(im, BLUR.get("%s/%s" % (method, f.name), []))
             if im.width > MAX_WIDTH:
                 im = im.resize((MAX_WIDTH, round(im.height * MAX_WIDTH / im.width)), Image.LANCZOS)
             name = "%s-%d.webp" % (step, counts[step])

@@ -282,14 +282,14 @@ test('setup guide: a picture on a step shows next to that step on /g', async ({ 
   await expect(shown).toHaveCount(1)
   await expect(page.locator('#su-android [data-step-key=import] figcaption')).toContainText('Tap Import')
   // the other steps keep the pictures shipped with the panel
-  await expect(page.locator('#su-android [data-step-key=install] [data-carousel] img[src*="/static/vpn/guide/android-strongswan/install-1.webp"]')).toHaveCount(1)
-  await expect(page.locator('#su-android [data-step-key=install] img[src*="/g/img/"]')).toHaveCount(0)
+  await expect(page.locator('#su-android [data-step-key=connect] [data-carousel] img[src*="/static/vpn/guide/android-strongswan/connect-1.webp"]')).toHaveCount(1)
+  await expect(page.locator('#su-android [data-step-key=connect] img[src*="/g/img/"]')).toHaveCount(0)
   // a step with default pictures: «Replace» with an own picture, then «Reset to default»
   await page.goto('/settings')
   await box.locator('[data-test=guide-method] label:has(input[value=android-strongswan])').click()
-  const inst = box.locator('[data-test=guide-step-install]')
+  const inst = box.locator('[data-test=guide-step-connect]')
   await expect(inst.locator('[data-test=uses-default]')).toBeVisible()
-  await expect(inst.locator('[data-test=guide-defaults] img')).toHaveCount(1)
+  await expect(inst.locator('[data-test=guide-defaults] img')).toHaveCount(2)
   await page.screenshot({ path: `${SHOTS}/settings-guide-defaults-1280-en.png`, fullPage: true })
   const chooser2 = page.waitForEvent('filechooser')
   await inst.getByRole('button', { name: /Replace/ }).click()
@@ -298,7 +298,7 @@ test('setup guide: a picture on a step shows next to that step on /g', async ({ 
   await expect(inst.locator('[data-test=guide-defaults]')).toHaveCount(0)
   await inst.locator('[data-test=reset-default]').click()
   await page.locator('.ant-modal-confirm-btns .ant-btn-dangerous').click()
-  await expect(inst.locator('[data-test=guide-defaults] img')).toHaveCount(1)
+  await expect(inst.locator('[data-test=guide-defaults] img')).toHaveCount(2)
   await expect(inst.locator('.gitem')).toHaveCount(0)
   // clean up so the other runs start the same
   await page.goto('/settings')
@@ -363,13 +363,39 @@ test('setup page /i/<token> at 390 px as iPhone and Android, EN + FA', async ({ 
           await expect(install.locator('[data-test=apk-strongswan]'), tag).toBeVisible()
           await expect(install.locator('[data-test=apk-strongswan]'), tag).toContainText(lang === 'fa' ? 'دانلود مستقیم (APK)' : 'Direct download (APK)')
           await expect(install.locator('.su-apk-meta').first(), tag).toContainText('v2.7.0')
-          await expect(install, tag).toContainText('github.com/strongswan/strongswan')
-          const [a, b] = [await install.locator('[data-test=store-google]').boundingBox(), await install.locator('[data-test=apk-strongswan]').boundingBox()]
-          expect(Math.abs(a.height - b.height), `${tag} same height`).toBeLessThanOrEqual(1)
+          await expect(install, tag).not.toContainText('GPL')  // the GPL line is in the footer
+          await expect(p.locator('.su-gpl'), tag).toContainText('strongSwan')
+          await expect(p.locator('.su-gpl a'), tag).toHaveAttribute('href', 'https://github.com/strongswan/strongswan')
+          await expect(install.locator('[data-test=apk-strongswan] small'), tag).toHaveCount(0)  // one label only
+          await expect(install.locator('img[src*="/static/vpn/guide/"]'), tag).toHaveCount(0)  // no picture on strongSwan step 1
         } else {
           await expect(install.locator('[data-test=store-apple]'), tag).toBeVisible()
           await expect(install.locator('[data-test^=apk-]'), tag).toHaveCount(0)
+          await expect(pane.locator('.su-main [data-step-key=ca]'), tag).toHaveCount(0)  // no certificate step in the IKEv2 app
         }
+        // [icon] [badge] [badge]: same height as the icon, natural width, on the icon's row, from the start side
+        const icon = await install.locator('.su-get > .app-ico').boundingBox()
+        const badges = install.locator('.su-get .store')
+        for (let i = 0; i < await badges.count(); i++) {
+          const b = await badges.nth(i).boundingBox()
+          expect(Math.abs(b.height - icon.height), `${tag} badge ${i} height`).toBeLessThanOrEqual(1)
+          expect(b.width, `${tag} badge ${i} width`).toBeGreaterThanOrEqual(170)
+          expect(b.width, `${tag} badge ${i} width`).toBeLessThanOrEqual(230)
+          if (i === 0) {
+            expect(Math.abs(b.y - icon.y), `${tag} first badge on the icon's row`).toBeLessThanOrEqual(1)
+            if (lang === 'fa') expect(b.x + b.width, `${tag} start side`).toBeLessThan(icon.x)
+            else expect(b.x, `${tag} start side`).toBeGreaterThan(icon.x + icon.width)
+            expect(Math.abs(b.x - (lang === 'fa' ? icon.x - 10 - b.width : icon.x + icon.width + 10)), `${tag} next to the icon`).toBeLessThanOrEqual(2)
+          }
+        }
+        // step pictures are previews: at most ~300 px wide and 420 px high on a phone
+        for (const img of await pane.locator('.su-main .gimg img').all()) {
+          const r = await img.boundingBox()
+          if (!r) continue
+          expect(r.width, `${tag} picture width`).toBeLessThanOrEqual(300)
+          expect(r.height, `${tag} picture height`).toBeLessThanOrEqual(421)
+        }
+        await pane.locator('.su-main').screenshot({ path: `${SHOTS}/setup-390-${platform}-card-${lang}-${theme}.png` })
         await expect.poll(() => p.evaluate(() => [...document.querySelectorAll('.su-pane.on .su-main .app-ico img')]
           .every((i) => i.complete && i.naturalWidth > 0)), { message: `${tag} icons` }).toBe(true)
         await install.screenshot({ path: `${SHOTS}/setup-390-${platform}-step1-${lang}-${theme}.png` })

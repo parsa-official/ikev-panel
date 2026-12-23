@@ -118,7 +118,7 @@ class PublicRouteTests(Users):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r["X-Robots-Tag"], "noindex, nofollow, noarchive")
         html = r.content.decode()
-        for needle in ("iPhone / iPad", "Android", "Windows", "Add VPN Connection", 'href="/ca"', 'href="/ca.mobileconfig"', 'href="/ca.cer"'):
+        for needle in ("iPhone / iPad", "Android", "Windows", "Add VPN Connection", 'href="/ca"', 'href="/ca.cer"'):
             self.assertIn(needle, html)
         for secret in ("123456", "654321", self.ali.token, self.bob.p12_password or "nope-nope"):
             self.assertNotIn(secret, html)
