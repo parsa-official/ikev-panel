@@ -124,7 +124,7 @@ Defaults are 12 per minute with a burst of 24, which is generous for many custom
 
 ## The delivery card and the customer link
 
-After creating a user (and from the **Card** button of any user) a card opens with a tab for every device the customer has a login for. It shows the details with copy buttons and **step-by-step setup for the device's built-in VPN client**, no extra app needed:
+After creating a user (and from the **Share** button of any user: users table, user page, actions menu) the «Share with the customer» window opens with a tab for every device the customer has a login for. It shows the details with copy buttons and **step-by-step setup for the device's built-in VPN client**, no extra app needed. On phones a «Share…» button opens the phone's own share sheet (Telegram, WhatsApp…) with the message in the chosen language and the setup QR code as a PNG; on desktop it is hidden and the copy buttons are used:
 
 - **iPhone / iPad / Mac:** install `ca.mobileconfig` (only when the server has its own CA), turn on full trust if asked (Settings → General → About → Certificate Trust Settings), then Settings → General → VPN & Device Management → VPN → Add VPN Configuration: Type IKEv2, Server = Remote ID = the server address, Local ID empty, User Authentication = Username.
 - **Android 11+ with username and password:** install `ca.pem` as a CA certificate, then add a VPN of type IKEv2/IPSec MSCHAPv2 (server address and server identifier = the server address).
@@ -163,7 +163,7 @@ For a Telegram bot: `GET /api/users/<id>/message/?lang=en|fa&format=telegram|pla
 | `/ca` | the server CA `ca.pem` (`application/x-x509-ca-cert`, download), only with CERT=own-ca |
 | `/ca.mobileconfig`, `/ca.cer` | the CA for Apple devices / Windows |
 | `/g` | the setup page without account data (below) |
-| `/apk/strongswan.apk` | the strongSwan APK uploaded in Settings (404 until then) |
+| `/apk/strongswan.apk`, `/apk/ikev2.apk` | the Android app files uploaded in Settings or imported with `import_assets` (404 until then) |
 
 New status links have a 10-character token (base62 from `secrets`, about 59 bits, together with the per-address rate limit). Links made before v2.1 (43 characters) keep working. «Shorten link» (user menu, user page, and a bulk action for selected users) issues a short token. **The old link stops working**, so send the customer the new one.
 
@@ -183,12 +183,23 @@ New status links have a 10-character token (base62 from `secrets`, about 59 bits
 |---|---|---|
 | iPhone | **IKEv2 app** (default) | App Store button → install the server certificate once (`/ca.mobileconfig`, only with CERT=own-ca) → «Add VPN Connection» → Server / «Password (EAP)» / Username / Password, each with a copy button → connect. Note: ignore the app's "Need a server" banner. |
 | iPhone | **Profile (one file)** | open in Safari (copy-link button) → «Install profile» (`/s/<token>/NAME.mobileconfig`) → Settings → Profile Downloaded → Install → Settings → VPN, turn on «brand». |
-| Android | **strongSwan app** (default) | «Direct download» (the uploaded APK, with version, SHA-256 and the GPL source line) or Google Play → «Import account» (`/s/<token>/NAME.sswan`). A certificate login gets a passwordless copy of its certificate inside the profile, so nothing is typed (only a "second window to install a certificate: OK" step). A password login gets "type the password while importing". → connect. |
+| Android | **strongSwan app** (default) | Google Play or «⬇ Direct download (APK)» (when uploaded; version, size, the «install from this source» hint and the GPL source line) → «Import account» (`/s/<token>/NAME.sswan`). A certificate login gets a passwordless copy of its certificate inside the profile, so nothing is typed (only a "second window to install a certificate: OK" step). A password login gets "type the password while importing". → connect. |
 | Android | **IKEv2 app** | Google Play button → server certificate file (`/ca`, own CA only; the import flow in that app still has to be checked on a phone) → Server / «Password (EAP)» / Username / Password → connect. |
 
 Methods a login can't use are left out (a certificate-only customer gets only strongSwan; the iPhone tab then says the account is for Android). Customers never see the app maker's name: the client app is always «IKEv2 app» (internal keys keep `brooog`).
 
-Settings → **«Setup page»**: the recommended method per platform, and the **brand name** (default "VPN") the VPN gets on the phone, as "{brand}" or "{brand} – {username}" (iPhone profile, strongSwan profile). Settings → **«Android app file»**: upload the official strongSwan APK (checked to be a zip with `AndroidManifest.xml`, at most 40 MB). Its SHA-256 and version (from the file name, or typed) are shown and stored; it is served at `/apk/strongswan.apk` as `application/vnd.android.package-archive`. Without an APK only the Google Play button is shown. The web server runs threaded gunicorn workers, so a slow 40 MB download does not tie up or time out a worker.
+Settings → **«Setup page»**: the recommended method per platform, and the **brand name** (default "VPN") the VPN gets on the phone, as "{brand}" or "{brand} – {username}" (iPhone profile, strongSwan profile). Settings → **«Android app files»**: one APK per app, **strongSwan** (package `org.strongswan.android`) and the **IKEv2 app** (`app.brooog.strongikev2` or `com.brooog.vpn`). Every file is checked: a real APK with a binary `AndroidManifest.xml` (package and version are read from it), the right package, not a split APK (`.apks` / `.xapk` / a lone `base.apk` are refused: they don't install on other phones), at most 120 MB. Package, version and SHA-256 are stored; the files live in `PANEL_DATA_DIR/apk/` (never in git) and are served at `/apk/<app>.apk` as `application/vnd.android.package-archive`, rate limited. Step 1 of each Android method shows the Google Play badge and, when the app's APK is there, a «⬇ Direct download (APK)» badge (side by side, stacked on narrow phones) with version · size · «allow installing from this source», and for strongSwan the GPL source line. iPhone methods only have the App Store badge. Each method card shows the app's icon (the profile method a neutral settings mark). The web server runs threaded gunicorn workers, so a slow 100 MB download does not tie up or time out a worker.
+
+**Importing the APKs on the server** (the files are too big for some browser uploads through a proxy): copy your `guide-assets.zip` (or folder) to the server and run
+
+```
+sudo ikevpanel-manage --as-root import_assets /root/guide-assets.zip --dry-run   # check only
+sudo ikevpanel-manage --as-root import_assets /root/guide-assets.zip
+```
+
+It finds every `.apk` in the zip, recognises the app by its package name, checks it exactly like an upload, stores it and prints the version and SHA-256. Split APKs and unknown apps are skipped with a clear message. `--as-root` is needed to read `/root`; the imported files are handed to the web user. `--images` also imports the screenshots as your own pictures (replacing yours on those steps); usually not needed, because the panel ships them as defaults.
+
+**Default guide pictures.** The panel ships step pictures for the four methods (`vpn/static/vpn/guide/<method>/<step>-<n>.webp`, WebP, at most 1080 px wide, no metadata; the IKEv2-app screenshots have the app maker's name blurred). A step shows your own pictures when it has any, otherwise the defaults. Settings → Setup guide marks steps that use defaults and offers «Replace» and «Reset to default». They are rebuilt from a local `guide-assets` folder (git-ignored) with `venv/bin/python deploy/tools/build_guide_defaults.py guide-assets`.
 
 Settings → **«Setup guide»**: pictures per method **and per step**, so each picture appears next to its step (a step without one shows only text); Windows has its pictures above the steps. Upload PNG/JPG/WebP (at most 3 MB each, checked to be real images), reorder within a step (drag or arrows), captions in English and Persian, delete. They are re-encoded without metadata, shrunk to at most 1280 px wide, saved as JPEG in `PANEL_DATA_DIR/guide/` and served with a one-year cache. Pictures of the v2.1 guide are listed as «Pictures of the previous guide» until you move each to a step or delete it.
 
@@ -212,7 +223,7 @@ The customer's own page (`/s/<token>/`) needs no login, has no link to the admin
 ## Settings
 
 - **Panel access:** current address, port and protocol. Choose a new port and address; **it shows the address you must open before you apply, and asks to confirm**. The worker edits `/etc/ikevpanel.env` (port, allowed hosts, CSRF origins), updates the firewall and restarts `ikevpanel-web`. Reserved ports (80, 443, 3000, SSH and the VPN's) and ports another program is using are refused, in the form and again in the worker.
-- **Admin account**, **New users** (username pattern, passwords, defaults: 30 days and 1 device for a new install; an update changes them only if they were still empty), **Message** (extra link lines, default message language, password inside the iPhone profile), **Setup page** (recommended methods, brand name), **Android app file** (strongSwan APK), **Setup guide** (pictures per step), **Brute-force protection**, **Display** (language, theme, time zone, Jalali dates in Persian, customer link base address).
+- **Admin account**, **New users** (username pattern, passwords, defaults: 30 days and 1 device for a new install; an update changes them only if they were still empty), **Message** (extra link lines, default message language, password inside the iPhone profile), **Setup page** (recommended methods, brand name), **Android app files** (strongSwan and IKEv2-app APKs), **Setup guide** (pictures per step), **Brute-force protection**, **Display** (language, theme, time zone, Jalali dates in Persian, customer link base address).
 
 ## Three sign-in methods on the server
 

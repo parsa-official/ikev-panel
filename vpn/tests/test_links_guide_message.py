@@ -122,7 +122,7 @@ class PublicRouteTests(Users):
             self.assertIn(needle, html)
         for secret in ("123456", "654321", self.ali.token, self.bob.p12_password or "nope-nope"):
             self.assertNotIn(secret, html)
-        self.assertNotIn("data-carousel", html)  # no pictures yet: the text guides
+        self.assertNotIn("/g/img/", html)  # no pictures of the admin yet: only those shipped with the panel
 
     def test_guide_language_from_link_and_tab(self):
         r = self.client.get("/g?lang=fa&d=android")
@@ -227,14 +227,16 @@ class GuideImageTests(Users):
 
     def test_pictures_show_on_their_own_step(self):
         self.client.logout()
-        self.assertNotIn("data-carousel", self.client.get("/g?d=iphone").content.decode())
+        before = self.client.get("/g?d=iphone").content.decode()
+        self.assertIn("/static/vpn/guide/ios-ikev2/add-1.webp", re.search(r'data-step-key="add">(.*?)</li>', before, re.S).group(1))
         self.client.login(username="admin", password="x" * 12)
         self.upload(png(300, 600), device="ios-brooog", step="add")
         self.client.logout()
         html = self.client.get("/g?d=iphone").content.decode()
         step = re.search(r'data-step-key="add">(.*?)</li>', html, re.S).group(1)
-        self.assertIn("data-carousel", step)
-        self.assertEqual(html.count("data-carousel"), 1)  # the other steps: text only
+        self.assertIn("/g/img/", step)
+        self.assertNotIn("/static/vpn/guide/ios-ikev2/add-1.webp", step)  # the admin's picture replaces the default
+        self.assertEqual(html.count("/g/img/"), 2)  # only this step (the picture and its full-screen link)
 
 
 # ---------------------------------------------------------------- the message

@@ -9,7 +9,7 @@
         <span class="dot" :class="{ on: d.user.online > 0 }"></span>
       </template>
       <div class="spacer"></div>
-      <a-button v-if="d" type="primary" data-test="open-card" @click="ui.openDelivery(d.user.id)"><SendOutlined /> {{ t('users.card') }}</a-button>
+      <a-button v-if="d" type="primary" data-test="open-share" @click="ui.openDelivery(d.user.id)"><ShareIcon /> {{ t('users.share') }}</a-button>
     </div>
 
     <a-skeleton v-if="!d" active :paragraph="{ rows: 10 }" />
@@ -47,7 +47,7 @@
             <div v-if="qr" class="qr" v-html="qr"></div>
             <div class="grow">
               <p class="muted small">{{ t('delivery.link_warning') }}</p>
-              <a-button block class="mt-s" @click="ui.openDelivery(d.user.id)"><SendOutlined /> {{ t('users.card') }}</a-button>
+              <a-button block class="mt-s" @click="ui.openDelivery(d.user.id)"><ShareIcon /> {{ t('users.share') }}</a-button>
               <a-button v-if="!d.user.short_link" block type="primary" ghost class="mt-s" data-test="shorten" @click="actions.shorten(d.user)"><ScissorOutlined /> {{ t('actions.shorten') }}</a-button>
               <a-button block class="mt-s" @click="regenerate"><SyncOutlined /> {{ t('detail.new_link') }}</a-button>
             </div>
@@ -104,9 +104,10 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
-  ArrowLeftOutlined, CalendarOutlined, CloudUploadOutlined, DeleteOutlined, PoweroffOutlined, ReloadOutlined, ScissorOutlined, SendOutlined, SyncOutlined,
+  ArrowLeftOutlined, CalendarOutlined, CloudUploadOutlined, DeleteOutlined, PoweroffOutlined, ReloadOutlined, ScissorOutlined, SyncOutlined,
 } from '@ant-design/icons-vue'
 import AmountModal from '@/components/AmountModal.vue'
+import ShareIcon from '@/components/ShareIcon.vue'
 import CopyField from '@/components/CopyField.vue'
 import ExpiryBar from '@/components/ExpiryBar.vue'
 import LimitsFields from '@/components/LimitsFields.vue'

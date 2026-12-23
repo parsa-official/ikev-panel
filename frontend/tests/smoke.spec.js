@@ -126,12 +126,12 @@ for (const [w, h] of [[320, 640], [375, 812], [390, 844], [1024, 768], [1440, 90
         // the card on this size
         await page.goto('/users')
         await page.waitForLoadState('networkidle')
-        const cardBtn = page.getByRole('button', { name: lang === 'fa' ? 'کارت' : 'Card', exact: true }).first()
+        const cardBtn = page.getByRole('button', { name: lang === 'fa' ? 'اشتراک‌گذاری' : 'Share', exact: true }).first()
         if (await cardBtn.count()) {
           await cardBtn.click()
           await expect(page.locator('[data-test=delivery]')).toBeVisible()
           await page.waitForTimeout(500) // the opening animation
-          await page.screenshot({ path: `${SHOTS}/card-${w}-${lang}-${theme}.png` })
+          await page.screenshot({ path: `${SHOTS}/share-${w}-${lang}-${theme}.png` })
           await page.keyboard.press('Escape')
         }
       }
@@ -281,7 +281,25 @@ test('setup guide: a picture on a step shows next to that step on /g', async ({ 
   const shown = page.locator('#su-android [data-step-key=import] [data-carousel] img')
   await expect(shown).toHaveCount(1)
   await expect(page.locator('#su-android [data-step-key=import] figcaption')).toContainText('Tap Import')
-  await expect(page.locator('#su-android [data-step-key=install] img')).toHaveCount(0)
+  // the other steps keep the pictures shipped with the panel
+  await expect(page.locator('#su-android [data-step-key=install] [data-carousel] img[src*="/static/vpn/guide/android-strongswan/install-1.webp"]')).toHaveCount(1)
+  await expect(page.locator('#su-android [data-step-key=install] img[src*="/g/img/"]')).toHaveCount(0)
+  // a step with default pictures: «Replace» with an own picture, then «Reset to default»
+  await page.goto('/settings')
+  await box.locator('[data-test=guide-method] label:has(input[value=android-strongswan])').click()
+  const inst = box.locator('[data-test=guide-step-install]')
+  await expect(inst.locator('[data-test=uses-default]')).toBeVisible()
+  await expect(inst.locator('[data-test=guide-defaults] img')).toHaveCount(1)
+  await page.screenshot({ path: `${SHOTS}/settings-guide-defaults-1280-en.png`, fullPage: true })
+  const chooser2 = page.waitForEvent('filechooser')
+  await inst.getByRole('button', { name: /Replace/ }).click()
+  await (await chooser2).setFiles({ name: 'own.png', mimeType: 'image/png', buffer: png })
+  await expect(inst.locator('.gitem')).toHaveCount(1)
+  await expect(inst.locator('[data-test=guide-defaults]')).toHaveCount(0)
+  await inst.locator('[data-test=reset-default]').click()
+  await page.locator('.ant-modal-confirm-btns .ant-btn-dangerous').click()
+  await expect(inst.locator('[data-test=guide-defaults] img')).toHaveCount(1)
+  await expect(inst.locator('.gitem')).toHaveCount(0)
   // clean up so the other runs start the same
   await page.goto('/settings')
   await page.locator('[data-test=guide-manager] [data-test=guide-method] label:has(input[value=android-strongswan])').click()
@@ -338,6 +356,23 @@ test('setup page /i/<token> at 390 px as iPhone and Android, EN + FA', async ({ 
         await expect(pane.locator('details.su-other'), tag).not.toHaveAttribute('open', '')
         expect((await p.content()).replaceAll(PLAY_IKEV2, ''), tag).not.toMatch(/brooog/i)
         if (platform === 'android') await expect(pane.locator('.su-main [data-step-key=cert] .su-val'), tag).toHaveCount(0)  // passwordless copy: nothing to type
+        // step 1: the app icon, the store badge and (Android) the direct download, all icons loaded
+        const install = pane.locator('.su-main [data-step-key=install]')
+        if (platform === 'android') {
+          await expect(install.locator('[data-test=store-google]'), tag).toBeVisible()
+          await expect(install.locator('[data-test=apk-strongswan]'), tag).toBeVisible()
+          await expect(install.locator('[data-test=apk-strongswan]'), tag).toContainText(lang === 'fa' ? 'دانلود مستقیم (APK)' : 'Direct download (APK)')
+          await expect(install.locator('.su-apk-meta').first(), tag).toContainText('v2.7.0')
+          await expect(install, tag).toContainText('github.com/strongswan/strongswan')
+          const [a, b] = [await install.locator('[data-test=store-google]').boundingBox(), await install.locator('[data-test=apk-strongswan]').boundingBox()]
+          expect(Math.abs(a.height - b.height), `${tag} same height`).toBeLessThanOrEqual(1)
+        } else {
+          await expect(install.locator('[data-test=store-apple]'), tag).toBeVisible()
+          await expect(install.locator('[data-test^=apk-]'), tag).toHaveCount(0)
+        }
+        await expect.poll(() => p.evaluate(() => [...document.querySelectorAll('.su-pane.on .su-main .app-ico img')]
+          .every((i) => i.complete && i.naturalWidth > 0)), { message: `${tag} icons` }).toBe(true)
+        await install.screenshot({ path: `${SHOTS}/setup-390-${platform}-step1-${lang}-${theme}.png` })
         await noSidewaysScroll(p, `setup ${tag}`)
         expect(await p.evaluate(OVERFLOW_JS, '.cust'), `setup ${tag}`).toEqual([])
         await p.screenshot({ path: `${SHOTS}/setup-390-${platform}-${lang}-${theme}.png`, fullPage: true })
@@ -391,7 +426,7 @@ test('password-only users: the Share hint and the bulk «Add Android file login�
   const one = await makeUser(page, `hc${RUN}a`, 'eap')
   expect(one.android_hint).toBe(true)
   await page.goto(`/users/${one.user.id}`)
-  await page.locator('[data-test=open-card]').click()
+  await page.locator('[data-test=open-share]').click()
   const card = page.locator('[data-test=delivery]')
   await expect(card.locator('[data-test=android-hint]')).toContainText('strongSwan will ask for the password')
   await page.waitForTimeout(500) // the modal's opening animation
@@ -424,4 +459,45 @@ test('password-only users: the Share hint and the bulk «Add Android file login�
     const u = await (await page.request.get(`/api/users/${id}/`)).json()
     expect([u.user.has_eap, u.user.has_cert]).toEqual([true, true])
   }
+})
+
+test('Share modal: the phone share sheet gets the message and the QR code', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36' })
+  // a stand-in for the system share sheet: records what would be shared
+  await ctx.addInitScript(() => {
+    window.__shared = []
+    navigator.share = async (d) => { window.__shared.push({ text: d.text, files: (d.files || []).map((f) => [f.name, f.type, f.size]) }) }
+    navigator.canShare = (d) => !!d
+  })
+  const page = await ctx.newPage()
+  await login(page)
+  const d = await makeUser(page, `sh${RUN}`, 'eap')
+  await page.goto(`/users/${d.user.id}`)
+  await page.locator('[data-test=open-share]').click()
+  const card = page.locator('[data-test=delivery]')
+  await expect(card).toBeVisible()
+  await expect(page.locator('.ant-drawer-title')).toHaveText('Share with the customer')
+  await page.waitForTimeout(800) // the QR code PNG is fetched in advance
+  await card.locator('[data-test=share-sheet]').click()
+  const shared = await page.evaluate(() => window.__shared)
+  expect(shared).toHaveLength(1)
+  expect(shared[0].text).toContain('`' + d.user.username + '`')  // the Telegram format with backticks
+  expect(shared[0].text).toMatch(/\/i\/[A-Za-z0-9]{10}\?lang=/)
+  expect(shared[0].files).toHaveLength(1)
+  expect(shared[0].files[0][1]).toBe('image/png')
+  await page.screenshot({ path: `${SHOTS}/share-sheet-390-en.png` })
+  await ctx.close()
+})
+
+test('desktop: no Share… button, the copy buttons stay', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.addInitScript(() => { delete Navigator.prototype.share })
+  await login(page)
+  const d = await makeUser(page, `sd${RUN}`, 'eap')
+  await page.goto(`/users/${d.user.id}`)
+  await page.locator('[data-test=open-share]').click()
+  await expect(page.locator('.ant-modal-title')).toHaveText('Share with the customer')
+  await expect(page.locator('[data-test=delivery]')).toBeVisible()
+  await expect(page.locator('[data-test=share-sheet]')).toHaveCount(0)
 })

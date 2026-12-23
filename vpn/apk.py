@@ -1,7 +1,13 @@
-"""The strongSwan app file (APK) the admin uploads in Settings → «Android app file», served at /apk/strongswan.apk so
-customers without Google Play can install it. Checked to be an Android package (a zip with AndroidManifest.xml), at
-most 40 MB, stored as PANEL_DATA_DIR/apk/strongswan.apk with its SHA-256. Written by the web app itself: nothing here
-runs a command or touches a root file."""
+"""The Android app files (APKs) customers can download directly from the setup page when Google Play is not an option:
+
+    strongswan  /apk/strongswan.apk   package org.strongswan.android (GPL, source on GitHub)
+    ikev2       /apk/ikev2.apk        the IKEv2 app (app.brooog.strongikev2 / com.brooog.vpn)
+
+Uploaded in Settings → «Android app files» (by the web app) or imported with `manage.py import_assets` (as root, the
+files are then handed to the owner of PANEL_DATA_DIR/apk). Every file is checked: a real APK (zip with a binary
+AndroidManifest.xml), not a split APK, the right package name, at most MAX_BYTES. Stored as
+PANEL_DATA_DIR/apk/<app>.apk (mode 640) with package, version and SHA-256 in AppFile. Nothing here runs a command.
+"""
 from __future__ import annotations
 
 import hashlib
@@ -14,26 +20,31 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-MAX_BYTES = 40 * 1024 * 1024
-FILE_NAME = "strongswan.apk"
+from . import axml
+
+MAX_BYTES = 120 * 1024 * 1024
 CONTENT_TYPE = "application/vnd.android.package-archive"
 SOURCE_URL = "https://github.com/strongswan/strongswan"
-_VERSION_IN_NAME = re.compile(r"(\d+(?:\.\d+){1,3})")
+APPS = {
+    "strongswan": {"packages": ("org.strongswan.android",), "label": "strongSwan", "source": SOURCE_URL},
+    "ikev2": {"packages": ("app.brooog.strongikev2", "com.brooog.vpn"), "label": "IKEv2 app", "source": ""},
+}
 _VERSION_OK = re.compile(r"\A[0-9A-Za-z][0-9A-Za-z._+-]{0,39}\Z")
+_CHUNK = 1024 * 1024
 
 
 class ApkError(ValueError):
-    """The upload is not acceptable; the message is translated."""
+    """The file is not acceptable; the message is translated."""
 
 
-def path():
-    return settings.APK_DIR / FILE_NAME
+def max_mb():
+    return MAX_BYTES // (1024 * 1024)
 
 
-def version_from_name(name):
-    """"strongSwan-2.5.6.apk" -> "2.5.6" ("" when the name has no version)."""
-    m = _VERSION_IN_NAME.search(os.path.basename(name or ""))
-    return m.group(1) if m else ""
+def path(app):
+    if app not in APPS:
+        raise ApkError(_("Unknown app."))
+    return settings.APK_DIR / ("%s.apk" % app)
 
 
 def clean_version(value):
@@ -43,70 +54,156 @@ def clean_version(value):
     return value
 
 
-def _check_package(file_path):
+def _manifest_version(value):
+    """The manifest's versionName, made safe for display ("2.7.0"; odd characters dropped)."""
+    value = re.sub(r"[^0-9A-Za-z._+-]", "", str(value or ""))[:40].lstrip("._+-")
+    return value if _VERSION_OK.match(value or "-") else ""
+
+
+def is_split_name(name):
+    """A file that is (or holds) a split APK: a lone base.apk / split_*.apk, or an .apks / .xapk bundle."""
+    base = os.path.basename(name or "").lower()
+    return base.endswith((".apks", ".xapk", ".apkm")) or base == "base.apk" or base.startswith(("split_", "split-config"))
+
+
+def inspect(app, file_path):
+    """Check an APK file for this app. Returns {"package", "version_name", "version_code"}. Raises ApkError."""
+    if app not in APPS:
+        raise ApkError(_("Unknown app."))
     try:
         with zipfile.ZipFile(file_path) as z:
             names = set(z.namelist())
     except (zipfile.BadZipFile, OSError, ValueError):
         raise ApkError(_("This is not an Android app file (APK)."))
     if "AndroidManifest.xml" not in names:
+        if any(n.lower().endswith(".apk") for n in names):
+            raise ApkError(_("This is a split APK bundle (.apks / .xapk), not one installable APK. Upload a universal APK."))
         raise ApkError(_("This is not an Android app file (APK)."))
+    try:
+        info = axml.read_apk(file_path)
+    except axml.ManifestError:
+        raise ApkError(_("This is not an Android app file (APK)."))
+    if info["split"]:
+        raise ApkError(_("This is a split APK: it does not install on its own. Upload a universal APK."))
+    allowed = APPS[app]["packages"]
+    if info["package"] not in allowed:
+        raise ApkError(_("This is the app %(found)s, not %(app)s (expected %(expected)s).") % {
+            "found": info["package"] or "?", "app": APPS[app]["label"], "expected": " / ".join(allowed)})
+    return info
 
 
-def save(upload, version=""):
-    """Store an uploaded file (a Django UploadedFile). Returns (sha256, size). Raises ApkError; on any error the
-    previous file stays as it was."""
-    if upload.size > MAX_BYTES:
-        raise ApkError(_("The file is larger than 40 MB."))
-    if not upload.size:
-        raise ApkError(_("The file is empty."))
-    settings.APK_DIR.mkdir(parents=True, exist_ok=True)
+def _hand_over(target):
+    """When run as root (import_assets), give the file the owner and group of its folder, so the web app can manage it."""
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        st = os.stat(str(target.parent))
+        os.chown(str(target), st.st_uid, st.st_gid)
+
+
+def _ensure_dir():
+    folder = settings.APK_DIR
+    if not folder.exists():
+        folder.mkdir(parents=True, exist_ok=True)
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            st = os.stat(str(folder.parent))
+            os.chown(str(folder), st.st_uid, st.st_gid)
+            os.chmod(str(folder), 0o2750)
+
+
+def save(app, chunks, size_hint=None, version=""):
+    """Store an APK for `app` from an iterable of byte chunks. On any error the previous file stays as it was.
+    Returns the AppFile row."""
+    from .models import AppFile
+
+    if app not in APPS:
+        raise ApkError(_("Unknown app."))
+    if size_hint is not None and size_hint > MAX_BYTES:
+        raise ApkError(_("The file is larger than %(n)d MB.") % {"n": max_mb()})
+    version = clean_version(version)
+    _ensure_dir()
     tmp = settings.APK_DIR / ("upload-%s.tmp" % secrets.token_hex(6))
     digest = hashlib.sha256()
     size = 0
     try:
         with open(tmp, "wb") as out:
-            for chunk in upload.chunks():
+            for chunk in chunks:
                 size += len(chunk)
                 if size > MAX_BYTES:
-                    raise ApkError(_("The file is larger than 40 MB."))
+                    raise ApkError(_("The file is larger than %(n)d MB.") % {"n": max_mb()})
                 digest.update(chunk)
                 out.write(chunk)
-        _check_package(tmp)
+        if not size:
+            raise ApkError(_("The file is empty."))
+        info = inspect(app, tmp)
         os.chmod(tmp, 0o640)
-        os.replace(tmp, path())
+        _hand_over(tmp)
+        os.replace(tmp, path(app))
     finally:
         try:
             tmp.unlink()
         except OSError:
             pass
-    return digest.hexdigest(), size
+    row, _created = AppFile.objects.update_or_create(app=app, defaults={
+        "package": info["package"], "version": version or _manifest_version(info["version_name"]),
+        "version_code": info["version_code"], "sha256": digest.hexdigest(), "size": size, "uploaded_at": timezone.now()})
+    return row
 
 
-def record(conf, sha256, size, version):
-    conf.apk_sha256, conf.apk_size, conf.apk_version, conf.apk_uploaded_at = sha256, size, version, timezone.now()
-    conf.save(update_fields=["apk_sha256", "apk_size", "apk_version", "apk_uploaded_at"])
+def save_upload(app, upload, version=""):
+    """save() for a Django UploadedFile."""
+    return save(app, upload.chunks(), size_hint=upload.size, version=version)
 
 
-def remove(conf):
+def save_path(app, file_path, version=""):
+    """save() for a file on disk (import_assets)."""
+    def chunks():
+        with open(file_path, "rb") as f:
+            while True:
+                block = f.read(_CHUNK)
+                if not block:
+                    return
+                yield block
+    return save(app, chunks(), size_hint=os.path.getsize(file_path), version=version)
+
+
+def set_version(app, version):
+    from .models import AppFile
+
+    row = AppFile.objects.filter(app=app).first()
+    if row is None:
+        raise ApkError(_("Upload the app file first."))
+    row.version = clean_version(version)
+    row.save(update_fields=["version"])
+    return row
+
+
+def remove(app):
+    from .models import AppFile
+
     try:
-        path().unlink()
+        path(app).unlink()
     except OSError:
         pass
-    conf.apk_sha256, conf.apk_size, conf.apk_version, conf.apk_uploaded_at = "", 0, "", None
-    conf.save(update_fields=["apk_sha256", "apk_size", "apk_version", "apk_uploaded_at"])
+    AppFile.objects.filter(app=app).delete()
 
 
-def info(conf=None):
-    """{"version", "sha256", "size", "uploaded_at"} of the uploaded APK, or None when there is none."""
-    from . import prefs
+def info(app):
+    """{"app", "package", "version", "sha256", "size", "uploaded_at", "url"} of an uploaded APK, or None."""
+    from django.urls import reverse
 
-    conf = conf or prefs.panel_settings()
-    if not conf.apk_sha256:
+    from .models import AppFile
+
+    row = AppFile.objects.filter(app=app).first()
+    if row is None:
         return None
     try:
-        if not path().is_file():
+        if not path(app).is_file():
             return None
     except OSError:
         return None
-    return {"version": conf.apk_version, "sha256": conf.apk_sha256, "size": conf.apk_size, "uploaded_at": conf.apk_uploaded_at}
+    return {"app": app, "package": row.package, "version": row.version, "version_code": row.version_code,
+            "sha256": row.sha256, "size": row.size, "uploaded_at": row.uploaded_at,
+            "url": reverse("public_apk", args=[app])}
+
+
+def all_info():
+    return {app: info(app) for app in APPS}

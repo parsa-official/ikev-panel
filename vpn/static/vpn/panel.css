@@ -502,7 +502,7 @@ body.public { padding-bottom: var(--s6); }
 .su-pane { display: none; }
 .su-pane.on { display: block; }
 .su-card { margin-bottom: var(--s3); padding: var(--s4); }
-.su-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); margin-bottom: var(--s3); }
+.su-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s3); }
 .su-title { font-size: 1.1rem; margin: 0; display: flex; align-items: center; gap: var(--s2); }
 .su-badge { background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .82rem; padding: 3px 10px; border-radius: 99px; }
 .su-main { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
@@ -529,9 +529,24 @@ body.public { padding-bottom: var(--s6); }
 .su-ph { color: var(--muted); font-weight: 400 !important; font-style: italic; font-size: .9rem !important; }
 .su-buttons { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s2); }
 .su-buttons .btn { flex: 1 1 auto; justify-content: center; }
-.su-apk { margin: 0 0 var(--s2); display: flex; flex-direction: column; gap: 2px; }
-.su-sha { font-size: .74rem; overflow-wrap: anywhere; word-break: break-all; }
-.store { display: inline-flex; align-items: center; gap: 10px; background: #000; color: #fff; border: 1px solid #a6a6a6; border-radius: 10px;
+/* app icons: rounded like on a phone; a hairline border so a dark icon stays visible on a dark card */
+.app-ico { --ico: 40px; display: inline-block; width: var(--ico); height: var(--ico); flex: none; border-radius: 22%; overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); vertical-align: middle; background: #fff; }
+.app-ico img, .app-ico svg { display: block; width: 100%; height: 100%; }
+:root[data-theme="dark"] .app-ico { box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .app-ico { box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); } }
+.su-title .app-ico { margin-inline-end: 2px; }
+.su-other > summary .app-ico { margin-inline-start: 2px; }
+/* step 1: icon + store badge + direct download (side by side, stacked on narrow phones) */
+.su-get { display: flex; align-items: flex-start; gap: var(--s2); margin: 0 0 var(--s2); }
+.su-get-btns { display: flex; flex-wrap: wrap; gap: var(--s2); flex: 1; min-width: 0; }
+.su-get-btns .store { flex: 1 1 200px; height: 54px; min-height: 0; white-space: nowrap; min-width: 0; padding-inline: 10px 12px; gap: 8px; }
+.su-get-btns .store span { min-width: 0; }
+.su-get-btns .store b { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.su-get-btns .store-apk b { font-size: .9rem; letter-spacing: -.015em; }
+.su-get-btns .store-apk .pico { width: 22px; height: 22px; }
+.su-apk-meta { margin: 0 0 var(--s1); font-size: .82rem; color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; }
+.store { display: inline-flex; align-items: center; gap: 10px; background: #000; color: #fff; border: 1px solid #a6a6a6; border-radius: 12px;
   padding: 6px 16px 6px 12px; padding-inline: 12px 16px; min-height: 48px; text-decoration: none; line-height: 1.1; }
 .store:hover { text-decoration: none; background: #1a1a1a; }
 .store .pico { width: 26px; height: 26px; }

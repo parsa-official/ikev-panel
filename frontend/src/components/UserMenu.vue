@@ -3,6 +3,8 @@
     <a-button size="small" :aria-label="t('users.more_actions', { name: user.username })" data-test="row-menu"><EllipsisOutlined /></a-button>
     <template #overlay>
       <a-menu @click="onClick">
+        <a-menu-item key="share" data-test="menu-share"><ShareIcon /> {{ t('users.share') }}</a-menu-item>
+        <a-menu-divider />
         <a-menu-item key="extend30"><CalendarOutlined /> {{ t('actions.extend30') }}</a-menu-item>
         <a-menu-item key="extend"><CalendarOutlined /> {{ t('actions.extend') }}</a-menu-item>
         <a-menu-item key="traffic10" :disabled="user.traffic_limit === null"><CloudUploadOutlined /> {{ t('actions.add_gb', { n: num(10) }) }}</a-menu-item>
@@ -26,6 +28,8 @@ import {
 } from '@ant-design/icons-vue'
 import { computed } from 'vue'
 import PlatformIcon from '@/components/PlatformIcon.vue'
+import ShareIcon from '@/components/ShareIcon.vue'
+import { useUi } from '@/stores/ui'
 import { useSession } from '@/stores/session'
 import { num } from '@/utils/format'
 
@@ -33,11 +37,13 @@ const props = defineProps({ user: { type: Object, required: true }, actions: { t
 const { t } = useI18n()
 const router = useRouter()
 const session = useSession()
+const ui = useUi()
 const certOn = computed(() => (session.meta?.create_methods || []).includes('cert'))
 function onClick({ key }) {
   const a = props.actions
   const u = props.user
-  if (key === 'extend30') a.act(u, 'extend', { days: 30 })
+  if (key === 'share') ui.openDelivery(u.id)
+  else if (key === 'extend30') a.act(u, 'extend', { days: 30 })
   else if (key === 'extend') a.askAmount('extend', u)
   else if (key === 'traffic10') a.act(u, 'traffic', { gb: 10 })
   else if (key === 'traffic') a.askAmount('traffic', u)

@@ -31,6 +31,7 @@ import { useFeedback } from '@/composables'
 import { useSession } from '@/stores/session'
 import { copyRich } from '@/utils/format'
 
+const emit = defineEmits(['lang'])
 const props = defineProps({
   messages: { type: Object, required: true }, // {en: {telegram, plain, html, structure}, fa: {...}}
   defaultLanguage: { type: String, default: 'fa' },
@@ -55,6 +56,7 @@ function initial() {
   return remembered() || props.defaultLanguage
 }
 const lang = ref(initial())
+watch(lang, (v) => emit('lang', v), { immediate: true })  // the Share… button sends the message in this language
 watch(lang, (v) => { try { localStorage.setItem(KEY(), JSON.stringify({ lang: v, setting: props.setting })) } catch { /* private mode */ } })
 
 const view = ref('telegram')

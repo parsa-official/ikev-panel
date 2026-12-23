@@ -1,5 +1,5 @@
 """Settings → «Setup guide»: the pictures of the setup page (/i/<token>, /g), one or more per step of each method,
-with captions and an order. Settings → «Android app file»: the strongSwan APK served at /apk/strongswan.apk."""
+with captions and an order. Settings → «Android app files»: the APKs served at /apk/<app>.apk."""
 from __future__ import annotations
 
 from django.db import transaction
@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .. import apk, guideimg, prefs, setup
-from ..models import GuideImage, PanelSettings
+from ..models import GuideImage
 
 OLD_DEVICES = ("iphone_app", "iphone_builtin", "android")  # pictures of the v2.1 guide, shown nowhere until moved
 
@@ -33,8 +33,13 @@ def _next_position(device, step):
 
 
 def methods_payload():
+    """The methods and their steps, with the pictures shipped with the panel for each step (shown when the admin has
+    none of their own)."""
     labels = dict(GuideImage.Device.choices)
-    return [{"key": key, "label": str(labels[key]), "steps": [{"key": step, "label": str(label)} for step, label in steps]}
+    return [{"key": key, "label": str(labels[key]),
+             "steps": [{"key": step, "label": str(label),
+                        "defaults": [{"url": d["src"], "width": d["w"], "height": d["h"]} for d in setup.default_slides(key, step)]}
+                       for step, label in steps]}
             for key, steps in setup.SLOTS.items()]
 
 
@@ -118,47 +123,73 @@ class GuideReorderView(APIView):
                          "images": [image_payload(i) for i in GuideImage.objects.filter(device=device, step=step)]})
 
 
-def apk_payload(conf=None):
-    found = apk.info(conf or PanelSettings.get())
-    return {"apk": found, "url": reverse("public_apk"), "max_mb": apk.MAX_BYTES // (1024 * 1024), "source": apk.SOURCE_URL}
+class GuideResetView(APIView):
+    """«Reset to default»: delete the admin's pictures of one step, so the step shows the pictures shipped with the panel."""
+
+    def post(self, request):
+        device, step = request.data.get("device"), request.data.get("step") or ""
+        if not setup.slot_ok(device, step):
+            return Response({"detail": _("Choose a step.")}, status=status.HTTP_400_BAD_REQUEST)
+        for img in list(GuideImage.objects.filter(device=device, step=step)):
+            name = img.file
+            img.delete()
+            guideimg.remove(name)
+        return Response({"message": _("This step shows the default pictures again.")})
 
 
-class ApkView(APIView):
-    """Settings → «Android app file»: GET the current file's details, POST a new file (+ version), PATCH the version,
-    DELETE the file."""
-    parser_classes = [MultiPartParser, JSONParser]
+def apk_payload():
+    return {"apps": [{"app": app, "label": str(meta["label"]) if app == "strongswan" else _("IKEv2 app"),
+                      "packages": list(meta["packages"]), "source": meta["source"], "file": apk.info(app),
+                      "url": reverse("public_apk", args=[app])} for app, meta in apk.APPS.items()],
+            "max_mb": apk.max_mb()}
+
+
+class ApkListView(APIView):
+    """Settings → «Android app files»: the two apps and their current files."""
 
     def get(self, request):
         return Response(apk_payload())
 
-    def post(self, request):
+
+class ApkView(APIView):
+    """One app: POST a new file (multipart, optional version), PATCH the shown version, DELETE the file."""
+    parser_classes = [MultiPartParser, JSONParser]
+
+    def _check(self, app):
+        if app not in apk.APPS:
+            return Response({"detail": _("Unknown app.")}, status=status.HTTP_404_NOT_FOUND)
+        return None
+
+    def post(self, request, app):
+        bad = self._check(app)
+        if bad:
+            return bad
         upload = request.FILES.get("file")
         if upload is None:
             return Response({"detail": _("Choose a file.")}, status=status.HTTP_400_BAD_REQUEST)
+        if apk.is_split_name(upload.name):
+            return Response({"detail": _("This is a split APK: it does not install on its own. Upload a universal APK.")},
+                            status=status.HTTP_400_BAD_REQUEST)
         try:
-            version = apk.clean_version(request.data.get("version")) or apk.version_from_name(upload.name)
-            sha256, size = apk.save(upload)
+            apk.save_upload(app, upload, request.data.get("version") or "")
         except apk.ApkError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        conf = PanelSettings.get()
-        apk.record(conf, sha256, size, version)
         prefs.invalidate()
-        return Response(dict(apk_payload(conf), message=_("App file saved.")), status=status.HTTP_201_CREATED)
+        return Response(dict(apk_payload(), message=_("App file saved.")), status=status.HTTP_201_CREATED)
 
-    def patch(self, request):
-        conf = PanelSettings.get()
-        if not conf.apk_sha256:
-            return Response({"detail": _("Upload the app file first.")}, status=status.HTTP_400_BAD_REQUEST)
+    def patch(self, request, app):
+        bad = self._check(app)
+        if bad:
+            return bad
         try:
-            conf.apk_version = apk.clean_version(request.data.get("version"))
+            apk.set_version(app, request.data.get("version"))
         except apk.ApkError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        conf.save(update_fields=["apk_version"])
-        prefs.invalidate()
-        return Response(dict(apk_payload(conf), message=_("Version saved.")))
+        return Response(dict(apk_payload(), message=_("Version saved.")))
 
-    def delete(self, request):
-        conf = PanelSettings.get()
-        apk.remove(conf)
-        prefs.invalidate()
-        return Response(dict(apk_payload(conf), message=_("App file deleted.")))
+    def delete(self, request, app):
+        bad = self._check(app)
+        if bad:
+            return bad
+        apk.remove(app)
+        return Response(dict(apk_payload(), message=_("App file deleted.")))

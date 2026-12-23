@@ -15,9 +15,12 @@ step even when another step is left out (no own CA, a certificate login...).
 """
 from __future__ import annotations
 
+import json
 import re
 from collections import defaultdict
+from pathlib import Path
 
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.translation import gettext as _, gettext_lazy
 
@@ -47,6 +50,22 @@ SLOTS = {
                        ("fill", gettext_lazy("Server, username, password")), ("connect", gettext_lazy("Connect"))],
     "windows": [("", gettext_lazy("Pictures above the steps"))],
 }
+
+
+# the method's icon on the setup page and in Settings ("profile" = a neutral settings mark: no app behind it)
+METHOD_ICONS = {"ios-brooog": "ikev2", "ios-profile": "profile", "android-strongswan": "strongswan", "android-brooog": "ikev2"}
+
+# Pictures shipped with the panel (vpn/static/vpn/guide/, made by deploy/tools/build_guide_defaults.py):
+# {method: {step: [{"file", "w", "h"}]}}. A step shows the admin's pictures when it has any, otherwise these.
+try:
+    DEFAULT_IMAGES = json.loads((Path(__file__).resolve().parent / "guide_defaults.json").read_text("utf-8"))
+except (OSError, ValueError):
+    DEFAULT_IMAGES = {}
+
+
+def default_slides(device, step):
+    return [{"src": static("vpn/guide/" + d["file"]), "w": d["w"], "h": d["h"], "caption": "", "default": True}
+            for d in DEFAULT_IMAGES.get(device, {}).get(step, [])]
 
 
 def slot_ok(device, step):
@@ -100,7 +119,7 @@ class Context:
         self.info = ServerInfo.get()
         self.own_ca = self.info.own_ca
         self.have = delivery.existing_client_files() if self.own_ca else set()
-        self.apk = apk.info(self.conf)
+        self.apks = apk.all_info()
         self.files = delivery.profile_files(user, self.info) if user else {"apple": None, "sswan": None}
         self.sswan_kind = profiles.sswan_kind(user) if user and self.files["sswan"] else None
         self.images = defaultdict(list)
@@ -139,9 +158,26 @@ class Context:
         return reverse(CA_URL_NAMES[route])
 
     def slides(self, device, step, lang):
+        """The admin's pictures of this step, or the pictures shipped with the panel when there are none."""
+        own = self.images.get((device, step), [])
+        if not own:
+            return default_slides(device, step)
         return [{"src": reverse("guide_image", args=[img.file]), "w": img.width, "h": img.height,
                  "caption": (img.caption_fa if lang == "fa" else img.caption_en) or (img.caption_en or img.caption_fa)}
-                for img in self.images.get((device, step), [])]
+                for img in own]
+
+    def get_app(self, app, store):
+        """Step 1 of a method with an app: the app icon, the store badge and (Android, when uploaded) the APK badge."""
+        part = {"t": "get", "icon": app, "store": store, "apk": None, "gpl": ""}
+        if store == "apple":
+            part["store_url"] = APP_STORE_URL
+            return part
+        part["store_url"] = PLAY_STRONGSWAN_URL if app == "strongswan" else PLAY_IKEV2_URL
+        found = self.apks.get(app)
+        if found:
+            part["apk"] = {"url": found["url"], "version": found["version"], "size": found["size"]}
+            part["gpl"] = apk.SOURCE_URL if app == "strongswan" else ""
+        return part
 
 
 def _from_message():
@@ -150,8 +186,7 @@ def _from_message():
 
 # ---------------------------------------------------------------- the four methods
 def _ios_app(c):
-    steps = [("install", [_text(_("Install the IKEv2 app:")),
-                          _buttons(_button(_("App Store"), APP_STORE_URL, "store-apple", small=_("Download on the")))])]
+    steps = [("install", [_text(_("Install the IKEv2 app:")), c.get_app("ikev2", "apple")])]
     ca = c.ca_url("ca.mobileconfig")
     if ca:
         steps.append(("ca", [_text(_("Install the server certificate once: tap «Install certificate» → Allow → open Settings → "
@@ -184,13 +219,7 @@ def _ios_profile(c):
 
 
 def _android_strongswan(c):
-    install = [_text(_("Install the strongSwan app:"))]
-    direct = _button(_("Direct download"), reverse("public_apk"), "primary", download=True) if c.apk else None
-    install.append(_buttons(direct, _button(_("Google Play"), PLAY_STRONGSWAN_URL, "store-google", small=_("Get it on"))))
-    if c.apk:
-        install.append({"t": "apk", "version": c.apk["version"], "sha256": c.apk["sha256"], "source": apk.SOURCE_URL})
-        install.append(_note(_("If you install with the direct download, the phone asks to allow «install from this source»: Allow.")))
-    steps = [("install", install)]
+    steps = [("install", [_text(_("Install the strongSwan app:")), c.get_app("strongswan", "google")])]
     if c.public:
         steps.append(("import", [_text(_("Tap «Import account» and open it with strongSwan → Import.")), _note(_from_message())]))
     else:
@@ -207,11 +236,10 @@ def _android_strongswan(c):
 
 
 def _android_app(c):
-    steps = [("install", [_text(_("Install the IKEv2 app:")),
-                          _buttons(_button(_("Google Play"), PLAY_IKEV2_URL, "store-google", small=_("Get it on")))])]
+    steps = [("install", [_text(_("Install the IKEv2 app:")), c.get_app("ikev2", "google")])]
     ca = c.ca_url("ca.pem")
     if ca:
-        # TODO: verify Brooog Android CA import flow (does the app ask for the CA file, and accept a .pem?)
+        # Checked on the app's own guide screenshot: Add VPN → «Server CA Certificate» → import a .crt/.cer/.pem/.der file
         steps.append(("ca", [_text(_("Download the server certificate file and, when the app asks for the server certificate, pick this file.")),
                              _buttons(_button(_("Download certificate"), ca, download=True))]))
     steps.append(("fill", [_text(_("Tap «Add VPN Connection». Server:")), c.server(),
@@ -247,7 +275,8 @@ def _method(c, key, lang, recommended):
     steps = []
     for n, (step_key, parts) in enumerate(built["steps"], 1):
         steps.append({"key": step_key, "n": n, "parts": parts, "slides": c.slides(key, step_key, lang)})
-    return {"key": key, "title": method_titles()[key], "recommended": recommended, "steps": steps, "after": built["after"]}
+    return {"key": key, "title": method_titles()[key], "icon": METHOD_ICONS[key], "recommended": recommended, "steps": steps,
+            "after": built["after"]}
 
 
 def _windows(c, lang):

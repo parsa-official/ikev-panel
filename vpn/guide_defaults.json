@@ -1,0 +1,156 @@
+{
+ "android-brooog": {
+  "ca": [
+   {
+    "file": "android-ikev2/ca-1.webp",
+    "h": 1424,
+    "w": 1080
+   }
+  ],
+  "connect": [
+   {
+    "file": "android-ikev2/connect-1.webp",
+    "h": 1280,
+    "w": 970
+   }
+  ],
+  "fill": [
+   {
+    "file": "android-ikev2/fill-1.webp",
+    "h": 1280,
+    "w": 970
+   },
+   {
+    "file": "android-ikev2/fill-2.webp",
+    "h": 1280,
+    "w": 970
+   }
+  ]
+ },
+ "android-strongswan": {
+  "cert": [
+   {
+    "file": "android-strongswan/cert-1.webp",
+    "h": 1440,
+    "w": 1080
+   },
+   {
+    "file": "android-strongswan/cert-2.webp",
+    "h": 1440,
+    "w": 1080
+   },
+   {
+    "file": "android-strongswan/cert-3.webp",
+    "h": 1440,
+    "w": 1080
+   },
+   {
+    "file": "android-strongswan/cert-4.webp",
+    "h": 1440,
+    "w": 1080
+   },
+   {
+    "file": "android-strongswan/cert-5.webp",
+    "h": 1440,
+    "w": 1080
+   }
+  ],
+  "connect": [
+   {
+    "file": "android-strongswan/connect-1.webp",
+    "h": 1440,
+    "w": 1080
+   },
+   {
+    "file": "android-strongswan/connect-2.webp",
+    "h": 1440,
+    "w": 1080
+   }
+  ],
+  "install": [
+   {
+    "file": "android-strongswan/install-1.webp",
+    "h": 1440,
+    "w": 1080
+   }
+  ]
+ },
+ "ios-brooog": {
+  "add": [
+   {
+    "file": "ios-ikev2/add-1.webp",
+    "h": 1280,
+    "w": 970
+   }
+  ],
+  "connect": [
+   {
+    "file": "ios-ikev2/connect-1.webp",
+    "h": 1280,
+    "w": 970
+   }
+  ],
+  "fill": [
+   {
+    "file": "ios-ikev2/fill-1.webp",
+    "h": 1280,
+    "w": 970
+   }
+  ]
+ },
+ "ios-profile": {
+  "download": [
+   {
+    "file": "ios-profile/download-1.webp",
+    "h": 1440,
+    "w": 1080
+   }
+  ],
+  "enable": [
+   {
+    "file": "ios-profile/enable-1.webp",
+    "h": 1440,
+    "w": 1080
+   }
+  ],
+  "install": [
+   {
+    "file": "ios-profile/install-1.webp",
+    "h": 1440,
+    "w": 1080
+   },
+   {
+    "file": "ios-profile/install-2.webp",
+    "h": 1440,
+    "w": 1080
+   },
+   {
+    "file": "ios-profile/install-3.webp",
+    "h": 1440,
+    "w": 1080
+   },
+   {
+    "file": "ios-profile/install-4.webp",
+    "h": 1440,
+    "w": 1080
+   },
+   {
+    "file": "ios-profile/install-5.webp",
+    "h": 1440,
+    "w": 1080
+   },
+   {
+    "file": "ios-profile/install-6.webp",
+    "h": 1440,
+    "w": 1080
+   }
+  ],
+  "safari": [
+   {
+    "file": "ios-profile/safari-1.webp",
+    "h": 1440,
+    "w": 1080
+   }
+  ]
+ }
+}

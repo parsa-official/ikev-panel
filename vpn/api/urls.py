@@ -27,8 +27,10 @@ urlpatterns = [
     path("psk/", views.PSKView.as_view(), name="api_psk"),
     path("guide/", guide.GuideImagesView.as_view(), name="api_guide"),
     path("guide/reorder/", guide.GuideReorderView.as_view(), name="api_guide_reorder"),
+    path("guide/reset/", guide.GuideResetView.as_view(), name="api_guide_reset"),
     path("guide/<int:pk>/", guide.GuideImageView.as_view(), name="api_guide_image"),
-    path("apk/", guide.ApkView.as_view(), name="api_apk"),
+    path("apk/", guide.ApkListView.as_view(), name="api_apks"),
+    path("apk/<str:app>/", guide.ApkView.as_view(), name="api_apk"),
     path("settings/", views.SettingsView.as_view(), name="api_settings"),
     path("settings/<str:section>/", views.SettingsView.as_view(), name="api_settings_section"),
     # files (plain Django views: session login, attachment responses)

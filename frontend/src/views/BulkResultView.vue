@@ -19,7 +19,7 @@
         <template v-else-if="column.key === 'password'"><span class="ltr mono">{{ record.password || '–' }}</span></template>
         <template v-else-if="column.key === 'p12'"><span class="ltr mono">{{ record.has_cert ? (record.p12_password || '…') : '–' }}</span></template>
         <template v-else-if="column.key === 'state'"><a-tag v-if="record.pending" color="processing">{{ t('bulk.making') }}</a-tag><StatusTag v-else :status="record.status" :label="record.status_label" /></template>
-        <template v-else-if="column.key === 'actions'"><a-button size="small" type="primary" ghost @click="ui.openDelivery(record.id)">{{ t('users.card') }}</a-button></template>
+        <template v-else-if="column.key === 'actions'"><a-button size="small" type="primary" ghost @click="ui.openDelivery(record.id)"><ShareIcon /> {{ t('users.share') }}</a-button></template>
       </template>
     </a-table>
   </div>
@@ -30,6 +30,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ArrowLeftOutlined, CopyOutlined, DownloadOutlined, FileZipOutlined, PrinterOutlined } from '@ant-design/icons-vue'
+import ShareIcon from '@/components/ShareIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { api } from '@/api'
 import { useFeedback } from '@/composables'

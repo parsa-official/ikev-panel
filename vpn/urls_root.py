@@ -10,6 +10,6 @@ urlpatterns = [
     path("ca.cer", views_guide.public_ca, {"name": "ca.cer"}, name="public_ca_cer"),
     path("g", views_guide.guide_page, name="guide"),
     re_path(r"^i/(?P<token>[A-Za-z0-9_-]{10,64})/?$", views_public.setup_page, name="setup"),
-    path("apk/strongswan.apk", views_guide.public_apk, name="public_apk"),
+    re_path(r"^apk/(?P<app>strongswan|ikev2)\.apk$", views_guide.public_apk, name="public_apk"),
     re_path(r"^g/img/(?P<name>[0-9a-f]{24}\.jpg)$", views_guide.guide_image, name="guide_image"),
 ]

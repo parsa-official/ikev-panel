@@ -13,7 +13,13 @@
         <div class="gstep-head">
           <span class="gstep-n">{{ num(n + 1) }}</span>
           <b class="grow">{{ stepLabel(method, st) }}</b>
-          <a-button size="small" :loading="uploading > 0 && target.step === st.key" @click="pick(st.key)"><UploadOutlined /> {{ t('guide.add') }}</a-button>
+          <a-tag v-if="usesDefaults(st)" color="blue" data-test="uses-default">{{ t('guide.default_tag') }}</a-tag>
+          <a-button v-if="st.defaults.length && images(method, st.key).length" size="small" data-test="reset-default" @click="resetStep(st)"><UndoOutlined /> {{ t('guide.reset') }}</a-button>
+          <a-button size="small" :loading="uploading > 0 && target.step === st.key" @click="pick(st.key)"><UploadOutlined /> {{ usesDefaults(st) ? t('guide.replace') : t('guide.add') }}</a-button>
+        </div>
+        <div v-if="usesDefaults(st)" class="gdefaults" data-test="guide-defaults">
+          <a v-for="(d, i) in st.defaults" :key="i" :href="d.url" target="_blank" rel="noopener" class="thumb"><img :src="d.url" alt="" loading="lazy" /></a>
+          <p class="muted small">{{ t('guide.default_help') }}</p>
         </div>
         <ol v-if="images(method, st.key).length" class="glist">
           <li v-for="(img, i) in images(method, st.key)" :key="img.id" class="gitem" :class="{ over: over === img.id }" draggable="true"
@@ -31,7 +37,7 @@
             </div>
           </li>
         </ol>
-        <p v-else class="muted small none">{{ t('guide.none_step') }}</p>
+        <p v-else-if="!st.defaults.length" class="muted small none">{{ t('guide.none_step') }}</p>
       </li>
     </ol>
 
@@ -53,7 +59,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, HolderOutlined, UploadOutlined } from '@ant-design/icons-vue'
+import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, HolderOutlined, UndoOutlined, UploadOutlined } from '@ant-design/icons-vue'
 import { api, upload } from '@/api'
 import { useFeedback } from '@/composables'
 import { num } from '@/utils/format'
@@ -87,6 +93,16 @@ const slotOptions = computed(() => methods.value.flatMap((m) => m.steps.map((st,
 
 function images(device, step) {
   return all.value.filter((i) => i.device === device && (i.step || '') === step).sort((a, b) => a.position - b.position || a.id - b.id)
+}
+
+// a step shows the pictures shipped with the panel until the admin adds their own
+const usesDefaults = (st) => st.defaults.length > 0 && images(method.value, st.key).length === 0
+async function resetStep(st) {
+  if (!(await confirm({ title: t('guide.reset_q'), content: t('guide.reset_text'), okType: 'danger', okText: t('guide.reset') }))) return
+  try {
+    message.success((await api.post('guide/reset/', { device: method.value, step: st.key })).message)
+    all.value = all.value.filter((i) => !(i.device === method.value && (i.step || '') === st.key))
+  } catch (e) { fail(e) }
 }
 
 async function load() {
@@ -192,6 +208,9 @@ onMounted(load)
 .gstep-head .grow { flex: 1; min-width: 0; }
 .gstep-n { width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
 .none { margin: 6px 0 0; }
+.gdefaults { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.gdefaults .thumb img { width: 54px; height: 72px; }
+.gdefaults p { margin: 0; flex-basis: 100%; }
 .glist { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .gitem { display: grid; grid-template-columns: 20px 96px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }

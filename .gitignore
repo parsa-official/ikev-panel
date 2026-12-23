@@ -3,3 +3,11 @@ __pycache__/
 data/
 staticfiles/
 venv/
+
+# guide screenshots and the Android app files the admin keeps locally: never committed (APKs especially)
+guide-assets/
+guide-assets*/
+guide-assets*.zip
+*.apk
+*.apks
+*.xapk

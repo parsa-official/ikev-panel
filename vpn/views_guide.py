@@ -1,6 +1,6 @@
 """Public pages and files that belong to no account (no token, no secret): the server's CA under short paths
 (/ca, /ca.mobileconfig, /ca.cer), the setup page without account data (/g), its pictures and the strongSwan APK
-(/apk/strongswan.apk). Rate limited and noindex like the customer pages. The setup page of one account (/i/<token>) is
+(/apk/strongswan.apk, /apk/ikev2.apk). Rate limited and noindex like the customer pages. The setup page of one account (/i/<token>) is
 in views_public and uses render_setup() from here."""
 from __future__ import annotations
 
@@ -82,20 +82,20 @@ def guide_page(request):
 
 
 @never_cache
-def public_apk(request):
-    """The strongSwan APK the admin uploaded (Settings → Android app file)."""
+def public_apk(request, app):
+    """An Android app file the admin uploaded or imported (Settings → Android app files): strongswan or ikev2."""
     from . import apk
 
     if _limited(request):
         return _too_many()
-    found = apk.info()
+    found = apk.info(app) if app in apk.APPS else None
     if found is None:
         raise Http404
     try:
-        handle = open(apk.path(), "rb")
+        handle = open(apk.path(app), "rb")
     except OSError:
         raise Http404
-    name = "strongswan-%s.apk" % found["version"] if found["version"] else "strongswan.apk"
+    name = "%s-%s.apk" % (app, found["version"]) if found["version"] else "%s.apk" % app
     response = FileResponse(handle, content_type=apk.CONTENT_TYPE, as_attachment=True, filename=name)
     return _private(response)
 

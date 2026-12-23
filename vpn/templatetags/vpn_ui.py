@@ -211,3 +211,33 @@ def customer_link(context, user):
     from .. import delivery
 
     return delivery.customer_url(context["request"], user)
+
+
+# a neutral "settings profile" mark for the one-file iPhone profile (no app behind it)
+_PROFILE_SVG = ('<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#8e8e93"/>'
+                '<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">'
+                '<circle cx="24" cy="24" r="6.5"/><path d="M24 9v5M24 34v5M9 24h5M34 24h5M13.4 13.4l3.5 3.5M31.1 31.1l3.5 3.5'
+                'M13.4 34.6l3.5-3.5M31.1 16.9l3.5-3.5"/></g></svg>')
+
+
+@register.simple_tag
+def app_icon(name, px=40):
+    """The app's own icon (strongswan / ikev2: WebP with a PNG fallback) or the neutral profile mark ("profile"), with
+    rounded corners like on a phone. Decorative: the app's name is always written next to it."""
+    from django.templatetags.static import static
+
+    px = int(px)
+    if name == "profile":
+        return mark_safe('<span class="app-ico" style="--ico:%dpx">%s</span>' % (px, _PROFILE_SVG))
+    if name not in ("strongswan", "ikev2"):
+        return ""
+    def src(size, ext):
+        return static("vpn/apps/%s-%d.%s" % (name, size, ext))
+
+    # 1x / 2x: a 44 px icon on a phone screen needs the 192 px file
+    webp = "%s 1x, %s 2x" % (src(96, "webp"), src(192, "webp")) if px <= 48 else src(192, "webp")
+    png = "%s 1x, %s 2x" % (src(96, "png"), src(192, "png")) if px <= 48 else src(192, "png")
+    return mark_safe(
+        '<span class="app-ico" style="--ico:%dpx"><picture><source type="image/webp" srcset="%s">'
+        '<img src="%s" srcset="%s" width="%d" height="%d" alt="" decoding="async"></picture></span>'
+        % (px, webp, src(96, "png"), png, px, px))

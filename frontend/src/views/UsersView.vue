@@ -56,7 +56,7 @@
         <template v-else-if="column.key === 'expiry'"><ExpiryBar :user="record" /></template>
         <template v-else-if="column.key === 'actions'">
           <div class="row actions">
-            <a-button size="small" type="primary" ghost :data-test="'card-' + record.username" @click="ui.openDelivery(record.id)">{{ t('users.card') }}</a-button>
+            <a-button size="small" type="primary" ghost :data-test="'share-' + record.username" @click="ui.openDelivery(record.id)"><ShareIcon /> {{ t('users.share') }}</a-button>
             <UserMenu :user="record" :actions="actions" />
           </div>
         </template>
@@ -85,7 +85,7 @@
           <div class="row mt-s">
             <span class="small muted num">{{ devices(u) }}</span>
             <div class="grow"></div>
-            <a-button size="small" type="primary" ghost @click="ui.openDelivery(u.id)">{{ t('users.card') }}</a-button>
+            <a-button size="small" type="primary" ghost @click="ui.openDelivery(u.id)"><ShareIcon /> {{ t('users.share') }}</a-button>
             <UserMenu :user="u" :actions="actions" />
           </div>
         </a-card>
@@ -107,6 +107,7 @@ import AmountModal from '@/components/AmountModal.vue'
 import ExpiryBar from '@/components/ExpiryBar.vue'
 import LoginIcons from '@/components/LoginIcons.vue'
 import PlatformIcon from '@/components/PlatformIcon.vue'
+import ShareIcon from '@/components/ShareIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import UsageBar from '@/components/UsageBar.vue'
 import UserMenu from '@/components/UserMenu.vue'

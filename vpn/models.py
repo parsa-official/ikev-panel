@@ -406,11 +406,6 @@ class PanelSettings(models.Model):
                                      default="strongswan")
     brand_name = models.CharField(max_length=40, default="VPN")
     brand_with_username = models.BooleanField(default=True)  # "{brand} – {username}" instead of only "{brand}"
-    # the strongSwan APK the admin uploaded (the file is PANEL_DATA_DIR/apk/strongswan.apk, written by the web app)
-    apk_sha256 = models.CharField(max_length=64, blank=True)
-    apk_version = models.CharField(max_length=40, blank=True)
-    apk_size = models.PositiveBigIntegerField(default=0)
-    apk_uploaded_at = models.DateTimeField(null=True, blank=True)
 
     @classmethod
     def get(cls):
@@ -468,6 +463,26 @@ class AdminProfile(models.Model):
 
     user = models.OneToOneField(dj_settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ikev_profile")
     language = models.CharField(max_length=5, blank=True)  # "en" | "fa"; empty = not chosen yet
+
+
+class AppFile(models.Model):
+    """An Android app file (APK) for direct download on the setup page: /apk/<app>.apk. The file is
+    PANEL_DATA_DIR/apk/<app>.apk (uploaded in Settings → «Android app files» or by `manage.py import_assets`)."""
+
+    class App(models.TextChoices):
+        STRONGSWAN = "strongswan", "strongSwan"
+        IKEV2 = "ikev2", _("IKEv2 app")
+
+    app = models.CharField(max_length=20, choices=App.choices, unique=True)
+    package = models.CharField(max_length=120)  # from the manifest, checked against the app's allowed packages
+    version = models.CharField(max_length=40, blank=True)  # versionName from the manifest (the admin may edit it)
+    version_code = models.PositiveBigIntegerField(null=True, blank=True)
+    sha256 = models.CharField(max_length=64)
+    size = models.PositiveBigIntegerField(default=0)
+    uploaded_at = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        return "%s %s" % (self.app, self.version)
 
 
 class GuideImage(models.Model):

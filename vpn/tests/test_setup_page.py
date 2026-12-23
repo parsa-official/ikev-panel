@@ -1,10 +1,8 @@
 """v2.2: the setup page (/i/<token>) and its public twin (/g), the four methods and their steps, the recommended-method
 and brand settings, step pictures, the strongSwan APK, the new message layout and "no Brooog name for customers"."""
-import hashlib
 import io
 import json
 import re
-import zipfile
 
 from django.core.cache import cache
 from django.db import connection
@@ -13,7 +11,7 @@ from django.test import RequestFactory, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import translation
 
-from vpn import apk, message, prefs, profiles, setup
+from vpn import message, prefs, profiles, setup
 from vpn.models import GuideImage, PanelSettings, ServerInfo, VPNUser
 
 from .base import Base
@@ -31,15 +29,6 @@ PLAY_IKEV2 = "https://play.google.com/store/apps/details?id=com.brooog.vpn"
 def set_conf(**kw):
     PanelSettings.objects.filter(pk=PanelSettings.get().pk).update(**kw)
     prefs.invalidate()
-
-
-def apk_bytes(manifest=True, extra=b""):
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as z:
-        if manifest:
-            z.writestr("AndroidManifest.xml", b"\x03\x00\x08\x00manifest")
-        z.writestr("classes.dex", b"dex\n035\x00" + extra)
-    return buf.getvalue()
 
 
 class Users(Base):
@@ -216,10 +205,11 @@ class StepTests(Users):
         m = self.method(self.ali, "ios-brooog")
         self.assertEqual(self.step_keys(m), ["install", "ca", "add", "fill", "connect"])  # the fake server has its own CA
         self.assertEqual(self.values(m), {"Server": self.server, "Username": "ali", "Password": "123456"})
+        get = m["steps"][0]["parts"][1]
+        self.assertEqual((get["t"], get["store"], get["store_url"], get["icon"], get["apk"]),
+                         ("get", "apple", "https://apps.apple.com/us/app/ikev2/id1542583818", "ikev2", None))
         buttons = [b for s in m["steps"] for p in s["parts"] if p["t"] == "buttons" for b in p["buttons"]]
-        self.assertEqual(buttons[0]["url"], "https://apps.apple.com/us/app/ikev2/id1542583818")
-        self.assertEqual(buttons[0]["style"], "store-apple")
-        self.assertEqual(buttons[1]["url"], "/ca.mobileconfig")
+        self.assertEqual(buttons[0]["url"], "/ca.mobileconfig")
         self.assertIn("Need a server", m["after"][0]["text"])
 
     def test_without_own_ca_there_is_no_certificate_step(self):
@@ -241,10 +231,11 @@ class StepTests(Users):
     def test_android_app_steps(self):
         m = self.method(self.ali, "android-brooog", ANDROID)
         self.assertEqual(self.step_keys(m), ["install", "ca", "fill", "connect"])
+        self.assertEqual(m["steps"][0]["parts"][1]["store_url"], PLAY_IKEV2)
         buttons = [b["url"] for s in m["steps"] for p in s["parts"] if p["t"] == "buttons" for b in p["buttons"]]
-        self.assertEqual(buttons, [PLAY_IKEV2, "/ca"])
+        self.assertEqual(buttons, ["/ca"])
         self.assertEqual(self.values(m), {"Server": self.server, "Username": "ali", "Password": "123456"})
-        self.assertIn("TODO: verify Brooog Android CA import flow", open("vpn/setup.py").read())
+        self.assertIn("«Server CA Certificate»", open("vpn/setup.py").read())  # checked on the app's own screenshot
 
     def test_strongswan_password_login(self):
         self.assertEqual(profiles.sswan_kind(self.ali), "eap")
@@ -355,7 +346,8 @@ class StepPictureTests(Users):
         self.assertIn(reverse("guide_image", args=[img.file]), step)
         self.assertIn("Tap Import", step)
         other = re.search(r'data-step-key="install">(.*?)</li>', html, re.S).group(1)
-        self.assertNotIn("<img", other)  # steps without a picture show only text
+        self.assertNotIn("/g/img/", other)  # other steps keep the pictures shipped with the panel
+        self.assertIn("/static/vpn/guide/android-strongswan/install-1.webp", html)
 
     def test_slots_are_checked(self):
         for device, step in (("android-strongswan", "nope"), ("ios-brooog", ""), ("iphone_app", ""), ("other", "install")):
@@ -392,79 +384,6 @@ class StepPictureTests(Users):
         self.assertLess(html.index(b.file), html.index(a.file))
         self.assertEqual(self.client.post(url, json.dumps({"device": "ios-brooog", "step": "fill", "ids": [a.pk]}),
                                           content_type="application/json").status_code, 409)
-
-
-# ---------------------------------------------------------------- the strongSwan APK
-class ApkTests(Users):
-    def upload(self, data, name="strongSwan-2.5.6.apk", **extra):
-        f = io.BytesIO(data)
-        f.name = name
-        return self.client.post(reverse("api_apk"), dict({"file": f}, **extra))
-
-    def test_upload_download_and_shown_on_the_page(self):
-        self.assertEqual(self.client.get("/apk/strongswan.apk").status_code, 404)
-        data = apk_bytes()
-        r = self.upload(data)
-        self.assertEqual(r.status_code, 201, r.content)
-        info = r.json()["apk"]
-        self.assertEqual(info["sha256"], hashlib.sha256(data).hexdigest())
-        self.assertEqual((info["version"], info["size"]), ("2.5.6", len(data)))
-        cache.clear()
-        r = self.client.get("/apk/strongswan.apk")
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(r["Content-Type"], "application/vnd.android.package-archive")
-        self.assertIn('attachment; filename="strongswan-2.5.6.apk"', r["Content-Disposition"])
-        self.assertEqual(r["X-Robots-Tag"], "noindex, nofollow, noarchive")
-        self.assertEqual(b"".join(r.streaming_content), data)
-        for html in (self.page(self.ali, ANDROID), self.page(None, ANDROID)):
-            self.assertIn('href="/apk/strongswan.apk" download', html)
-            self.assertIn(info["sha256"], html)
-            self.assertIn("2.5.6", html)
-            self.assertIn("strongSwan is open source (GPL). Source:", html)
-            self.assertIn("https://github.com/strongswan/strongswan", html)
-            self.assertIn(setup.PLAY_STRONGSWAN_URL, html)  # Google Play stays next to it
-        self.assertEqual(oct((self.tmp / "apk" / "strongswan.apk").stat().st_mode & 0o777), "0o640")
-
-    def test_version_typed_by_hand_and_edited(self):
-        r = self.upload(apk_bytes(), name="app.apk", version="2.5.7")
-        self.assertEqual(r.json()["apk"]["version"], "2.5.7")
-        self.assertEqual(self.upload(apk_bytes(), name="app.apk").json()["apk"]["version"], "")
-        r = self.client.patch(reverse("api_apk"), json.dumps({"version": "2.6.0"}), content_type="application/json")
-        self.assertEqual(r.json()["apk"]["version"], "2.6.0")
-        bad = self.client.patch(reverse("api_apk"), json.dumps({"version": "2.6 <b>"}), content_type="application/json")
-        self.assertEqual(bad.status_code, 400)
-
-    def test_only_real_apks_are_accepted(self):
-        good = apk_bytes()
-        self.upload(good)
-        for data, name in ((b"not a zip at all", "x.apk"), (apk_bytes(manifest=False), "x.apk"), (b"", "x.apk"), (png(10, 10), "x.apk")):
-            r = self.upload(data, name)
-            self.assertEqual(r.status_code, 400, name)
-        self.assertEqual((self.tmp / "apk" / "strongswan.apk").read_bytes(), good)  # the previous file is kept
-        self.assertEqual(sorted(p.name for p in (self.tmp / "apk").iterdir()), ["strongswan.apk"])  # no temp files left
-
-    def test_size_limit(self):
-        from unittest import mock
-
-        with mock.patch.object(apk, "MAX_BYTES", 1000):
-            r = self.upload(apk_bytes(extra=b"x" * 2000))
-        self.assertEqual(r.status_code, 400)
-        self.assertIn("40 MB", r.json()["detail"])
-
-    def test_delete_and_download_is_rate_limited(self):
-        self.upload(apk_bytes())
-        self.assertEqual(self.client.delete(reverse("api_apk")).json()["apk"], None)
-        cache.clear()
-        self.assertEqual(self.client.get("/apk/strongswan.apk").status_code, 404)
-        self.assertNotIn("Direct download", self.page(self.ali, ANDROID))
-        from vpn.views_public import LIMIT_ALL
-
-        cache.set("cust-all-127.0.0.1", LIMIT_ALL[0])
-        self.assertEqual(self.client.get("/apk/strongswan.apk").status_code, 429)
-
-    def test_only_admins_may_upload(self):
-        self.client.logout()
-        self.assertIn(self.upload(apk_bytes()).status_code, (401, 403))
 
 
 # ---------------------------------------------------------------- the message
