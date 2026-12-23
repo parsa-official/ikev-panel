@@ -8,7 +8,7 @@ from rest_framework import serializers
 
 from .. import delivery, prefs, services
 from ..forms import choice_from_user
-from ..models import SHORT_TOKEN_LENGTH, VPNUser
+from ..models import SHORT_TOKEN_LENGTH, ServerInfo, VPNUser
 
 S = VPNUser.Status
 
@@ -113,6 +113,9 @@ def delivery_payload(user, request):
         "qr": qr_svg(d["link"]),
         "pending": d["pending"],
         "brand_note": d["brand_note"],
+        # admin only: without a certificate login the strongSwan import asks for the password; offer to add one
+        "android_hint": bool(user.has_eap and not user.has_cert and user.status != VPNUser.Status.DELETING
+                             and user.username.lower() != "ca" and ServerInfo.get().has("cert")),
     }
 
 

@@ -1,7 +1,7 @@
 <template>
   <a-drawer v-if="isMobile" :open="!!ui.delivery" :title="t('delivery.title')" placement="bottom" height="92%" class="sheet" destroy-on-close @close="close">
     <a-skeleton v-if="!data" active :paragraph="{ rows: 8 }" />
-    <DeliveryBody v-else :d="data" />
+    <DeliveryBody v-else :d="data" @changed="reload" />
     <template #footer>
       <div class="row">
         <a-button v-if="data" @click="openUser">{{ t('delivery.open_user') }}</a-button>
@@ -13,7 +13,7 @@
   <a-modal v-else :open="!!ui.delivery" :title="t('delivery.title')" :width="720" centered destroy-on-close
     :body-style="{ maxHeight: '72vh', overflowY: 'auto', paddingInlineEnd: '6px' }" @cancel="close">
     <a-skeleton v-if="!data" active :paragraph="{ rows: 8 }" />
-    <DeliveryBody v-else :d="data" />
+    <DeliveryBody v-else :d="data" @changed="reload" />
     <template #footer>
       <div class="row">
         <a-button v-if="data" @click="openUser">{{ t('delivery.open_user') }}</a-button>
@@ -66,6 +66,7 @@ watch(() => ui.delivery, async (v) => {
 })
 onBeforeUnmount(() => clearTimeout(timer))
 
+async function reload() { if (ui.delivery) { await load(ui.delivery.id); schedule() } }
 function close() { ui.closeDelivery() }
 function openUser() {
   const id = ui.delivery?.id

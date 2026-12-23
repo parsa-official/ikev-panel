@@ -9,6 +9,7 @@
         <a-menu-item key="traffic" :disabled="user.traffic_limit === null"><CloudUploadOutlined /> {{ t('actions.add_traffic') }}</a-menu-item>
         <a-menu-item key="reset"><ReloadOutlined /> {{ t('actions.reset_usage') }}</a-menu-item>
         <a-menu-item key="toggle"><PoweroffOutlined /> {{ user.status === 'disabled' ? t('actions.enable') : t('actions.disable') }}</a-menu-item>
+        <a-menu-item v-if="certOn && !user.has_cert" key="add_cert" data-test="menu-add-cert"><PlatformIcon name="android" /> {{ t('actions.add_cert') }}</a-menu-item>
         <a-menu-item v-if="!user.short_link" key="shorten"><ScissorOutlined /> {{ t('actions.shorten') }}</a-menu-item>
         <a-menu-item key="open"><EditOutlined /> {{ t('actions.edit') }}</a-menu-item>
         <a-menu-divider />
@@ -23,11 +24,16 @@ import { useRouter } from 'vue-router'
 import {
   CalendarOutlined, CloudUploadOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, PoweroffOutlined, ReloadOutlined, ScissorOutlined,
 } from '@ant-design/icons-vue'
+import { computed } from 'vue'
+import PlatformIcon from '@/components/PlatformIcon.vue'
+import { useSession } from '@/stores/session'
 import { num } from '@/utils/format'
 
 const props = defineProps({ user: { type: Object, required: true }, actions: { type: Object, required: true } })
 const { t } = useI18n()
 const router = useRouter()
+const session = useSession()
+const certOn = computed(() => (session.meta?.create_methods || []).includes('cert'))
 function onClick({ key }) {
   const a = props.actions
   const u = props.user
@@ -38,6 +44,7 @@ function onClick({ key }) {
   else if (key === 'reset') a.resetUsage(u)
   else if (key === 'toggle') a.toggle(u)
   else if (key === 'shorten') a.shorten(u)
+  else if (key === 'add_cert') a.addCert(u)
   else if (key === 'open') router.push({ name: 'user', params: { id: u.id } })
   else if (key === 'delete') a.remove(u)
 }

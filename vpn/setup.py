@@ -198,8 +198,8 @@ def _android_strongswan(c):
                                  _buttons(_button(_("Import account"), c.file_url(c.files["sswan"]), download=True)),
                                  _note(_("If it doesn't open from the notification, open it from Chrome's Downloads."))]))
     if c.sswan_kind == "cert":
-        steps.append(("cert", [_text(_("A second window for installing a certificate appears. That's normal, it's your account's: OK / Install.")),
-                               _text(_("If it asks for the certificate password, enter:")), c.value("p12", _("File password"), secret=True)]))
+        # the profile carries a passwordless copy of the certificate: nothing to type
+        steps.append(("cert", [_text(_("A second window for installing a certificate appears. That's normal, it's your account's: OK / Install."))]))
     else:  # username and password (also on the public page, the common case)
         steps.append(("password", [_text(_("Enter the password while importing:")), c.value("password", _("Password"), secret=True)]))
     steps.append(("connect", [_text(_("Tap the account. The first time, Android asks to allow the VPN connection: OK. Done."))]))

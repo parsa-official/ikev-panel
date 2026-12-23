@@ -229,6 +229,16 @@ class BrooogBackend:
         path = settings.VPN_CLIENT_DIR / ("%s.p12" % username)
         return {path.name: path} if path.is_file() else {}
 
+    def passwordless_p12(self, username, password=None):
+        """A passwordless copy of NAME.p12 (client cert + key only) for the strongSwan one-file import; see certconv."""
+        from . import certconv
+
+        try:
+            return certconv.passwordless_p12(settings.VPN_CLIENT_DIR / ("%s.p12" % username),
+                                             settings.VPN_CERT_CLIENTS_DIR / ("%s.pass" % username), username, password)
+        except certconv.ConvertError as exc:
+            raise BackendError("passwordless copy of %s.p12: %s" % (username, exc))
+
     def client_files(self):
         """CA files and windows-setup.ps1 that exist right now."""
         return {n: settings.VPN_CLIENT_DIR / n for n in CLIENT_FILE_NAMES if (settings.VPN_CLIENT_DIR / n).is_file()}
@@ -455,6 +465,11 @@ class FakeBackend:
 
     def cert_files(self, username):
         return {self._p12(username).name: self._p12(username)} if self._p12(username).is_file() else {}
+
+    def passwordless_p12(self, username, password=None):
+        if not self._p12(username).is_file():
+            raise BackendError("%s.p12 not found on the server" % username)
+        return b"FAKE-P12-NOPW " + username.encode()
 
     def client_files(self):
         d = settings.VPN_FAKE_CLIENT_DIR

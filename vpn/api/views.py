@@ -285,7 +285,8 @@ class UserView(APIView):
 
 @api_view(["POST"])
 def user_action(request, pk):
-    """extend {days}, traffic {gb}, reset_usage, enable, disable, regenerate_link / shorten_link (a new short token)."""
+    """extend {days}, traffic {gb}, reset_usage, enable, disable, regenerate_link / shorten_link (a new short token),
+    add_cert (add the Android file login next to the password login)."""
     user = get_user(pk)
     data = data_of(request)
     action = data.get("action")
@@ -300,6 +301,8 @@ def user_action(request, pk):
             msg = services.set_enabled(user, action == "enable")
         elif action in ("regenerate_link", "shorten_link"):
             msg = services.regenerate_token(user)
+        elif action == "add_cert":
+            msg = services.add_cert_login(user)
         else:
             return refused(_("Unknown action."))
     except services.ActionError as exc:

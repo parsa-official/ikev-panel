@@ -1,6 +1,26 @@
 {
-  "_UsageChart-B5TdJ-Z-.js": {
-    "file": "assets/UsageChart-B5TdJ-Z-.js",
+  "_UsageBar-BihaYwD4.js": {
+    "file": "assets/UsageBar-BihaYwD4.js",
+    "name": "UsageBar",
+    "imports": [
+      "_vue-CrTdfxMF.js",
+      "src/main.js",
+      "_antd-vnIBYVyP.js"
+    ],
+    "css": [
+      "assets/UsageBar-DMFhIFp_.css"
+    ]
+  },
+  "_UsageBar-DMFhIFp_.css": {
+    "file": "assets/UsageBar-DMFhIFp_.css",
+    "src": "_UsageBar-DMFhIFp_.css"
+  },
+  "_UsageChart-Cw5KeIKk.css": {
+    "file": "assets/UsageChart-Cw5KeIKk.css",
+    "src": "_UsageChart-Cw5KeIKk.css"
+  },
+  "_UsageChart-D1LMK2Tr.js": {
+    "file": "assets/UsageChart-D1LMK2Tr.js",
     "name": "UsageChart",
     "imports": [
       "_vue-CrTdfxMF.js",
@@ -10,10 +30,6 @@
     "css": [
       "assets/UsageChart-Cw5KeIKk.css"
     ]
-  },
-  "_UsageChart-Cw5KeIKk.css": {
-    "file": "assets/UsageChart-Cw5KeIKk.css",
-    "src": "_UsageChart-Cw5KeIKk.css"
   },
   "_antd-vnIBYVyP.js": {
     "file": "assets/antd-vnIBYVyP.js",
@@ -38,22 +54,6 @@
     "file": "assets/uplot-Saz_VHki.css",
     "src": "_uplot-Saz_VHki.css"
   },
-  "_userActions-CkIbvgvT.js": {
-    "file": "assets/userActions-CkIbvgvT.js",
-    "name": "userActions",
-    "imports": [
-      "_vue-CrTdfxMF.js",
-      "src/main.js",
-      "_antd-vnIBYVyP.js"
-    ],
-    "css": [
-      "assets/userActions-DMFhIFp_.css"
-    ]
-  },
-  "_userActions-DMFhIFp_.css": {
-    "file": "assets/userActions-DMFhIFp_.css",
-    "src": "_userActions-DMFhIFp_.css"
-  },
   "_vue-CrTdfxMF.js": {
     "file": "assets/vue-CrTdfxMF.js",
     "name": "vue"
@@ -67,7 +67,7 @@
     "src": "src/assets/fonts/Vazirmatn.woff2"
   },
   "src/main.js": {
-    "file": "assets/main-ySCGUveT.js",
+    "file": "assets/main-CXmf6h7f.js",
     "name": "main",
     "src": "src/main.js",
     "isEntry": true,
@@ -90,7 +90,7 @@
       "src/views/NotFoundView.vue"
     ],
     "css": [
-      "assets/main-B44Nh5fi.css"
+      "assets/main-jOWll-lQ.css"
     ],
     "assets": [
       "assets/Inter-C2S99t-D.woff2",
@@ -98,7 +98,7 @@
     ]
   },
   "src/views/BulkCreateView.vue": {
-    "file": "assets/BulkCreateView-GYHmMAgX.js",
+    "file": "assets/BulkCreateView-o5Yh30yp.js",
     "name": "BulkCreateView",
     "src": "src/views/BulkCreateView.vue",
     "isDynamicEntry": true,
@@ -113,7 +113,7 @@
     ]
   },
   "src/views/BulkPrintView.vue": {
-    "file": "assets/BulkPrintView-eiEZu6kx.js",
+    "file": "assets/BulkPrintView-BSeY4sMr.js",
     "name": "BulkPrintView",
     "src": "src/views/BulkPrintView.vue",
     "isDynamicEntry": true,
@@ -128,7 +128,7 @@
     ]
   },
   "src/views/BulkResultView.vue": {
-    "file": "assets/BulkResultView-FBKtM5xS.js",
+    "file": "assets/BulkResultView-DEM8OXA4.js",
     "name": "BulkResultView",
     "src": "src/views/BulkResultView.vue",
     "isDynamicEntry": true,
@@ -143,13 +143,13 @@
     ]
   },
   "src/views/DashboardView.vue": {
-    "file": "assets/DashboardView-Dayb3Wlu.js",
+    "file": "assets/DashboardView-C9ThOzOt.js",
     "name": "DashboardView",
     "src": "src/views/DashboardView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue-CrTdfxMF.js",
-      "_UsageChart-B5TdJ-Z-.js",
+      "_UsageChart-D1LMK2Tr.js",
       "src/main.js",
       "_antd-vnIBYVyP.js",
       "_uplot-BMhHFO-D.js",
@@ -160,7 +160,7 @@
     ]
   },
   "src/views/LiveView.vue": {
-    "file": "assets/LiveView-VECOYnQd.js",
+    "file": "assets/LiveView-DxI3VAEJ.js",
     "name": "LiveView",
     "src": "src/views/LiveView.vue",
     "isDynamicEntry": true,
@@ -175,7 +175,7 @@
     ]
   },
   "src/views/LoginView.vue": {
-    "file": "assets/LoginView-B9LWFUXe.js",
+    "file": "assets/LoginView-BJbXzHMt.js",
     "name": "LoginView",
     "src": "src/views/LoginView.vue",
     "isDynamicEntry": true,
@@ -201,7 +201,7 @@
     ]
   },
   "src/views/PskView.vue": {
-    "file": "assets/PskView-BYgUMcdr.js",
+    "file": "assets/PskView-DIf3YnPC.js",
     "name": "PskView",
     "src": "src/views/PskView.vue",
     "isDynamicEntry": true,
@@ -216,7 +216,7 @@
     ]
   },
   "src/views/SettingsView.vue": {
-    "file": "assets/SettingsView-ChEs4bWb.js",
+    "file": "assets/SettingsView-CU3jSvNQ.js",
     "name": "SettingsView",
     "src": "src/views/SettingsView.vue",
     "isDynamicEntry": true,
@@ -231,15 +231,15 @@
     ]
   },
   "src/views/UserDetailView.vue": {
-    "file": "assets/UserDetailView-CL6jI323.js",
+    "file": "assets/UserDetailView-DE0JEC6r.js",
     "name": "UserDetailView",
     "src": "src/views/UserDetailView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue-CrTdfxMF.js",
-      "_userActions-CkIbvgvT.js",
+      "_UsageBar-BihaYwD4.js",
       "src/main.js",
-      "_UsageChart-B5TdJ-Z-.js",
+      "_UsageChart-D1LMK2Tr.js",
       "_antd-vnIBYVyP.js",
       "_dates-1-I8LSTF.js",
       "_uplot-BMhHFO-D.js"
@@ -249,19 +249,19 @@
     ]
   },
   "src/views/UsersView.vue": {
-    "file": "assets/UsersView-CE3dGxV1.js",
+    "file": "assets/UsersView-C2W67wN2.js",
     "name": "UsersView",
     "src": "src/views/UsersView.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue-CrTdfxMF.js",
-      "_userActions-CkIbvgvT.js",
+      "_UsageBar-BihaYwD4.js",
       "src/main.js",
       "_antd-vnIBYVyP.js",
       "_dates-1-I8LSTF.js"
     ],
     "css": [
-      "assets/UsersView-7rxd7A5a.css"
+      "assets/UsersView-DpixyazM.css"
     ]
   }
 }

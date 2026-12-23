@@ -130,12 +130,14 @@ def _brand():
     return prefs.panel_settings().display_name()
 
 
-def _p12_bytes(user):
+def _nopw_bytes(user):
+    """The passwordless copy the worker made (certs/NAME/NAME-nopw.p12), only when it belongs to the CURRENT
+    certificate. The password-protected NAME.p12 is never put inside a .sswan."""
     from .views import SAFE_USERNAME
 
-    if not (user.has_cert and user.files_ready and user.cert_provisioned and SAFE_USERNAME.match(user.username)):
+    if not (user.nopw_ready and SAFE_USERNAME.match(user.username)):
         return None
-    path = settings.CERTS_DIR / user.username / ("%s.p12" % user.username)
+    path = settings.CERTS_DIR / user.username / ("%s-nopw.p12" % user.username)
     try:
         return path.read_bytes()
     except OSError:
@@ -143,15 +145,16 @@ def _p12_bytes(user):
 
 
 def sswan_kind(user):
-    """What the strongSwan profile of this user carries: "cert" (the .p12 inside), "eap" (username, password typed on
-    import) or None (nothing yet). Same choice as sswan() below."""
-    if user.has_cert and _p12_bytes(user) is not None:
-        return "cert"
+    """What the strongSwan profile of this user carries: "cert" (the passwordless .p12 inside: nothing to type),
+    "eap" (username; the password is typed on import) or None (nothing yet). Same choice as sswan() below."""
+    if user.has_cert and _nopw_bytes(user) is not None:
+        return "cert" if (not ServerInfo.get().own_ca or ca_der() is not None) else None
     return "eap" if user.has_eap else None
 
 
 def sswan(user):
-    """The strongSwan app profile (JSON). Certificate users get their .p12 inside; others get eap + the CA."""
+    """The strongSwan app profile (JSON). Certificate users get "ikev2-cert" with the passwordless .p12 (client cert
+    + key) and the CA as the remote certificate; others get "ikev2-eap" + the CA. No password is ever in it."""
     info = ServerInfo.get()
     server = info.address
     if not server:
@@ -161,7 +164,7 @@ def sswan(user):
         "name": display_name(user),
         "remote": {"addr": server, "id": server},
     }
-    p12 = _p12_bytes(user) if user.has_cert else None
+    p12 = _nopw_bytes(user) if user.has_cert else None
     if p12 is not None:
         profile["type"] = "ikev2-cert"
         profile["local"] = {"p12": base64.b64encode(p12).decode("ascii")}
@@ -170,10 +173,9 @@ def sswan(user):
         profile["local"] = {"eap_id": user.username}
     else:
         raise ProfileUnavailable("the Android file is not ready yet")
-    if info.own_ca:
+    if info.own_ca:  # the server certificate comes from our own CA: the profile carries it (the .p12 has no chain)
         der = ca_der()
-        if der is None and profile["type"] == "ikev2-eap":
+        if der is None:
             raise ProfileUnavailable("CA file not copied yet")
-        if der is not None:
-            profile["remote"]["cert"] = base64.b64encode(der).decode("ascii")
+        profile["remote"]["cert"] = base64.b64encode(der).decode("ascii")
     return json.dumps(profile, ensure_ascii=False, indent=2).encode("utf-8")

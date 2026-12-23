@@ -7,6 +7,11 @@
     </div>
     <a-alert v-if="d.user.status !== 'active'" type="warning" show-icon class="mb" :message="t('delivery.not_active', { s: d.user.status_label })" />
     <a-alert v-if="changedTab" type="warning" show-icon class="mb" :message="t('delivery.android_changed')" />
+    <a-alert v-if="d.android_hint" type="info" show-icon class="mb" data-test="android-hint" :message="t('delivery.android_hint')">
+      <template #action>
+        <a-button size="small" :loading="actions.busy.value" data-test="add-cert" @click="addCert">{{ t('actions.add_cert') }}</a-button>
+      </template>
+    </a-alert>
 
     <a-tabs v-model:active-key="tab" size="small" class="dtabs">
       <a-tab-pane v-for="tb in d.tabs" :key="tb.key">
@@ -72,10 +77,15 @@ import LoginIcons from '@/components/LoginIcons.vue'
 import MessageBox from '@/components/MessageBox.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useFeedback } from '@/composables'
+import { useUserActions } from '@/userActions'
 
 const props = defineProps({ d: { type: Object, required: true } })
+const emit = defineEmits(['changed'])
 const { t } = useI18n()
 const { copy } = useFeedback()
+// «Add Android file login» from the hint: the card reloads and waits for the worker to make the file
+const actions = useUserActions((res) => { if (res) emit('changed') })
+function addCert() { actions.addCert(props.d.user) }
 const tab = ref(props.d.tabs[0]?.key)
 watch(() => props.d.tabs.map((x) => x.key).join(), () => {
   if (!props.d.tabs.find((x) => x.key === tab.value)) tab.value = props.d.tabs[0]?.key

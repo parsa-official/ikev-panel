@@ -337,16 +337,19 @@ test('setup page /i/<token> at 390 px as iPhone and Android, EN + FA', async ({ 
         await expect(pane.locator('details.su-other'), tag).toHaveCount(1)
         await expect(pane.locator('details.su-other'), tag).not.toHaveAttribute('open', '')
         expect((await p.content()).replaceAll(PLAY_IKEV2, ''), tag).not.toMatch(/brooog/i)
-        if (platform === 'android') await expect(pane.locator('.su-main [data-step-key=cert] .su-val'), tag).toHaveCount(1)  // the file password
+        if (platform === 'android') await expect(pane.locator('.su-main [data-step-key=cert] .su-val'), tag).toHaveCount(0)  // passwordless copy: nothing to type
         await noSidewaysScroll(p, `setup ${tag}`)
         expect(await p.evaluate(OVERFLOW_JS, '.cust'), `setup ${tag}`).toEqual([])
         await p.screenshot({ path: `${SHOTS}/setup-390-${platform}-${lang}-${theme}.png`, fullPage: true })
         if (theme === 'dark') continue
         // a value's copy button copies exactly the value
-        const first = pane.locator('.su-main .su-val').first()
-        const value = (await first.locator('.fv').innerText()).trim()
-        await first.locator('button').click()
-        await expect.poll(() => p.evaluate(() => navigator.clipboard.readText()), { message: tag }).toBe(value)
+        // (Android strongSwan with a certificate login has no value at all: checked on the iPhone page then)
+        if (await pane.locator('.su-main .su-val').count()) {
+          const first = pane.locator('.su-main .su-val').first()
+          const value = (await first.locator('.fv').innerText()).trim()
+          await first.locator('button').click()
+          await expect.poll(() => p.evaluate(() => navigator.clipboard.readText()), { message: tag }).toBe(value)
+        }
         // the other way opens, and «Not your device?» shows the tabs
         await pane.locator('details.su-other summary').click()
         await expect(pane.locator('details.su-other'), tag).toHaveAttribute('open', '')
@@ -380,4 +383,45 @@ test('setup page /i/<token> at 390 px as iPhone and Android, EN + FA', async ({ 
   await expect(pp.locator('#su-windows')).toBeVisible()
   await pp.screenshot({ path: `${SHOTS}/setup-1280-desktop-fa.png`, fullPage: true })
   await pc.close()
+})
+
+test('password-only users: the Share hint and the bulk «Add Android file login»', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await login(page)
+  const one = await makeUser(page, `hc${RUN}a`, 'eap')
+  expect(one.android_hint).toBe(true)
+  await page.goto(`/users/${one.user.id}`)
+  await page.locator('[data-test=open-card]').click()
+  const card = page.locator('[data-test=delivery]')
+  await expect(card.locator('[data-test=android-hint]')).toContainText('strongSwan will ask for the password')
+  await page.waitForTimeout(500) // the modal's opening animation
+  await page.screenshot({ path: `${SHOTS}/android-hint-1280-en.png` })
+  await card.locator('[data-test=add-cert]').click()
+  await page.locator('.ant-modal-confirm-btns .ant-btn-primary').click()
+  await expect(card.locator('[data-test=android-hint]')).toHaveCount(0)
+  // the worker makes the certificate and its passwordless copy; then the card stops waiting
+  await expect.poll(async () => {
+    const d = await (await page.request.get(`/api/users/${one.user.id}/delivery/`)).json()
+    return [d.pending, d.user.has_eap, d.user.has_cert]
+  }, { timeout: 30000 }).toEqual([false, true, true])
+  const sswan = await page.request.get(`/api/users/${one.user.id}/delivery/`).then((r) => r.json())
+    .then((d) => d.tabs.find((x) => x.key === 'android').sswan.url)
+  const profile = await (await page.request.get(sswan)).json()
+  expect(profile.type).toBe('ikev2-cert')
+  expect(JSON.stringify(profile)).not.toMatch(/pass/i)
+
+  // bulk: two more password-only users
+  const ids = []
+  for (const s of ['b', 'c']) ids.push((await makeUser(page, `hc${RUN}${s}`, 'eap')).user.id)
+  await page.keyboard.press('Escape')
+  await page.goto(`/users?q=hc${RUN}`)
+  await expect(page.locator('.users-table .ant-table-row')).toHaveCount(3)
+  await page.locator('.users-table .ant-table-thead .ant-checkbox-input').check()
+  await page.locator('[data-test=bulk-add-cert]').click()
+  await page.locator('.ant-modal-confirm-btns .ant-btn-primary').click()
+  await expect(page.locator('.ant-message')).toContainText('Done for 2 users')
+  for (const id of ids) {
+    const u = await (await page.request.get(`/api/users/${id}/`)).json()
+    expect([u.user.has_eap, u.user.has_cert]).toEqual([true, true])
+  }
 })

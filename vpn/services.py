@@ -244,7 +244,25 @@ def mark_android_file_sent(user):
     return False
 
 
-BULK_ACTIONS = ("extend", "traffic", "enable", "disable", "delete", "reset_usage", "shorten_link")
+BULK_ACTIONS = ("extend", "traffic", "enable", "disable", "delete", "reset_usage", "shorten_link", "add_cert")
+
+
+def _check_cert_on():
+    if not ServerInfo.get().has("cert"):
+        raise ActionError(_("The server has no certificate login. Turn it on first: %(cmd)s") % {
+            "cmd": ServerInfo.get().enable_command("cert")})
+
+
+def add_cert_login(user, checked=False):
+    """«Add Android file login»: the worker makes the certificate (--add-cert). The password login is left alone."""
+    if not checked:
+        _check_cert_on()
+    if user.has_cert:
+        raise ActionError(_("%(name)s already has an Android file login.") % {"name": user.username})
+    if user.username.lower() == "ca":
+        raise ActionError(_("This name is reserved for the server's own certificate. Pick another."))
+    VPNUser.objects.filter(pk=user.pk, has_cert=False).update(has_cert=True, updated_at=timezone.now())
+    return _("The Android file login of %(name)s is being made (about half a minute).") % {"name": user.username}
 
 
 def _check_days(days):
@@ -275,6 +293,8 @@ def bulk_action(users, action, days=None, gb=None):
         days = _check_days(30 if days is None else days)
     if action == "traffic":
         gb = _check_gb(10 if gb is None else gb)
+    if action == "add_cert":
+        _check_cert_on()  # refuses everything at once
     done, skipped = 0, []
     for user in users:
         try:
@@ -294,6 +314,8 @@ def bulk_action(users, action, days=None, gb=None):
                 if len(user.token) <= SHORT_TOKEN_LENGTH:
                     raise ActionError(_("%(name)s already has a short link.") % {"name": user.username})
                 regenerate_token(user)
+            elif action == "add_cert":
+                add_cert_login(user, checked=True)
             done += 1
         except ActionError as exc:  # e.g. "has unlimited traffic"
             skipped.append(str(exc))

@@ -263,8 +263,9 @@ class StepTests(Users):
             self.assertEqual(json.loads(profiles.sswan(user))["type"], "ikev2-cert")
             m = self.method(user, "android-strongswan", ANDROID)
             self.assertEqual(self.step_keys(m), ["install", "import", "cert", "connect"])
-            self.assertEqual(self.values(m), {"File password": user.p12_password})
+            self.assertEqual(self.values(m), {})  # the passwordless copy: nothing to type
             self.assertIn("A second window", m["steps"][2]["parts"][0]["text"])
+            self.assertNotIn(user.p12_password, self.page(user, ANDROID))
 
     def test_steps_in_persian_keep_values_ltr(self):
         html = self.page(self.ali, IPHONE, lang="fa")

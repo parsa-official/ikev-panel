@@ -105,6 +105,8 @@ class VPNUser(models.Model):
     cert_provisioned = models.BooleanField(default=False)  # the certificate exists (is not revoked) right now
     files_ready = models.BooleanField(default=False)  # the .p12 was copied to PANEL_DATA_DIR/certs
     cert_generation = models.PositiveIntegerField(default=0)  # +1 every time a certificate is issued
+    # the cert_generation the passwordless copy (certs/NAME/NAME-nopw.p12, for the .sswan) was made from; 0 = none
+    nopw_generation = models.PositiveIntegerField(default=0)
     android_file_changed = models.BooleanField(default=False)  # a NEW .p12 was issued and not yet delivered again
 
     # --- limits (shared by both logins)
@@ -152,6 +154,12 @@ class VPNUser(models.Model):
         if self.is_over_quota():
             return self.Status.QUOTA
         return self.Status.ACTIVE
+
+    @property
+    def nopw_ready(self):
+        """The passwordless copy for the strongSwan .sswan was made from the CURRENT certificate."""
+        return (self.has_cert and self.cert_provisioned and self.files_ready and self.cert_generation > 0
+                and self.nopw_generation == self.cert_generation)
 
     @property
     def waiting_first_use(self):

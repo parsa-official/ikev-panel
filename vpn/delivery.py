@@ -56,10 +56,10 @@ def profile_files(user, info=None):
     """Which one-tap files this user can get now: {"apple": "NAME.mobileconfig" or None, "sswan": "NAME.sswan" or None}."""
     info = info or ServerInfo.get()
     ca_ok = (not info.own_ca) or profiles.ca_der() is not None
-    p12_ready = user.has_cert and user.files_ready and user.cert_provisioned
+    # the .sswan carries the passwordless copy for certificate users, else the username (eap); always the CA if own
     return {
         "apple": "%s.mobileconfig" % user.username if (user.has_eap and info.address and ca_ok) else None,
-        "sswan": "%s.sswan" % user.username if (info.address and (p12_ready or (user.has_eap and ca_ok))) else None,
+        "sswan": "%s.sswan" % user.username if (info.address and ca_ok and (user.nopw_ready or user.has_eap)) else None,
     }
 
 

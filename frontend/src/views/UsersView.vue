@@ -29,6 +29,7 @@
       <a-button size="small" @click="actions.bulk([...selected], 'enable')">{{ t('actions.enable') }}</a-button>
       <a-button size="small" @click="actions.bulk([...selected], 'disable')">{{ t('actions.disable') }}</a-button>
       <a-button size="small" @click="actions.shortenMany([...selected])"><ScissorOutlined /> {{ t('actions.shorten_many') }}</a-button>
+      <a-button v-if="certOn" size="small" data-test="bulk-add-cert" @click="actions.addCertMany([...selected])"><PlatformIcon name="android" /> {{ t('actions.add_cert') }}</a-button>
       <a-button size="small" danger @click="actions.removeMany([...selected])"><DeleteOutlined /> {{ t('common.delete') }}</a-button>
       <a-button size="small" type="text" :aria-label="t('users.clear_selection')" @click="selected = []"><CloseOutlined /></a-button>
     </div>
@@ -105,6 +106,7 @@ import { CalendarOutlined, CloseOutlined, CloudUploadOutlined, DeleteOutlined, P
 import AmountModal from '@/components/AmountModal.vue'
 import ExpiryBar from '@/components/ExpiryBar.vue'
 import LoginIcons from '@/components/LoginIcons.vue'
+import PlatformIcon from '@/components/PlatformIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import UsageBar from '@/components/UsageBar.vue'
 import UserMenu from '@/components/UserMenu.vue'
@@ -136,6 +138,7 @@ const loading = ref(false)
 const selected = ref([])
 const actions = useUserActions(() => load(query.page))
 
+const certOn = computed(() => (session.meta?.create_methods || []).includes('cert'))
 const filters = computed(() => session.meta?.filters || [{ key: 'all', label: t('users.all') }])
 const sortOptions = computed(() => [
   { value: '-created', label: t('sort.newest') }, { value: 'created', label: t('sort.oldest') },

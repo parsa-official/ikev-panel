@@ -132,8 +132,10 @@ class DownloadTests(OneTapBase):
         self.assertNotIn("123456", r.content.decode())  # strongSwan profiles never carry the password
         data = json.loads(self.dl(self.bob, "bob.sswan").content)
         self.assertEqual(data["type"], "ikev2-cert")
-        p12 = (self.tmp / "certs" / "bob" / "bob.p12").read_bytes()
-        self.assertEqual(base64.b64decode(data["local"]["p12"]), p12)
+        # the passwordless copy the worker made, never the password-protected NAME.p12
+        nopw = (self.tmp / "certs" / "bob" / "bob-nopw.p12").read_bytes()
+        self.assertEqual(base64.b64decode(data["local"]["p12"]), nopw)
+        self.assertNotEqual(nopw, (self.tmp / "certs" / "bob" / "bob.p12").read_bytes())
 
     def test_wrong_or_regenerated_token(self):
         old = self.ali.token

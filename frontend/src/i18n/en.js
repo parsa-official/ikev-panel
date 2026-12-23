@@ -53,11 +53,14 @@ export default {
     reset_q: 'Start the usage of {name} from zero?',
     shorten_q: 'Give {name} a short link?', shorten_many_q: 'Give {n} users a short link?',
     shorten_text: 'The old link and its download links stop working. Send the customer the new one.',
+    add_cert_q: 'Add an Android file login for {name}?', add_cert_many_q: 'Add an Android file login for {n} users?',
+    add_cert_text: 'A certificate is made next to the password login (the password stays the same). The strongSwan app then imports the account without asking for a password.',
   },
   sort: { newest: 'Newest first', oldest: 'Oldest first', name: 'Name', most_used: 'Most traffic', expires_soon: 'Expires soonest', online: 'Online first' },
   actions: {
     extend30: 'Extend 30 days', extend: 'Extend…', add_gb: '+{n} GB', add_traffic: 'Add traffic…', reset_usage: 'Reset usage',
     enable: 'Enable', disable: 'Disable', edit: 'Open / edit', shorten: 'Shorten link', shorten_many: 'Shorten links',
+    add_cert: 'Add Android file login',
   },
   limits: {
     days: 'Duration (days)', no_expiry: 'No expiry', custom: 'Other', first_use: 'Start on first connection',
@@ -71,6 +74,7 @@ export default {
     cert_off: 'Android file login is off on the server. To turn it on:', no_methods: 'No sign-in method is turned on on the server.',
   },
   delivery: {
+    android_hint: 'This user has no Android file login, so strongSwan will ask for the password. Add it?',
     title: 'Send to the customer', not_active: 'This user is not active ({s}); the details below do not work until it is active again.',
     android_changed: 'The Android file changed: the old certificate was revoked. Send the new file and have the customer install it again.',
     iphone_profile: 'Download iPhone profile', copy_install_link: 'Copy install link', sswan: 'strongSwan app (one file)',

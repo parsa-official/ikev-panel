@@ -55,6 +55,14 @@ export function useUserActions(after = () => {}) {
     const ok = await confirm({ title: t('users.shorten_many_q', { n: ids.length }), content: t('users.shorten_text'), okType: 'danger', okText: t('actions.shorten') })
     return ok ? bulk(ids, 'shorten_link') : null
   }
+  async function addCert(user) {
+    const ok = await confirm({ title: t('users.add_cert_q', { name: user.username }), content: t('users.add_cert_text'), okText: t('actions.add_cert') })
+    return ok ? act(user, 'add_cert') : null
+  }
+  async function addCertMany(ids) {
+    const ok = await confirm({ title: t('users.add_cert_many_q', { n: ids.length }), content: t('users.add_cert_text'), okText: t('actions.add_cert') })
+    return ok ? bulk(ids, 'add_cert') : null
+  }
   async function resetUsage(user) {
     const ok = await confirm({ title: t('users.reset_q', { name: user.username }) })
     return ok ? act(user, 'reset_usage') : null
@@ -67,5 +75,5 @@ export function useUserActions(after = () => {}) {
     if (Array.isArray(target)) return bulk(target, action, extra)
     return act(target, action, extra)
   }
-  return { busy, act, bulk, remove, removeMany, toggle, resetUsage, shorten, shortenMany, amount, askAmount, onAmount }
+  return { busy, act, bulk, remove, removeMany, toggle, resetUsage, shorten, shortenMany, addCert, addCertMany, amount, askAmount, onAmount }
 }

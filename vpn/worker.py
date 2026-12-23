@@ -285,6 +285,10 @@ def cert_dir(username):
     return settings.CERTS_DIR / username
 
 
+def nopw_name(username):
+    return "%s-nopw.p12" % username
+
+
 def copy_cert_files(backend, username):
     """Put the device file where the web app can serve it. Raises BackendError if the .p12 is missing."""
     files = backend.cert_files(username)
@@ -296,8 +300,27 @@ def copy_cert_files(backend, username):
     for name, src in files.items():
         _copy_shared(src, target / name)
     for old in target.iterdir():
-        if old.name not in files:
+        if old.name not in files and old.name != nopw_name(username):
             old.unlink()
+
+
+def write_passwordless(backend, user, generation):
+    """certs/NAME/NAME-nopw.p12 from the current certificate (the strongSwan one-file import never asks a password).
+    The old copy goes first, so a copy of a revoked certificate is never served while the new one is made."""
+    target = cert_dir(user.username)
+    dest = target / nopw_name(user.username)
+    dest.unlink(missing_ok=True)
+    VPNUser.objects.filter(pk=user.pk).update(nopw_generation=0)
+    data = backend.passwordless_p12(user.username, user.p12_password or None)
+    _make_dir(settings.CERTS_DIR)
+    if not target.exists():
+        _make_dir(target)
+    tmp = dest.with_name(dest.name + ".tmp")
+    tmp.write_bytes(data)
+    _share(tmp)
+    os.replace(str(tmp), str(dest))
+    VPNUser.objects.filter(pk=user.pk).update(nopw_generation=generation)
+    log.info("passwordless Android file made for %s", user.username)
 
 
 def remove_cert_dir(username):
@@ -426,12 +449,18 @@ def _sync_cert(backend, user, active, ops):
         if fresh or not user.files_ready:
             copy_cert_files(backend, user.username)  # also covers imported certificates
             VPNUser.objects.filter(pk=user.pk).update(files_ready=True)
+        if fresh:
+            user.refresh_from_db(fields=["cert_generation", "nopw_generation", "p12_password"])
+        stale = user.nopw_generation != user.cert_generation or not (cert_dir(user.username) / nopw_name(user.username)).is_file()
+        if stale and (fresh or ops[0] < MAX_OPS_PER_CYCLE):  # new certificate, reissue, or made before this existed
+            ops[0] += 1
+            write_passwordless(backend, user, user.cert_generation)
         return False
     if user.cert_provisioned:
         ops[0] += 1
         backend.del_cert(user.username)  # revokes it: the certificate can never connect again
         remove_cert_dir(user.username)
-        VPNUser.objects.filter(pk=user.pk).update(cert_provisioned=False, files_ready=False, p12_password="")
+        VPNUser.objects.filter(pk=user.pk).update(cert_provisioned=False, files_ready=False, p12_password="", nopw_generation=0)
         log.info("revoked the certificate of %s (%s)", user.username, user.status)
         return True
     return False
