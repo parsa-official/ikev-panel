@@ -299,8 +299,10 @@ class MessageTests(Users):
                                 self.assertIn("🔐 %s – ali" % L["title"], text, tag)
                                 self.assertIn("📲 " + L["setup"], text, tag)
                                 self.assertIn("/i/%s?lang=%s" % (self.ali.token, lang), text, tag)
+                                tg = {"en": {"username": "Username", "password": "Password"},
+                                      "fa": {"username": "یوزرنیم", "password": "پسورد"}}[lang]
                                 for key in ("server", "username", "password"):
-                                    self.assertIn(L[key], text, tag)
+                                    self.assertIn(tg.get(key, L[key]) if fmt == "telegram" else L[key], text, tag)
                                 self.assertEqual(("🤖 " + L["android"]) in text, android, tag)
                                 self.assertEqual(("📖 " + L["guide"]) in text, guide, tag)
                                 self.assertEqual(("📱 " + L["iphone"]) in text, iphone, tag)
