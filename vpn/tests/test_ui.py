@@ -298,14 +298,14 @@ class SettingsTests(Base):
 
     def test_worker_applies_an_access_change(self):
         env = settings.PANEL_ENV_FILE
-        env.write_text("DJANGO_SECRET_KEY=abc\nPANEL_BIND=0.0.0.0:8090\nDJANGO_ALLOWED_HOSTS=80.253.255.177,127.0.0.1,localhost\n"
-                       "DJANGO_CSRF_TRUSTED_ORIGINS=https://80.253.255.177:8090\nPANEL_HTTPS=1\nKEEP=me\n")
+        env.write_text("DJANGO_SECRET_KEY=abc\nPANEL_BIND=0.0.0.0:8090\nDJANGO_ALLOWED_HOSTS=203.0.113.10,127.0.0.1,localhost\n"
+                       "DJANGO_CSRF_TRUSTED_ORIGINS=https://203.0.113.10:8090\nPANEL_HTTPS=1\nKEEP=me\n")
         self.client.post(reverse("settings"), {"form": "access", "port": "8443", "address": "panel.example.org"})
         self.cycle()
         _l, v = hostctl.read_env(env)
         self.assertEqual(v["PANEL_BIND"], "0.0.0.0:8443")
-        self.assertEqual(v["DJANGO_ALLOWED_HOSTS"], "panel.example.org,80.253.255.177,127.0.0.1,localhost")
-        self.assertEqual(v["DJANGO_CSRF_TRUSTED_ORIGINS"], "https://panel.example.org:8443,https://80.253.255.177:8443")
+        self.assertEqual(v["DJANGO_ALLOWED_HOSTS"], "panel.example.org,203.0.113.10,127.0.0.1,localhost")
+        self.assertEqual(v["DJANGO_CSRF_TRUSTED_ORIGINS"], "https://panel.example.org:8443,https://203.0.113.10:8443")
         self.assertEqual((v["KEEP"], v["DJANGO_SECRET_KEY"], v["PANEL_HTTPS"]), ("me", "abc", "1"))
         req = PanelRequest.objects.get()
         self.assertEqual((req.state, req.message), ("done", "https://panel.example.org:8443"))

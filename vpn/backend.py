@@ -8,7 +8,7 @@ Two backends:
     Edit the "sessions" list in that file to simulate connections.
 
 If your server works differently, this file is the one to change. Checked against
-brooog-ikev2.sh 2.0 (docs/brooog-ikev2.sh).
+brooog-ikev2.sh 2.0 (https://brooog.com/download/ikev2/brooog-ikev2.sh; not shipped in this repo).
 """
 from __future__ import annotations
 

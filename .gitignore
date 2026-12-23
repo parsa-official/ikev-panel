@@ -11,3 +11,21 @@ guide-assets*.zip
 *.apk
 *.apks
 *.xapk
+*.zip
+.env
+.env.*
+!.env.example
+
+# the admin app: dependencies, test screenshots, Playwright output, coverage
+frontend/node_modules/
+node_modules/
+frontend/screenshots/
+frontend/test-results/
+frontend/playwright-report/
+screenshots/
+test-results/
+playwright-report/
+coverage/
+.coverage
+htmlcov/
+.DS_Store

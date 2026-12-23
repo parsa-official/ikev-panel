@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# ikevpanel: the panel's menu on the server (installed as /usr/local/bin/ikevpanel).
+#
+#   ikevpanel              the menu
+#   ikevpanel status | restart | info | password | port [N] | update | backup | restore [FILE] | logs | uninstall
+#
+# It never touches the VPN itself (brooog-ikev2 / strongSwan), ports 80, 443 and 3000, Docker, nginx or certbot.
+set -uo pipefail
+
+APP=/opt/ikevpanel
+DATA=/var/lib/ikevpanel
+ENVF=/etc/ikevpanel.env
+MANAGE=/usr/local/bin/ikevpanel-manage
+INSTALL_URL="https://raw.githubusercontent.com/parsa-official/ikev-panel/main/install.sh"
+UNITS=(ikevpanel-web ikevpanel-worker)
+
+c_b=$'\033[1m'; c_g=$'\033[1;32m'; c_r=$'\033[1;31m'; c_y=$'\033[1;33m'; c_0=$'\033[0m'
+ok()   { printf '%s✓ %s%s\n' "$c_g" "$*" "$c_0"; }
+warn() { printf '%s! %s%s\n' "$c_y" "$*" "$c_0"; }
+die()  { printf '%s✗ %s%s\n' "$c_r" "$*" "$c_0" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die "run as root: sudo ikevpanel"
+[ -f "$ENVF" ] || die "the panel is not installed ($ENVF not found). Install: bash <(curl -Ls $INSTALL_URL)"
+
+env_get() { sed -n "s/^$1=//p" "$ENVF" 2>/dev/null | tail -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
+version() { sed -n 's/^PANEL_VERSION = "\(.*\)"/\1/p' "$APP/panel/settings.py" 2>/dev/null; }
+pause() { [ -t 0 ] && { echo; read -r -p "Press Enter to go back to the menu " _; }; }
+
+cmd_status() {
+    echo "${c_b}ikev-panel $(version)${c_0}"
+    local u state
+    for u in "${UNITS[@]}" ikevpanel-fw; do
+        state="$(systemctl is-active "$u" 2>/dev/null || true)"
+        case "$state" in active) printf '  %-18s %s%s%s\n' "$u" "$c_g" "$state" "$c_0" ;;
+                         *) printf '  %-18s %s%s%s\n' "$u" "$c_r" "${state:-unknown}" "$c_0" ;; esac
+    done
+    printf '  %-18s %s\n' "address" "$("$MANAGE" panel_url 2>/dev/null)"
+    printf '  %-18s %s\n' "VPN (strongSwan)" "$(systemctl is-active strongswan 2>/dev/null || systemctl is-active strongswan-swanctl 2>/dev/null || echo unknown)"
+}
+
+cmd_restart() {
+    systemctl restart "${UNITS[@]}" && ok "restarted ${UNITS[*]}"
+}
+
+cmd_info() {
+    echo "URL:    $("$MANAGE" panel_url)"
+    echo "Admins: $("$MANAGE" admin_password --list | paste -sd, -)"
+    echo "Passwords are stored hashed and cannot be shown: use «reset admin password» for a new one."
+}
+
+cmd_password() {
+    local name="${1:-}"
+    if [ -z "$name" ] && [ -t 0 ]; then
+        read -r -p "Admin username [$("$MANAGE" admin_password --list | head -n 1)]: " name
+    fi
+    if [ -n "$name" ]; then "$MANAGE" admin_password --username "$name"; else "$MANAGE" admin_password; fi
+}
+
+cmd_port() {
+    local port="${1:-}"
+    if [ -z "$port" ]; then
+        [ -t 0 ] || die "usage: ikevpanel port NUMBER"
+        read -r -p "New port (1024-65535, not 3000): " port
+    fi
+    case "$port" in ''|*[!0-9]*) die "not a port number: $port" ;; esac
+    "$MANAGE" --as-root panel_access --port "$port" && ok "the panel now listens on port $port (the firewall follows)"
+}
+
+cmd_update() {
+    bash <(curl -fsSL "$INSTALL_URL") --update
+}
+
+cmd_backup() {
+    local out
+    out="/root/ikevpanel-backup-$(date +%Y%m%d-%H%M%S).tar.gz"
+    local tmp
+    tmp="$(mktemp -d)"
+    # a consistent copy of the database while the panel keeps running
+    python3 - "$DATA/db.sqlite3" "$tmp/db.sqlite3" <<'PY' || { rm -rf "$tmp"; die "could not copy the database"; }
+import sqlite3, sys
+src, dst = sqlite3.connect(sys.argv[1]), sqlite3.connect(sys.argv[2])
+src.backup(dst)
+dst.close(); src.close()
+PY
+    cp -a "$ENVF" "$tmp/ikevpanel.env"
+    tar -C "$DATA" --exclude=./db.sqlite3 --exclude=./cache -cf "$tmp/data.tar" .
+    tar -C "$tmp" -czf "$out" db.sqlite3 ikevpanel.env data.tar
+    rm -rf "$tmp"
+    chmod 600 "$out"
+    ok "backup: $out ($(du -h "$out" | cut -f1)). It holds passwords and keys: keep it private."
+}
+
+cmd_restore() {
+    local file="${1:-}"
+    if [ -z "$file" ]; then
+        [ -t 0 ] || die "usage: ikevpanel restore FILE"
+        find /root -maxdepth 1 -name 'ikevpanel-backup-*.tar.gz' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n 5 | cut -d' ' -f2-
+        read -r -p "Backup file to restore: " file
+    fi
+    [ -f "$file" ] || die "not found: $file"
+    grep -qx db.sqlite3 < <(tar -tzf "$file" 2>/dev/null) || die "$file is not an ikevpanel backup"
+    if [ -t 0 ]; then
+        read -r -p "This replaces the current users, settings and data. Type yes to go on: " a
+        [ "$a" = yes ] || die "cancelled"
+    fi
+    cmd_backup   # the current state, just in case
+    local tmp
+    tmp="$(mktemp -d)"
+    tar -C "$tmp" -xzf "$file"
+    systemctl stop "${UNITS[@]}"
+    install -m 640 -o root -g ikevpanel "$tmp/ikevpanel.env" "$ENVF"
+    tar -C "$DATA" -xf "$tmp/data.tar"
+    install -m 660 -o ikevpanel -g ikevpanel "$tmp/db.sqlite3" "$DATA/db.sqlite3"
+    rm -rf "$tmp"
+    "$MANAGE" migrate --noinput >/dev/null
+    systemctl start "${UNITS[@]}"
+    /usr/local/sbin/ikevpanel-fw apply >/dev/null 2>&1 || true
+    ok "restored $file"
+}
+
+cmd_logs() {
+    journalctl -u ikevpanel-web -u ikevpanel-worker -n 80 --no-pager
+}
+
+cmd_uninstall() {
+    if [ -t 0 ]; then
+        echo "This removes the panel (code, services, firewall rules). The VPN (brooog-ikev2 / strongSwan) and its"
+        echo "logins stay exactly as they are."
+        read -r -p "Type uninstall to go on: " a
+        [ "$a" = uninstall ] || die "cancelled"
+    fi
+    cmd_backup
+    systemctl disable --now "${UNITS[@]}" ikevpanel-fw ikevpanel-cert.timer >/dev/null 2>&1 || true
+    /usr/local/sbin/ikevpanel-fw remove >/dev/null 2>&1 || true   # the panel's port rule and the IKE rate-limit rule
+    rm -f /etc/systemd/system/ikevpanel-web.service /etc/systemd/system/ikevpanel-worker.service \
+          /etc/systemd/system/ikevpanel-fw.service /etc/systemd/system/ikevpanel-cert.service /etc/systemd/system/ikevpanel-cert.timer
+    rm -rf /etc/systemd/system/ikevpanel-web.service.d
+    systemctl daemon-reload
+    rm -rf "$APP" /run/ikevpanel
+    rm -f /usr/local/sbin/ikevpanel-fw /usr/local/sbin/ikevpanel-cert "$MANAGE"
+    local keep=y
+    if [ -t 0 ]; then read -r -p "Delete the data too ($DATA, $ENVF)? The backup above stays. [y/N]: " a; [ "$a" = y ] && keep=n; fi
+    if [ "$keep" = n ]; then rm -rf "$DATA" "$ENVF"; userdel ikevpanel 2>/dev/null || true; ok "data deleted"; else ok "data kept in $DATA and $ENVF"; fi
+    rm -f /usr/local/bin/ikevpanel
+    ok "ikev-panel removed. The VPN was not touched."
+    exit 0
+}
+
+menu() {
+    while true; do
+        clear 2>/dev/null || true
+        echo "${c_b}ikev-panel $(version)${c_0}   $("$MANAGE" panel_url 2>/dev/null)"
+        echo
+        echo "  1) Status            6) Update"
+        echo "  2) Restart           7) Backup"
+        echo "  3) Login info        8) Restore"
+        echo "  4) Reset admin pass  9) Logs"
+        echo "  5) Change port      10) Uninstall"
+        echo "  0) Exit"
+        echo
+        read -r -p "Choose: " n || exit 0
+        case "$n" in
+            1) cmd_status; pause ;; 2) cmd_restart; pause ;; 3) cmd_info; pause ;; 4) cmd_password; pause ;;
+            5) cmd_port; pause ;; 6) cmd_update; pause ;; 7) cmd_backup; pause ;; 8) cmd_restore; pause ;;
+            9) cmd_logs; pause ;; 10) cmd_uninstall ;; 0|q|"") exit 0 ;;
+            *) warn "unknown choice: $n"; sleep 1 ;;
+        esac
+    done
+}
+
+case "${1:-}" in
+    "") menu ;;
+    status) cmd_status ;;
+    restart) cmd_restart ;;
+    info) cmd_info ;;
+    password) shift; cmd_password "${1:-}" ;;
+    port) shift; cmd_port "${1:-}" ;;
+    update) cmd_update ;;
+    backup) cmd_backup ;;
+    restore) shift; cmd_restore "${1:-}" ;;
+    logs) cmd_logs ;;
+    uninstall) cmd_uninstall ;;
+    -h|--help|help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) die "unknown command: $1 (try: ikevpanel help)" ;;
+esac

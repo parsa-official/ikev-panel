@@ -151,8 +151,8 @@ export default {
   },
   setup: { ikev2_app: 'IKEv2 app', profile: 'Profile (one file)', strongswan: 'strongSwan app' },
   apk: {
-    title: 'Android app files', help: 'APKs for customers without Google Play: the setup page gets a «Direct download (APK)» button next to Google Play. Only a full (universal) APK of the right app is accepted.',
-    ikev2: 'IKEv2 app', package: 'Package',
+    title: 'Android app file', help: 'The strongSwan APK, for customers without Google Play: the setup page gets a «Direct download (APK)» button next to Google Play. Only a full (universal) strongSwan APK is accepted. The IKEv2 app is Google Play only.',
+    package: 'Package',
     version: 'Version', version_hint: 'e.g. 2.5.6', size: 'Size', link: 'Link',
     compare: 'Compare the SHA-256 with the official release before customers use the file.',
     none: 'No file yet: the setup page shows only the Google Play button.', upload: 'Upload APK', replace: 'Replace',

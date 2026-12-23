@@ -204,7 +204,7 @@ class Context:
             part["store_url"] = APP_STORE_URL
             return part
         part["store_url"] = PLAY_STRONGSWAN_URL if app == "strongswan" else PLAY_IKEV2_URL
-        found = self.apks.get(app)
+        found = self.apks.get(app)  # only strongSwan is hosted; the IKEv2 app is Google Play only
         if found:
             part["apk"] = {"url": found["url"], "version": found["version"], "size": found["size"]}
         return part

@@ -111,7 +111,7 @@ fi
 if [ "$TEST" != 1 ]; then
     say "Packages"
     apt-get update -qq
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-pip curl >/dev/null
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-pip curl openssl >/dev/null
 fi
 
 say "User and folders"
@@ -126,6 +126,11 @@ for dir in "$DATA/cache" "$DATA/guide" "$DATA/apk"; do
     chown ikevpanel:ikevpanel "$dir"
     chmod 2770 "$dir"
 done
+# the IKEv2 app is no longer hosted by the panel (Google Play only): drop an APK uploaded by an older version
+if [ -f "$DATA/apk/ikev2.apk" ]; then
+    rm -f "$DATA/apk/ikev2.apk"
+    ok "removed $DATA/apk/ikev2.apk (the IKEv2 app is Google Play only now; its stored details go with the migration)"
+fi
 
 # --- an existing public setup made by hand? Read it BEFORE anything is replaced.
 LEGACY_DROPIN=""
@@ -155,7 +160,20 @@ if [ -n "$LEGACY_DROPIN" ]; then
 fi
 
 say "Code -> $APP"
-tar -C "$SRC" --exclude=./data --exclude=./staticfiles --exclude=./venv --exclude=./.git --exclude='__pycache__' --exclude=./frontend/node_modules --exclude=./frontend/screenshots --exclude=./frontend/test-results --exclude='*.pyc' -cf - . | tar -C "$APP" -xf -
+# Only what the server runs (an allowlist): the Django project and app (the built admin app lives in vpn/static),
+# translations, deploy's units and scripts. Never the admin app's sources (frontend/), tests, dev tools, docs, CI,
+# local data, guide-assets, APKs or zips.
+CODE_PATHS=(manage.py requirements.txt panel vpn locale deploy)
+[ -f "$SRC/LICENSE" ] && CODE_PATHS+=(LICENSE)
+[ -f "$SRC/README.md" ] && CODE_PATHS+=(README.md)
+CODE_EXCLUDES=(--exclude=vpn/tests --exclude=deploy/tests --exclude=deploy/tools --exclude='__pycache__' --exclude='*.pyc'
+    --exclude='*.zip' --exclude='*.apk' --exclude='*.apks' --exclude='*.xapk' --exclude='.DS_Store')
+tar -C "$SRC" "${CODE_EXCLUDES[@]}" -cf - "${CODE_PATHS[@]}" | tar -C "$APP" -xf -
+# older installs copied everything: drop what is not needed any more (venv and the data folder are elsewhere / kept)
+for old in frontend docs .github vpn/tests deploy/tests deploy/tools requirements-dev.txt; do
+    [ -e "$APP/$old" ] && rm -rf "${APP:?}/$old"
+done
+ok "code copied: $(find "$APP" -path "$APP/venv" -prune -o -type f -print | wc -l) files, $(du -sh --exclude=venv "$APP" | cut -f1)"
 chown -R root:root "$APP"   # the web user can read the code but not change it
 chmod 755 "$APP/deploy/run-web.sh"
 
@@ -209,6 +227,36 @@ PANEL_LIVE_FILE=/run/ikevpanel/live.json
 EOF
     chown root:ikevpanel "$ENVF"
     chmod 640 "$ENVF"
+    # The one-command installer (install.sh in the repository root) opens the panel to the internet right away:
+    # IKEVPANEL_PUBLIC_ADDRESS (domain or IP) and IKEVPANEL_PUBLIC_PORT. Only used for a NEW settings file.
+    if [ -n "${IKEVPANEL_PUBLIC_PORT:-}" ] && [ -n "${IKEVPANEL_PUBLIC_ADDRESS:-}" ]; then
+        PUB_ADDR="$IKEVPANEL_PUBLIC_ADDRESS"
+        PUB_PORT="$IKEVPANEL_PUBLIC_PORT"
+        say "Public HTTPS access on https://$PUB_ADDR:$PUB_PORT"
+        env_set PANEL_BIND "0.0.0.0:$PUB_PORT"
+        env_set DJANGO_ALLOWED_HOSTS "$PUB_ADDR,127.0.0.1,localhost"
+        env_set DJANGO_CSRF_TRUSTED_ORIGINS "https://$PUB_ADDR:$PUB_PORT"
+        env_set PANEL_HTTPS 1
+        env_set PANEL_TLS_CERT "$DATA/panel.crt"
+        env_set PANEL_TLS_KEY "$DATA/panel.key"
+        LE_DIR="$ROOT/etc/letsencrypt/live/$PUB_ADDR"
+        if [ -f "$LE_DIR/fullchain.pem" ] && [ -f "$LE_DIR/privkey.pem" ]; then
+            # synced now and every day by ikevpanel-cert (below); certbot's own files are only read
+            env_set PANEL_TLS_SOURCE_DIR "$LE_DIR"
+            ok "Let's Encrypt certificate found: $LE_DIR (kept in sync every day)"
+        else
+            case "$PUB_ADDR" in
+                *[!0-9.]*) SAN="DNS:$PUB_ADDR" ;;
+                *) SAN="IP:$PUB_ADDR" ;;
+            esac
+            openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 -subj "/CN=$PUB_ADDR" \
+                -addext "subjectAltName=$SAN" -keyout "$DATA/panel.key" -out "$DATA/panel.crt" >/dev/null 2>&1 \
+                || die "could not make a self-signed certificate (is openssl installed?)"
+            chown root:ikevpanel "$DATA/panel.crt" "$DATA/panel.key"
+            chmod 640 "$DATA/panel.crt" "$DATA/panel.key"
+            ok "self-signed certificate for $PUB_ADDR (the browser warns once; a Let's Encrypt folder for it is used instead when it exists)"
+        fi
+    fi
 else
     # an existing install: keep every value, only add what the new mechanism needs
     if [ -n "$LEGACY_DROPIN" ]; then
@@ -235,6 +283,7 @@ install -m 755 "$APP/deploy/ikevpanel-cert" "$SBIN/ikevpanel-cert"
 cp "$APP/deploy/ikevpanel-web.service" "$APP/deploy/ikevpanel-worker.service" "$APP/deploy/ikevpanel-fw.service" \
    "$APP/deploy/ikevpanel-cert.service" "$APP/deploy/ikevpanel-cert.timer" "$SYSD/"
 
+install -m 755 "$APP/deploy/ikevpanel-menu" "$BIN/ikevpanel"   # the "ikevpanel" menu (status, restart, update, ...)
 cat > "$BIN/ikevpanel-manage" <<EOF
 #!/bin/sh
 # Django management commands with the panel's settings. Runs as the web user unless you pass --as-root first.
@@ -407,3 +456,4 @@ case "$HOST_PART" in
 esac
 echo
 echo "Logs:  journalctl -u ikevpanel-worker -f      journalctl -u ikevpanel-web -f"
+echo "Type  ikevpanel  for the menu (status, restart, login info, port, update, backup, ...)."

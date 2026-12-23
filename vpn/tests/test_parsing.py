@@ -100,18 +100,18 @@ class ParsingTests(TestCase):
         self.assertEqual(kind_from_connection("something-else", False), "other")
 
     def test_brooog_formats(self):
-        conf = 'HOST="80.253.255.177"\nCERT="own-ca"\nPOOL="10.10.10.0/24"\nDEVICES="apple,android,windows"\nAUTH="eap,psk"\nCERTBOT=""\n'
+        conf = 'HOST="203.0.113.10"\nCERT="own-ca"\nPOOL="10.10.10.0/24"\nDEVICES="apple,android,windows"\nAUTH="eap,psk"\nCERTBOT=""\n'
         c = parse_brooog_conf(conf)
-        self.assertEqual((c["HOST"], c["CERT"], c["AUTH"], c["CERTBOT"]), ("80.253.255.177", "own-ca", "eap,psk", ""))
+        self.assertEqual((c["HOST"], c["CERT"], c["AUTH"], c["CERTBOT"]), ("203.0.113.10", "own-ca", "eap,psk", ""))
         users = parse_users_file('secrets {\n    eap-1 {\n        id = "vpnuser"\n        secret = "abc123"\n    }\n    eap-2 {\n        id = "a@b.c"\n        secret = "p w#"\n    }\n}\n')
         self.assertEqual(users, {"vpnuser": "abc123", "a@b.c": "p w#"})
         self.assertEqual(parse_openssl_end_date("notAfter=Dec 16 20:25:21 2036 GMT").year, 2036)
         self.assertIsNone(parse_openssl_end_date("garbage"))
         self.assertEqual(pool_hosts("10.10.10.0/24"), 254)
         # the server's real files: the config header comment is junk (brooog's VERSION is overwritten by /etc/os-release)
-        real = '# brooog-ikev2 22.04.3 LTS (Jammy Jellyfish)\nHOST="80.253.255.177"\nCERT="own-ca"\nCERTBOT=""\nPOOL="10.10.10.0/24"\nDNS="1.1.1.1,8.8.8.8"\nIFACE="eth0"\nDEVICES="apple,android,windows"\nAUTH="eap,psk"\n'
+        real = '# brooog-ikev2 22.04.3 LTS (Jammy Jellyfish)\nHOST="203.0.113.10"\nCERT="own-ca"\nCERTBOT=""\nPOOL="10.10.10.0/24"\nDNS="1.1.1.1,8.8.8.8"\nIFACE="eth0"\nDEVICES="apple,android,windows"\nAUTH="eap,psk"\n'
         c = parse_brooog_conf(real)
-        self.assertEqual((c["HOST"], c["CERT"], c["AUTH"], c["DEVICES"]), ("80.253.255.177", "own-ca", "eap,psk", "apple,android,windows"))
+        self.assertEqual((c["HOST"], c["CERT"], c["AUTH"], c["DEVICES"]), ("203.0.113.10", "own-ca", "eap,psk", "apple,android,windows"))
 
 
 class EnvFileTests(TestCase):
@@ -123,8 +123,8 @@ class EnvFileTests(TestCase):
         self.env = self.dir / "ikevpanel.env"
         self.env.write_text(
             "DJANGO_SECRET_KEY=s3cr3t-with=equals\n# a comment\nPANEL_BIND=0.0.0.0:8090\n"
-            "DJANGO_ALLOWED_HOSTS=80.253.255.177,beta.nzonzi.shop,127.0.0.1,localhost\n"
-            "DJANGO_CSRF_TRUSTED_ORIGINS=https://80.253.255.177:8090,https://beta.nzonzi.shop:8090\n"
+            "DJANGO_ALLOWED_HOSTS=203.0.113.10,vpn.example.com,127.0.0.1,localhost\n"
+            "DJANGO_CSRF_TRUSTED_ORIGINS=https://203.0.113.10:8090,https://vpn.example.com:8090\n"
             "PANEL_HTTPS=1\nVPN_ADD_USER_CMD=\"brooog-ikev2 --add-user {username} {password}\"\n"
         )
         self.env.chmod(0o640)
@@ -141,9 +141,9 @@ class EnvFileTests(TestCase):
         self.assertEqual(url, "https://panel.example.org:8443")
         _lines, v = hostctl.read_env(self.env)
         self.assertEqual(v["PANEL_BIND"], "0.0.0.0:8443")  # the bind address is kept, only the port moves
-        self.assertEqual(v["DJANGO_ALLOWED_HOSTS"], "panel.example.org,80.253.255.177,beta.nzonzi.shop,127.0.0.1,localhost")
+        self.assertEqual(v["DJANGO_ALLOWED_HOSTS"], "panel.example.org,203.0.113.10,vpn.example.com,127.0.0.1,localhost")
         self.assertEqual(v["DJANGO_CSRF_TRUSTED_ORIGINS"],
-                         "https://panel.example.org:8443,https://80.253.255.177:8443,https://beta.nzonzi.shop:8443")
+                         "https://panel.example.org:8443,https://203.0.113.10:8443,https://vpn.example.com:8443")
         self.assertEqual(v["DJANGO_SECRET_KEY"], "s3cr3t-with=equals")
         text = self.env.read_text()
         self.assertIn("# a comment", text)
@@ -152,9 +152,9 @@ class EnvFileTests(TestCase):
 
     def test_same_address_new_port_only(self):
         url = hostctl.update_access(self.env, 9443, "")
-        self.assertEqual(url, "https://80.253.255.177:9443")
+        self.assertEqual(url, "https://203.0.113.10:9443")
         _l, v = hostctl.read_env(self.env)
-        self.assertEqual(v["DJANGO_ALLOWED_HOSTS"].split(",")[:2], ["80.253.255.177", "beta.nzonzi.shop"])
+        self.assertEqual(v["DJANGO_ALLOWED_HOSTS"].split(",")[:2], ["203.0.113.10", "vpn.example.com"])
 
     def test_http_when_no_tls(self):
         plain = self.dir / "plain.env"
@@ -175,7 +175,7 @@ class EnvFileTests(TestCase):
         for bad in (80, 443, 3000, 22, 500, 4500, 0, 70000, 1023, 5432, "8000", None):
             with self.assertRaises(hostctl.AccessError, msg=str(bad)):
                 hostctl.validate_port(bad, 8090, listening)
-        for ok in ("", "vpn.example.com", "80.253.255.177", "beta.nzonzi.shop"):
+        for ok in ("", "vpn.example.com", "203.0.113.10", "panel.example.org"):
             hostctl.validate_address(ok)
         for bad in ("http://x.com", "x.com:8090", "bad host", "a/b", "-x.com", "x" * 300):
             with self.assertRaises(hostctl.AccessError, msg=bad):

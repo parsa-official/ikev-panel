@@ -23,13 +23,25 @@ So a break-in to the web page cannot run commands on your server. Even changing 
 
 ## Install and update
 
-Fresh install (on the server):
+**One command** (Ubuntu 22.04+ or Debian 12+, as root):
+
+```
+bash <(curl -Ls https://raw.githubusercontent.com/parsa-official/ikev-panel/main/install.sh)
+```
+
+It checks the system, installs brooog-ikev2 when it is missing (`--devices all --auth eap,psk,cert --yes`), and turns on certificate (Android file) logins on an existing brooog **without restarting strongSwan** (`deploy/brooog-cert.py`: a `brooog-cert` connection in `/etc/swanctl/conf.d/brooog-cert.conf` built from brooog's own settings, `AUTH` gets `cert`, `swanctl --load-conns`). It asks two things only: the domain or IP (default: this server's IP) and the panel port (default: a random free one, never 80/443/3000 or a port in use); `--yes` takes the defaults, `--address` / `--port` set them. HTTPS uses `/etc/letsencrypt/live/<domain>` when it exists (synced every day), otherwise a self-signed certificate. It installs the latest GitHub release (the main branch when there is none), opens the port, creates the admin `admin` with a random password and prints the URL, username and password. Running it again **updates** and keeps every setting, user and file; a panel that was made public by hand (port 8090, cert sync, systemd drop-in) is moved over without losing anything (see below).
+
+Then type **`ikevpanel`** for the menu: status, restart, login info, reset admin password, change port, update, backup, restore, logs, uninstall (the VPN itself is never touched). Each item also works as `ikevpanel status`, `ikevpanel port 24813`, `ikevpanel backup`…
+
+From a clone instead (the same installer underneath, the panel then listens on this server only until you open it):
 
 ```
 git clone https://github.com/parsa-official/ikev-panel.git
 cd ikev-panel
 sudo bash deploy/install.sh
 ```
+
+The server gets only what it runs (about 4 MB: the Django app with the built admin app, translations, `deploy/`); never `frontend/` sources, tests, docs, APKs or zips.
 
 **Update** (your settings, users and database are kept):
 
@@ -163,7 +175,7 @@ For a Telegram bot: `GET /api/users/<id>/message/?lang=en|fa&format=telegram|pla
 | `/ca` | the server CA `ca.pem` (`application/x-x509-ca-cert`, download), only with CERT=own-ca |
 | `/ca.mobileconfig`, `/ca.cer` | the CA for Apple devices / Windows |
 | `/g` | the setup page without account data (below) |
-| `/apk/strongswan.apk`, `/apk/ikev2.apk` | the Android app files uploaded in Settings or imported with `import_assets` (404 until then) |
+| `/apk/strongswan.apk` | the strongSwan APK uploaded in Settings or imported with `import_assets` (404 until then) |
 
 New status links have a 10-character token (base62 from `secrets`, about 59 bits, together with the per-address rate limit). Links made before v2.1 (43 characters) keep working. «Shorten link» (user menu, user page, and a bulk action for selected users) issues a short token. **The old link stops working**, so send the customer the new one.
 
@@ -181,25 +193,25 @@ New status links have a 10-character token (base62 from `secrets`, about 59 bits
 
 | Platform | Method | Steps |
 |---|---|---|
-| iPhone | **IKEv2 app** (default) | App Store button → install the server certificate once (`/ca.mobileconfig`, only with CERT=own-ca) → «Add VPN Connection» → Server / «Password (EAP)» / Username / Password, each with a copy button → connect. Note: ignore the app's "Need a server" banner. |
+| iPhone | **IKEv2 app** (default) | App Store button → «Add VPN Connection» (no certificate step: not needed) → Server / «Password (EAP)» / Username / Password, each with a copy button → connect. Note: ignore the app's "Need a server" banner. |
 | iPhone | **Profile (one file)** | open in Safari (copy-link button) → «Install profile» (`/s/<token>/NAME.mobileconfig`) → Settings → Profile Downloaded → Install → Settings → VPN, turn on «brand». |
 | Android | **strongSwan app** (default) | Google Play or «⬇ Direct download (APK)» (when uploaded; version, size and the «install from this source» hint) → «Import account» (`/s/<token>/NAME.sswan`). A certificate login gets a passwordless copy of its certificate inside the profile, so nothing is typed (only a "second window to install a certificate: OK" step). A password login gets "type the password while importing". → connect. |
-| Android | **IKEv2 app** | Google Play button → server certificate file (`/ca`, own CA only; the import flow in that app still has to be checked on a phone) → Server / «Password (EAP)» / Username / Password → connect. |
+| Android | **IKEv2 app** | Google Play button only (the IKEv2 app is not hosted as an APK) → server certificate file (`/ca`, own CA only: the app's «Server CA Certificate» field) → Server / «Password (EAP)» / Username / Password → connect. |
 
 Methods a login can't use are left out (a certificate-only customer gets only strongSwan; the iPhone tab then says the account is for Android). Customers never see the app maker's name: the client app is always «IKEv2 app» (internal keys keep `brooog`).
 
-Settings → **«Setup page»**: the recommended method per platform, and the **brand name** (default "VPN") the VPN gets on the phone, as "{brand}" or "{brand} – {username}" (iPhone profile, strongSwan profile). Settings → **«Android app files»**: one APK per app, **strongSwan** (package `org.strongswan.android`) and the **IKEv2 app** (`app.brooog.strongikev2` or `com.brooog.vpn`). Every file is checked: a real APK with a binary `AndroidManifest.xml` (package and version are read from it), the right package, not a split APK (`.apks` / `.xapk` / a lone `base.apk` are refused: they don't install on other phones), at most 120 MB. Package, version and SHA-256 are stored; the files live in `PANEL_DATA_DIR/apk/` (never in git) and are served at `/apk/<app>.apk` as `application/vnd.android.package-archive`, rate limited. Step 1 of each Android method shows the Google Play badge and, when the app's APK is there, a «⬇ Direct download (APK)» badge (side by side, stacked on narrow phones) with version · size · «allow installing from this source» under it. Badges keep their natural width and the icon's height on the icon's row (the second one wraps under the first on a phone). When the panel hands out the strongSwan APK, the page footer has one line «strongSwan: open source (GPL) · source». iPhone methods only have the App Store badge; the iPhone IKEv2-app method has no certificate step (not needed), the profile carries the CA. Step pictures are previews (at most ~300 px wide, 420 px high; 360 px on a computer), tap for full screen. Each method card shows the app's icon (the profile method a neutral settings mark). The web server runs threaded gunicorn workers, so a slow 100 MB download does not tie up or time out a worker.
+Settings → **«Setup page»**: the recommended method per platform, and the **brand name** (default "VPN") the VPN gets on the phone, as "{brand}" or "{brand} – {username}" (iPhone profile, strongSwan profile). Settings → **«Android app file»**: the **strongSwan** APK (package `org.strongswan.android`); the IKEv2 app is Google Play only. The file is checked: a real APK with a binary `AndroidManifest.xml` (package and version are read from it), the right package, not a split APK (`.apks` / `.xapk` / a lone `base.apk` are refused: they don't install on other phones), at most 120 MB. Package, version and SHA-256 are stored; the files live in `PANEL_DATA_DIR/apk/` (never in git) and are served at `/apk/strongswan.apk` as `application/vnd.android.package-archive`, rate limited. Step 1 of the strongSwan method shows the Google Play badge and, when the APK is there, a «⬇ Direct download (APK)» badge (side by side, stacked on narrow phones) with version · size · «allow installing from this source» under it. Badges keep their natural width and the icon's height on the icon's row (the second one wraps under the first on a phone). When the panel hands out the strongSwan APK, the page footer has one line «strongSwan: open source (GPL) · source». iPhone methods only have the App Store badge; the iPhone IKEv2-app method has no certificate step (not needed), the profile carries the CA. Step pictures are previews (at most ~300 px wide, 420 px high; 360 px on a computer), tap for full screen. Each method card shows the app's icon (the profile method a neutral settings mark). The web server runs threaded gunicorn workers, so a slow 100 MB download does not tie up or time out a worker.
 
-**Importing the APKs on the server** (the files are too big for some browser uploads through a proxy): copy your `guide-assets.zip` (or folder) to the server and run
+**Importing the strongSwan APK on the server** (the files are too big for some browser uploads through a proxy): copy your `guide-assets.zip` (or folder) to the server and run
 
 ```
 sudo ikevpanel-manage --as-root import_assets /root/guide-assets.zip --dry-run   # check only
 sudo ikevpanel-manage --as-root import_assets /root/guide-assets.zip
 ```
 
-It finds every `.apk` in the zip, recognises the app by its package name, checks it exactly like an upload, stores it and prints the version and SHA-256. Split APKs and unknown apps are skipped with a clear message. `--as-root` is needed to read `/root`; the imported files are handed to the web user. `--images` also imports the screenshots as your own pictures (replacing yours on those steps); usually not needed, because the panel ships them as defaults.
+It finds every `.apk` in the zip, recognises the app by its package name, checks it exactly like an upload, stores it and prints the version and SHA-256. Split APKs, unknown apps and the IKEv2 app (Google Play only) are skipped with a clear message. `--as-root` is needed to read `/root`; the imported files are handed to the web user. `--images` also imports the screenshots as your own pictures (replacing yours on those steps); usually not needed, because the panel ships them as defaults.
 
-**Default guide pictures.** The panel ships step pictures for the four methods (`vpn/static/vpn/guide/<method>/<step>-<n>.webp`, WebP, at most 1080 px wide, no metadata; the IKEv2-app screenshots have the app maker's name blurred). A step shows your own pictures when it has any, otherwise the defaults. Settings → Setup guide marks steps that use defaults and offers «Replace» and «Reset to default». Every method also has an **overview picture** slot per language («Overview image (FA)» / «(EN)»): one picture of all steps, shown once at the top of the method card (up to 480 px wide; tap for full screen, pinch or tap to zoom) in that language only. The iPhone IKEv2-app method ships a Persian overview (a 2×2 grid read right to left) instead of pictures per step; on the English page it has no picture until you upload an EN one. They are rebuilt from a local `guide-assets` folder (git-ignored) with `venv/bin/python deploy/tools/build_guide_defaults.py guide-assets`.
+**Default guide pictures.** The panel ships step pictures for the iPhone profile and strongSwan methods and one overview picture for the iPhone IKEv2 app (`vpn/static/vpn/guide/<method>/…webp`, WebP, at most 1080 px wide, no metadata); the Android IKEv2 app has none. A step shows your own pictures when it has any, otherwise the defaults. Settings → Setup guide marks steps that use defaults and offers «Replace» and «Reset to default». Every method also has an **overview picture** slot per language («Overview image (FA)» / «(EN)»): one picture of all steps, shown once at the top of the method card (up to 480 px wide; tap for full screen, pinch or tap to zoom) in that language only. The iPhone IKEv2-app method ships a Persian overview (a 2×2 grid read right to left) instead of pictures per step; on the English page it has no picture until you upload an EN one. They are rebuilt from a local `guide-assets` folder (git-ignored) with `venv/bin/python deploy/tools/build_guide_defaults.py guide-assets`.
 
 Settings → **«Setup guide»**: pictures per method **and per step**, so each picture appears next to its step (a step without one shows only text); Windows has its pictures above the steps. Upload PNG/JPG/WebP (at most 3 MB each, checked to be real images), reorder within a step (drag or arrows), captions in English and Persian, delete. They are re-encoded without metadata, shrunk to at most 1280 px wide, saved as JPEG in `PANEL_DATA_DIR/guide/` and served with a one-year cache. Pictures of the v2.1 guide are listed as «Pictures of the previous guide» until you move each to a step or delete it.
 
@@ -271,6 +283,10 @@ rm -rf /opt/ikevpanel /var/lib/ikevpanel /etc/ikevpanel.env /usr/local/bin/ikevp
 userdel ikevpanel
 ```
 
+## License
+
+MIT (see `LICENSE`). Third-party files keep their own licenses: htmx (`vpn/static/vpn/htmx-LICENSE.txt`), Inter and Vazirmatn (SIL OFL, next to the fonts). The brooog-ikev2 script is not shipped: the installer downloads it from brooog.com.
+
 ## Development
 
 Try it without a server: `VPN_BACKEND=fake` keeps users, certificates, the PSK, server settings, firewall rules and sessions in a JSON file.
@@ -327,7 +343,7 @@ python deploy/tools/i18n_tool.py check      # fails on missing translations or m
 
 With gettext installed, `python manage.py makemessages -l fa` and `python manage.py compilemessages` do the same. A test fails if the catalog is incomplete or the `.mo` is stale. JavaScript strings come from a small JSON catalog rendered by `{% js_catalog %}`. Digits and dates follow the language: English uses Western digits and Gregorian dates; Persian uses Persian digits and Jalali dates (switchable); usernames, passwords, IPs and keys are always Western digits, left to right.
 
-**Code map:** `frontend/` (the admin app), `vpn/api/` (its JSON API), `vpn/services.py` (actions shared by the API and the legacy pages), `vpn/views_spa.py` (the app's HTML shell), `vpn/profiles.py` (`.mobileconfig` / `.sswan`), `vpn/message.py` (the copy message), `vpn/views_guide.py` + `vpn/guideimg.py` (`/ca`, `/g` and its pictures), `vpn/lockout.py` (login lockout), `vpn/backend.py` (everything that talks to the VPN server), `vpn/worker.py` (the root worker), `vpn/ikelimit.py` (the rate-limit rule), `vpn/naming.py` and `vpn/passwords.py`, `vpn/delivery.py` (cards, guides, messages), `vpn/hostctl.py` (editing the env file), `vpn/sysstat.py` (server numbers from `/proc`), `vpn/views.py` (legacy pages, at `/legacy/`), `vpn/views_public.py`, `vpn/forms.py`, `vpn/templates/`, `vpn/static/`, `deploy/`, and `docs/brooog-ikev2.sh` (the real brooog script every command was checked against). The admin area can be moved under a secret path with `PANEL_ADMIN_PREFIX=manage-x7k2`; customer links stay at `/s/...`. Terminal output (worker log, `vpn_check`, installer, backend errors) is always English.
+**Code map:** `frontend/` (the admin app), `vpn/api/` (its JSON API), `vpn/services.py` (actions shared by the API and the legacy pages), `vpn/views_spa.py` (the app's HTML shell), `vpn/profiles.py` (`.mobileconfig` / `.sswan`), `vpn/message.py` (the copy message), `vpn/views_guide.py` + `vpn/guideimg.py` (`/ca`, `/g` and its pictures), `vpn/lockout.py` (login lockout), `vpn/backend.py` (everything that talks to the VPN server), `vpn/worker.py` (the root worker), `vpn/ikelimit.py` (the rate-limit rule), `vpn/naming.py` and `vpn/passwords.py`, `vpn/delivery.py` (cards, guides, messages), `vpn/hostctl.py` (editing the env file), `vpn/sysstat.py` (server numbers from `/proc`), `vpn/views.py` (legacy pages, at `/legacy/`), `vpn/views_public.py`, `vpn/forms.py`, `vpn/templates/`, `vpn/static/`, `deploy/`; the brooog script every command was checked against is downloaded from brooog.com, not shipped here. The admin area can be moved under a secret path with `PANEL_ADMIN_PREFIX=manage-x7k2`; customer links stay at `/s/...`. Terminal output (worker log, `vpn_check`, installer, backend errors) is always English.
 
 ---
 
@@ -335,12 +351,13 @@ With gettext installed, `python manage.py makemessages -l fa` and `python manage
 
 پنل مدیریت مشتری‌های VPN روی سرور `brooog-ikev2`. زبان پیش‌فرض انگلیسی است و با دکمه‌ی «EN | فا» (بالای صفحه، منوی «More» موبایل و صفحه‌ی ورود) به فارسی راست‌به‌چپ عوض می‌شود. انتخاب برای هر ادمین ذخیره می‌شود و صفحه‌ی مشتری هم کلید و کوکی جدا دارد.
 
-**نصب و آپدیت روی سرور:**
+**نصب و آپدیت روی سرور (یک دستور):**
 
 ```
-git pull
-sudo bash deploy/install.sh
+bash <(curl -Ls https://raw.githubusercontent.com/parsa-official/ikev-panel/main/install.sh)
 ```
+
+فقط دامنه یا IP و پورت پنل رو می‌پرسه (پیش‌فرض: IP سرور و یه پورت آزاد تصادفی). اگه brooog نصب نباشه نصبش می‌کنه، و اگه ورود با گواهی خاموش باشه بدون ری‌استارت strongSwan روشنش می‌کنه. اجرای دوباره یعنی آپدیت. بعدش `ikevpanel` رو بزن تا منو بیاد. از روی کلون هم مثل قبل `git pull && sudo bash deploy/install.sh` کار می‌کنه.
 
 اگه قبلاً پنل رو دستی عمومی کرده بودی (drop-in با `--certfile`)، همین دستور همه‌چیز رو به تنظیم‌های `PANEL_TLS_*` منتقل می‌کنه، اول مکانیزم جدید رو روی یه پورت محلی امتحان می‌کنه، از قبلی پشتیبان می‌ذاره (`/root/ikevpanel-backup-*`) و اگه چیزی جواب نداد برش می‌گردونه. به پورت‌های ۸۰، ۴۴۳ و ۳۰۰۰، Docker، nginx و تنظیمات certbot دست نمی‌زنه.
 

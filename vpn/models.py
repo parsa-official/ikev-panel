@@ -471,7 +471,6 @@ class AppFile(models.Model):
 
     class App(models.TextChoices):
         STRONGSWAN = "strongswan", "strongSwan"
-        IKEV2 = "ikev2", _("IKEv2 app")
 
     app = models.CharField(max_length=20, choices=App.choices, unique=True)
     package = models.CharField(max_length=120)  # from the manifest, checked against the app's allowed packages

@@ -151,8 +151,8 @@ export default {
   },
   setup: { ikev2_app: 'اپ IKEv2', profile: 'پروفایل (یک فایل)', strongswan: 'اپ strongSwan' },
   apk: {
-    title: 'فایل‌های برنامه اندروید', help: 'فایل‌های APK برای مشتری‌هایی که Google Play ندارند: صفحه‌ی راه‌اندازی کنار Google Play دکمه‌ی «دانلود مستقیم (APK)» می‌گیرد. فقط APK کامل (universal) همان برنامه پذیرفته می‌شود.',
-    ikev2: 'اپ IKEv2', package: 'شناسه‌ی بسته',
+    title: 'فایل برنامه اندروید', help: 'فایل APK برنامه‌ی strongSwan، برای مشتری‌هایی که Google Play ندارند: صفحه‌ی راه‌اندازی کنار Google Play دکمه‌ی «دانلود مستقیم (APK)» می‌گیرد. فقط APK کامل (universal) strongSwan پذیرفته می‌شود. اپ IKEv2 فقط از Google Play نصب می‌شود.',
+    package: 'شناسه‌ی بسته',
     version: 'نسخه', version_hint: 'مثلاً 2.5.6', size: 'حجم', link: 'لینک',
     compare: 'قبل از اینکه مشتری‌ها از فایل استفاده کنند، SHA-256 را با نسخه‌ی رسمی مقایسه کنید.',
     none: 'هنوز فایلی نیست: صفحه‌ی راه‌اندازی فقط دکمه‌ی Google Play را نشان می‌دهد.', upload: 'بارگذاری APK', replace: 'جایگزینی',

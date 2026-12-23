@@ -1,6 +1,6 @@
 """Public pages and files that belong to no account (no token, no secret): the server's CA under short paths
 (/ca, /ca.mobileconfig, /ca.cer), the setup page without account data (/g), its pictures and the strongSwan APK
-(/apk/strongswan.apk, /apk/ikev2.apk). Rate limited and noindex like the customer pages. The setup page of one account (/i/<token>) is
+(/apk/strongswan.apk). Rate limited and noindex like the customer pages. The setup page of one account (/i/<token>) is
 in views_public and uses render_setup() from here."""
 from __future__ import annotations
 

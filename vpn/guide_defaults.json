@@ -1,32 +1,4 @@
 {
- "android-brooog": {
-  "ca": [
-   {
-    "file": "android-ikev2/ca-1.webp",
-    "h": 1424,
-    "w": 1080
-   }
-  ],
-  "connect": [
-   {
-    "file": "android-ikev2/connect-1.webp",
-    "h": 1280,
-    "w": 970
-   }
-  ],
-  "fill": [
-   {
-    "file": "android-ikev2/fill-1.webp",
-    "h": 1280,
-    "w": 970
-   },
-   {
-    "file": "android-ikev2/fill-2.webp",
-    "h": 1280,
-    "w": 970
-   }
-  ]
- },
  "android-strongswan": {
   "cert": [
    {

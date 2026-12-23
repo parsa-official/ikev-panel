@@ -4,7 +4,7 @@
     <div v-for="a in apps" :key="a.app" class="app" :data-test="`apk-${a.app}`">
       <div class="app-head">
         <picture class="app-ico"><source type="image/webp" :srcset="`/static/vpn/apps/${a.app}-96.webp`"><img :src="`/static/vpn/apps/${a.app}-96.png`" alt="" width="36" height="36"></picture>
-        <b class="grow">{{ a.app === 'strongswan' ? 'strongSwan' : t('apk.ikev2') }}</b>
+        <b class="grow">{{ a.label }}</b>
         <code class="ltr muted small pkg">{{ a.packages.join(' / ') }}</code>
       </div>
       <template v-if="a.file">

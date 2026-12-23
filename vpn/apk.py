@@ -1,7 +1,6 @@
-"""The Android app files (APKs) customers can download directly from the setup page when Google Play is not an option:
+"""The Android app file (APK) customers can download directly from the setup page when Google Play is not an option:
 
     strongswan  /apk/strongswan.apk   package org.strongswan.android (GPL, source on GitHub)
-    ikev2       /apk/ikev2.apk        the IKEv2 app (app.brooog.strongikev2 / com.brooog.vpn)
 
 Uploaded in Settings → «Android app files» (by the web app) or imported with `manage.py import_assets` (as root, the
 files are then handed to the owner of PANEL_DATA_DIR/apk). Every file is checked: a real APK (zip with a binary
@@ -27,7 +26,6 @@ CONTENT_TYPE = "application/vnd.android.package-archive"
 SOURCE_URL = "https://github.com/strongswan/strongswan"
 APPS = {
     "strongswan": {"packages": ("org.strongswan.android",), "label": "strongSwan", "source": SOURCE_URL},
-    "ikev2": {"packages": ("app.brooog.strongikev2", "com.brooog.vpn"), "label": "IKEv2 app", "source": ""},
 }
 _VERSION_OK = re.compile(r"\A[0-9A-Za-z][0-9A-Za-z._+-]{0,39}\Z")
 _CHUNK = 1024 * 1024

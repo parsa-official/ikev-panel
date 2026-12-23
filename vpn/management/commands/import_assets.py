@@ -3,8 +3,8 @@
     sudo ikevpanel-manage --as-root import_assets /root/guide-assets.zip
     sudo ikevpanel-manage --as-root import_assets /root/guide-assets.zip --images
 
-APKs are recognised by the package name in their manifest (org.strongswan.android -> strongswan, app.brooog.strongikev2
-or com.brooog.vpn -> ikev2) and checked like an upload in Settings. Split APKs (.apks / .xapk / a lone base.apk) are
+APKs are recognised by the package name in their manifest (org.strongswan.android -> strongswan) and checked like an
+upload in Settings. The IKEv2 app is not hosted (Google Play only): its APK is skipped. Split APKs (.apks / .xapk / a lone base.apk) are
 never imported: a piece of a split app does not install on other phones. When run as root, the files are handed to
 the owner of PANEL_DATA_DIR/apk (and /guide), so the web app can replace or delete them later. Output is English.
 """
@@ -23,7 +23,8 @@ from django.db.models import Max
 from vpn import apk, axml, guide_assets, guideimg
 from vpn.models import GuideImage
 
-MAX_ZIP_BYTES = 1024 * 1024 * 1024  # what an extracted guide-assets zip may add up to
+MAX_ZIP_BYTES = 1024 * 1024 * 1024
+NOT_HOSTED = ("app.brooog.strongikev2", "com.brooog.vpn")  # the IKEv2 app: customers get it from Google Play  # what an extracted guide-assets zip may add up to
 
 
 def _safe_extract(archive, target):
@@ -113,6 +114,9 @@ class Command(BaseCommand):
                     "SKIPPED %s: a split APK (%s). It does not install on its own; get the universal APK." % (name, info["split"])))
                 continue
             app = _app_for(info["package"])
+            if info["package"] in NOT_HOSTED:
+                self.stdout.write("SKIPPED %s: the IKEv2 app is not hosted by the panel (Google Play only)" % name)
+                continue
             if app is None:
                 self.stdout.write(self.style.WARNING("SKIPPED %s: unknown app %s" % (name, info["package"] or "?")))
                 continue

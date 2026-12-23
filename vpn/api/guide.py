@@ -147,7 +147,7 @@ class GuideResetView(APIView):
 
 
 def apk_payload():
-    return {"apps": [{"app": app, "label": str(meta["label"]) if app == "strongswan" else _("IKEv2 app"),
+    return {"apps": [{"app": app, "label": str(meta["label"]),
                       "packages": list(meta["packages"]), "source": meta["source"], "file": apk.info(app),
                       "url": reverse("public_apk", args=[app])} for app, meta in apk.APPS.items()],
             "max_mb": apk.max_mb()}

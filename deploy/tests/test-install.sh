@@ -167,10 +167,10 @@ waitfor() {   # waitfor URL
 legacy_sandbox() {   # a server like production: public HTTPS made by hand
     build_sandbox "$1"
     PORT="$(free_port)"
-    LE="$R/etc/letsencrypt/live/beta.nzonzi.shop"
-    make_cert "$LE" beta.nzonzi.shop
+    LE="$R/etc/letsencrypt/live/vpn.example.com"
+    make_cert "$LE" vpn.example.com
     mkdir -p "$R/etc/letsencrypt/renewal-hooks/deploy" "$R/etc/letsencrypt/renewal" "$R/etc/docker" "$R/etc/nginx"
-    echo "renew_before_expiry = 30 days" > "$R/etc/letsencrypt/renewal/beta.nzonzi.shop.conf"
+    echo "renew_before_expiry = 30 days" > "$R/etc/letsencrypt/renewal/vpn.example.com.conf"
     printf '#!/bin/sh\n%s/usr/local/sbin/ikevpanel-cert\n' "$R" > "$R/etc/letsencrypt/renewal-hooks/deploy/ikevpanel-cert"
     echo '{"iptables": true}' > "$R/etc/docker/daemon.json"
     echo "server { listen 80; listen 443 ssl; }" > "$R/etc/nginx/nginx.conf"
@@ -194,13 +194,13 @@ EOF
     chmod 640 "$R/var/lib/ikevpanel/panel.crt" "$R/var/lib/ikevpanel/panel.key"
     cat > "$R/etc/ikevpanel.env" <<EOF
 DJANGO_SECRET_KEY=prod-secret-key-with-=-signs
-DJANGO_ALLOWED_HOSTS=80.253.255.177,beta.nzonzi.shop,127.0.0.1,localhost
-DJANGO_CSRF_TRUSTED_ORIGINS=https://80.253.255.177:$PORT,https://beta.nzonzi.shop:$PORT
+DJANGO_ALLOWED_HOSTS=203.0.113.10,vpn.example.com,127.0.0.1,localhost
+DJANGO_CSRF_TRUSTED_ORIGINS=https://203.0.113.10:$PORT,https://vpn.example.com:$PORT
 PANEL_DATA_DIR=$R/var/lib/ikevpanel
 PANEL_BIND=0.0.0.0:$PORT
 PANEL_HTTPS=1
 VPN_BACKEND=brooog
-VPN_SERVER_ADDRESS=80.253.255.177
+VPN_SERVER_ADDRESS=203.0.113.10
 WORKER_INTERVAL=30
 VPN_ADD_USER_CMD="brooog-ikev2 --add-user {username} {password}"
 EOF
@@ -220,7 +220,7 @@ EOF
     # the hand-made certificate script, service and timer
     cat > "$R/usr/local/sbin/ikevpanel-cert" <<EOF
 #!/bin/sh
-# hand-made: copy the Let's Encrypt files for beta.nzonzi.shop and restart the panel when they changed
+# hand-made: copy the Let's Encrypt files for vpn.example.com and restart the panel when they changed
 SRC=$LE
 cmp -s \$SRC/fullchain.pem $R/var/lib/ikevpanel/panel.crt && exit 0
 cp \$SRC/fullchain.pem $R/var/lib/ikevpanel/panel.crt; cp \$SRC/privkey.pem $R/var/lib/ikevpanel/panel.key
@@ -272,7 +272,7 @@ legacy_sandbox prod
 OLD_ENV_SUM="$(sum_of "$R/etc/ikevpanel.env")"
 OLD_HOSTS="$(env_value DJANGO_ALLOWED_HOSTS)"; OLD_CSRF="$(env_value DJANGO_CSRF_TRUSTED_ORIGINS)"; OLD_BIND="$(env_value PANEL_BIND)"
 HOOK_SUM="$(sum_of "$R/etc/letsencrypt/renewal-hooks/deploy/ikevpanel-cert")"
-LE_CONF_SUM="$(sum_of "$R/etc/letsencrypt/renewal/beta.nzonzi.shop.conf")"
+LE_CONF_SUM="$(sum_of "$R/etc/letsencrypt/renewal/vpn.example.com.conf")"
 DOCKER_SUM="$(sum_of "$R/etc/docker/daemon.json")"; NGINX_SUM="$(sum_of "$R/etc/nginx/nginx.conf")"
 LE_PEM_SUM="$(sum_of "$LE/fullchain.pem")$(sum_of "$LE/privkey.pem")"
 OLD_FOREIGN_RAW="$(foreign_raw)"
@@ -329,7 +329,7 @@ check "the boot unit ikevpanel-fw.service is installed" test -f "$R/etc/systemd/
 check "…and enabled" grep -q 'enable.*ikevpanel-fw' "$STATE/systemctl.log"
 check "…and it re-applies the rule from the panel's settings" grep -q 'ExecStart=/usr/local/bin/ikevpanel-manage --as-root ike_limit apply' "$R/etc/systemd/system/ikevpanel-fw.service"
 check "certbot's deploy hook untouched" test "$(sum_of "$R/etc/letsencrypt/renewal-hooks/deploy/ikevpanel-cert")" = "$HOOK_SUM"
-check "certbot's renewal config untouched" test "$(sum_of "$R/etc/letsencrypt/renewal/beta.nzonzi.shop.conf")" = "$LE_CONF_SUM"
+check "certbot's renewal config untouched" test "$(sum_of "$R/etc/letsencrypt/renewal/vpn.example.com.conf")" = "$LE_CONF_SUM"
 check "Let's Encrypt files untouched" test "$(sum_of "$LE/fullchain.pem")$(sum_of "$LE/privkey.pem")" = "$LE_PEM_SUM"
 check "docker and nginx config untouched" test "$(sum_of "$R/etc/docker/daemon.json")$(sum_of "$R/etc/nginx/nginx.conf")" = "$DOCKER_SUM$NGINX_SUM"
 check "the new web unit uses run-web.sh" grep -q 'ExecStart=/opt/ikevpanel/deploy/run-web.sh' "$R/etc/systemd/system/ikevpanel-web.service"
@@ -354,7 +354,7 @@ RESTARTS_BEFORE="$(grep -c 'try-restart ikevpanel-web' "$STATE/systemctl.log")"
 IKEVPANEL_ENV="$R/etc/ikevpanel.env" PATH="$FAKE:$PATH" "$R/usr/local/sbin/ikevpanel-cert" > "$T/cert-same.log" 2>&1
 check "unchanged certificate: says so" grep -q "certificate unchanged" "$T/cert-same.log"
 check "unchanged certificate: no restart" test "$(grep -c 'try-restart ikevpanel-web' "$STATE/systemctl.log")" = "$RESTARTS_BEFORE"
-make_cert "$LE" beta.nzonzi.shop   # "certbot renewed it"
+make_cert "$LE" vpn.example.com   # "certbot renewed it"
 NEW_FP="$(file_fingerprint "$LE/fullchain.pem")"
 IKEVPANEL_ENV="$R/etc/ikevpanel.env" PATH="$FAKE:$PATH" "$R/usr/local/sbin/ikevpanel-cert" > "$T/cert-new.log" 2>&1
 check "renewed certificate: copied and the panel restarted" grep -q "restarting ikevpanel-web" "$T/cert-new.log"
@@ -440,6 +440,51 @@ check "no firewall rule for a local-only panel" test "$(tagged_rules)" = 0
 check "…but the IKE rate limit is on from the start" test "$(ike_rules)" = 1
 FRESH_PORT="$(env_value PANEL_BIND | sed 's/.*://')"
 check "the panel answers over plain HTTP on that port" waitfor "http://127.0.0.1:$FRESH_PORT/login/"
+
+# ================================================================================================================
+section "8. A fresh server opened to the internet (the one-command installer: self-signed certificate)"
+build_sandbox public
+mkdir -p "$R/opt/ikevpanel"; ln -s "$REPO/venv" "$R/opt/ikevpanel/venv"
+mkdir -p "$R/etc" "$R/var/lib/ikevpanel/apk"; echo 'HOST="203.0.113.10"' > "$R/etc/brooog-ikev2.conf"
+echo "old" > "$R/var/lib/ikevpanel/apk/ikev2.apk"   # an APK of the IKEv2 app left by an older version
+PUB_PORT="$(free_port)"
+export IKEVPANEL_PUBLIC_ADDRESS=vpn.example.com IKEVPANEL_PUBLIC_PORT="$PUB_PORT"
+export IKEVPANEL_ADMIN_USER=admin IKEVPANEL_ADMIN_PASSWORD='rand0m-Admin-pass-1'
+run_install public
+unset IKEVPANEL_PUBLIC_ADDRESS IKEVPANEL_PUBLIC_PORT IKEVPANEL_ADMIN_USER IKEVPANEL_ADMIN_PASSWORD
+check "installer finished without error" test "$INSTALL_RC" = 0
+check "it listens on every address on the chosen port" test "$(env_value PANEL_BIND)" = "0.0.0.0:$PUB_PORT"
+check "the address is the allowed host" test "$(env_value DJANGO_ALLOWED_HOSTS)" = "vpn.example.com,127.0.0.1,localhost"
+check "CSRF origin for https://address:port" test "$(env_value DJANGO_CSRF_TRUSTED_ORIGINS)" = "https://vpn.example.com:$PUB_PORT"
+check "HTTPS on" test "$(env_value PANEL_HTTPS)" = 1
+check "a self-signed certificate for the address" bash -c "openssl x509 -in '$R/var/lib/ikevpanel/panel.crt' -noout -ext subjectAltName | grep -q 'DNS:vpn.example.com'"
+check "its key is readable by the web group only (640)" test "$(stat -c %a "$R/var/lib/ikevpanel/panel.key")" = 640
+check "no Let's Encrypt sync without a Let's Encrypt folder" test -z "$(env_value PANEL_TLS_SOURCE_DIR)"
+check "the firewall rule for the port is in place" test "$(tagged_rules)" = 1
+check "the panel answers over HTTPS on that port" waitfor "https://127.0.0.1:$PUB_PORT/login/"
+check "the ikevpanel menu is installed" test -x "$R/usr/local/bin/ikevpanel"
+check "the old IKEv2-app APK was removed" test ! -e "$R/var/lib/ikevpanel/apk/ikev2.apk"
+check "it says so (in English)" grep -q "removed .*ikev2.apk" "$INSTALL_OUT"
+check "only what the server needs was copied (no frontend, tests, docs, tools)" bash -c "for d in frontend docs .github vpn/tests deploy/tests deploy/tools guide-assets; do [ ! -e '$R/opt/ikevpanel/'\$d ] || exit 1; done"
+check "…but the built admin app and the guide pictures are there" bash -c "ls '$R'/opt/ikevpanel/vpn/static/vpn/app/assets/main-*.js >/dev/null && [ -f '$R/opt/ikevpanel/vpn/static/vpn/guide/ios-ikev2/overview-fa.webp' ]"
+check "it reports what it copied" grep -q "code copied: .* files" "$INSTALL_OUT"
+check "the end tells about the menu" grep -q "Type  ikevpanel  for the menu" "$INSTALL_OUT"
+
+section "9. A fresh public server that has a Let's Encrypt certificate for its domain"
+build_sandbox public_le
+mkdir -p "$R/opt/ikevpanel"; ln -s "$REPO/venv" "$R/opt/ikevpanel/venv"
+mkdir -p "$R/etc"; echo 'HOST="vpn.example.com"' > "$R/etc/brooog-ikev2.conf"
+make_cert "$R/etc/letsencrypt/live/vpn.example.com" vpn.example.com
+LE_PORT="$(free_port)"
+export IKEVPANEL_PUBLIC_ADDRESS=vpn.example.com IKEVPANEL_PUBLIC_PORT="$LE_PORT"
+export IKEVPANEL_ADMIN_USER=admin IKEVPANEL_ADMIN_PASSWORD='rand0m-Admin-pass-2'
+run_install public_le
+unset IKEVPANEL_PUBLIC_ADDRESS IKEVPANEL_PUBLIC_PORT IKEVPANEL_ADMIN_USER IKEVPANEL_ADMIN_PASSWORD
+check "installer finished without error" test "$INSTALL_RC" = 0
+check "the Let's Encrypt folder is the sync source" test "$(env_value PANEL_TLS_SOURCE_DIR)" = "$R/etc/letsencrypt/live/vpn.example.com"
+check "the panel's certificate is the Let's Encrypt one" test "$(sum_of "$R/var/lib/ikevpanel/panel.crt")" = "$(sum_of "$R/etc/letsencrypt/live/vpn.example.com/fullchain.pem")"
+check "the daily sync timer is on" grep -q "enable.*ikevpanel-cert.timer" "$STATE/systemctl.log"
+check "the panel answers over HTTPS" waitfor "https://127.0.0.1:$LE_PORT/login/"
 
 # ================================================================================================================
 printf '\n\033[1m%d passed, %d failed\033[0m\n' "$PASS" "$FAIL"

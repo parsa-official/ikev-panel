@@ -46,8 +46,8 @@ class ApkUploadTests(Users):
         f.name = name
         return self.client.post(reverse("api_apk", args=[app]), dict({"file": f}, **extra))
 
-    def test_both_apps_upload_download_and_details(self):
-        for app, meta, data in (("strongswan", STRONGSWAN, apk_bytes(**STRONGSWAN)), ("ikev2", IKEV2, apk_bytes(**IKEV2))):
+    def test_upload_download_and_details(self):
+        for app, meta, data in (("strongswan", STRONGSWAN, apk_bytes(**STRONGSWAN)),):
             self.assertEqual(self.client.get("/apk/%s.apk" % app).status_code, 404)
             r = self.upload(app, data)
             self.assertEqual(r.status_code, 201, r.content)
@@ -63,13 +63,18 @@ class ApkUploadTests(Users):
             self.assertEqual(b"".join(r.streaming_content), data)
             self.assertEqual(oct((self.tmp / "apk" / ("%s.apk" % app)).stat().st_mode & 0o777), "0o640")
         self.assertEqual(self.client.get("/apk/other.apk").status_code, 404)
-        self.assertEqual(sorted(p.name for p in (self.tmp / "apk").iterdir()), ["ikev2.apk", "strongswan.apk"])  # no temp files
+        self.assertEqual(sorted(p.name for p in (self.tmp / "apk").iterdir()), ["strongswan.apk"])  # no temp files
         listed = self.client.get(reverse("api_apks")).json()
-        self.assertEqual([a["app"] for a in listed["apps"]], ["strongswan", "ikev2"])
+        self.assertEqual([a["app"] for a in listed["apps"]], ["strongswan"])  # the IKEv2 app is Google Play only
         self.assertEqual(listed["max_mb"], 120)
 
-    def test_the_other_package_name_of_the_ikev2_app(self):
-        self.assertEqual(self.upload("ikev2", apk_bytes(package="com.brooog.vpn", version_name="3.0", version_code=9)).status_code, 201)
+    def test_the_ikev2_app_is_not_hosted(self):
+        for package in ("app.brooog.strongikev2", "com.brooog.vpn"):
+            self.assertEqual(self.upload("ikev2", apk_bytes(package=package)).status_code, 404)  # no such slot
+            self.assertEqual(self.upload("strongswan", apk_bytes(package=package)).status_code, 400)  # not strongSwan
+        cache.clear()
+        self.assertEqual(self.client.get("/apk/ikev2.apk").status_code, 404)
+        self.assertFalse(AppFile.objects.exists())
 
     def test_only_the_right_real_full_apk_is_accepted(self):
         good = apk_bytes(**STRONGSWAN)
@@ -103,15 +108,15 @@ class ApkUploadTests(Users):
         self.assertFalse(AppFile.objects.exists())
 
     def test_version_edit_delete_and_rate_limit(self):
-        self.upload("ikev2", apk_bytes(**IKEV2))
-        url = reverse("api_apk", args=["ikev2"])
-        r = self.client.patch(url, json.dumps({"version": "2.7.8-b"}), content_type="application/json")
-        self.assertEqual(next(a for a in r.json()["apps"] if a["app"] == "ikev2")["file"]["version"], "2.7.8-b")
+        self.upload("strongswan", apk_bytes(**STRONGSWAN))
+        url = reverse("api_apk", args=["strongswan"])
+        r = self.client.patch(url, json.dumps({"version": "2.7.0-b"}), content_type="application/json")
+        self.assertEqual(r.json()["apps"][0]["file"]["version"], "2.7.0-b")
         self.assertEqual(self.client.patch(url, json.dumps({"version": "x <b>"}), content_type="application/json").status_code, 400)
         r = self.client.delete(url)
-        self.assertIsNone(next(a for a in r.json()["apps"] if a["app"] == "ikev2")["file"])
+        self.assertIsNone(r.json()["apps"][0]["file"])
         cache.clear()
-        self.assertEqual(self.client.get("/apk/ikev2.apk").status_code, 404)
+        self.assertEqual(self.client.get("/apk/strongswan.apk").status_code, 404)
         from vpn.views_public import LIMIT_ALL
 
         self.upload("strongswan", apk_bytes(**STRONGSWAN))
@@ -127,8 +132,7 @@ class ApkUploadTests(Users):
 class DownloadButtonTests(Users):
     def setUp(self):
         super().setUp()
-        for app, meta in (("strongswan", STRONGSWAN), ("ikev2", IKEV2)):
-            apk.save(app, [apk_bytes(**meta)])
+        apk.save("strongswan", [apk_bytes(**STRONGSWAN)])
 
     def test_android_step_one_has_store_and_apk_buttons(self):
         for user in (self.ali, None):  # the customer's page and the public /g
@@ -148,9 +152,9 @@ class DownloadButtonTests(Users):
             self.assertIn(">source</a>", foot)
             self.assertIn("strongswan-192.webp", ss)  # the icon next to the buttons
             other = html[html.index("su-other"):]
-            self.assertIn('href="/apk/ikev2.apk" download data-test="apk-ikev2"', other)
+            self.assertNotIn("/apk/", other)  # the IKEv2 app: only its Google Play button
+            self.assertNotIn("Direct download", other)
             self.assertIn(setup.PLAY_IKEV2_URL, other)
-            self.assertIn("v2.7.8", other)
             self.assertNotIn("GPL", other)
 
     def test_persian_labels(self):
@@ -166,7 +170,6 @@ class DownloadButtonTests(Users):
         self.assertNotIn("store-google", html)
 
     def test_without_apk_only_google_play(self):
-        apk.remove("ikev2")
         html = pane(self.page(self.ali, ANDROID), "android")
         self.assertIn("apk-strongswan", html)
         self.assertNotIn("apk-ikev2", html)
@@ -213,7 +216,7 @@ class DefaultPictureTests(Users):
                         self.assertFalse(im.getexif())
                         self.assertNotIn("exif", im.info)
                     count += 1
-        self.assertEqual(count, 20)
+        self.assertEqual(count, 16)
         self.assertNotIn("ios-brooog", setup.DEFAULT_IMAGES)  # the iPhone IKEv2 app has an overview instead
         # nothing left on disk that no step or overview uses
         used = {d["file"] for steps in setup.DEFAULT_IMAGES.values() for files in steps.values() for d in files}
@@ -317,13 +320,13 @@ class ImportAssetsTests(Users):
 
     def check_apks(self, out):
         self.assertIn("imported strongswan 2.7.0 (org.strongswan.android", out)
-        self.assertIn("imported ikev2 2.7.8 (app.brooog.strongikev2", out)
+        self.assertIn("SKIPPED IKEv2-2.7.8.apk: the IKEv2 app is not hosted by the panel (Google Play only)", out)
         self.assertIn("SKIPPED base.apk: a piece of a split APK", out)
         self.assertIn("SKIPPED Other.xapk: a split APK bundle", out)
         self.assertIn("SKIPPED Chrome.apk: unknown app com.android.chrome", out)
         self.assertTrue(out.isascii())  # English terminal output
-        self.assertEqual(dict(AppFile.objects.values_list("app", "version")), {"strongswan": "2.7.0", "ikev2": "2.7.8"})
-        self.assertEqual((self.tmp / "apk" / "ikev2.apk").read_bytes(), apk_bytes(**IKEV2))
+        self.assertEqual(dict(AppFile.objects.values_list("app", "version")), {"strongswan": "2.7.0"})
+        self.assertFalse((self.tmp / "apk" / "ikev2.apk").exists())
 
     def test_folder(self):
         out = self.run_cmd(str(self.make_source(self.tmp / "assets")))
@@ -384,3 +387,16 @@ class AppFileMigrationTests(TransactionTestCase):
             executor.migrate(executor.loader.graph.leaf_nodes())
             row = AppFile.objects.get(app="strongswan")
             self.assertEqual((row.package, row.version, row.sha256, row.size), ("org.strongswan.android", "2.5.6", "ab" * 32, 1234))
+
+
+class DropIkev2ApkMigrationTests(TransactionTestCase):
+    def test_the_ikev2_app_details_are_forgotten_and_strongswan_kept(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate([("vpn", "0013_profile_one_download_step")])
+        old = executor.loader.project_state([("vpn", "0013_profile_one_download_step")]).apps.get_model("vpn", "AppFile")
+        old.objects.create(app="ikev2", package="app.brooog.strongikev2", sha256="aa" * 32, size=1)
+        old.objects.create(app="strongswan", package="org.strongswan.android", sha256="bb" * 32, size=2)
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+        self.assertEqual(list(AppFile.objects.values_list("app", flat=True)), ["strongswan"])

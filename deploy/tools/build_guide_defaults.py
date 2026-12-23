@@ -4,8 +4,7 @@
     venv/bin/python deploy/tools/build_guide_defaults.py guide-assets
 
 Writes vpn/static/vpn/guide/<method>/<step>-<n>.webp (max 1080 px wide, WebP q82, no metadata), the app icons
-vpn/static/vpn/apps/<app>-<192|96>.<webp|png>, and vpn/guide_defaults.json (what the setup page reads). The
-Brooog name and logo are blurred out of the IKEv2-app screenshots (customers only see «IKEv2 app»).
+vpn/static/vpn/apps/<app>-<192|96>.<webp|png>, and vpn/guide_defaults.json (what the setup page reads).
 The images go to steps BY CONTENT (see vpn/guide_assets.py), not strictly in file order. guide-assets itself is never committed.
 """
 import json
@@ -13,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageFilter
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -23,20 +22,8 @@ STATIC = ROOT / "vpn" / "static" / "vpn"
 MAX_WIDTH = 1080
 QUALITY = 82
 
-# areas with the Brooog name / logo, in the ORIGINAL pixels of each IKEv2-app screenshot
-BLUR = {  # "<method>/<file>": boxes
-    # iPhone, IKEv2 app (guide-assets/IOS - IKEV2/new/, 4 screenshots)
-    "ios-brooog/01.jpg": [(295, 300, 435, 340), (920, 785, 1110, 835)],
-    "ios-brooog/02.png": [(245, 145, 470, 195), (755, 315, 915, 378), (608, 918, 1075, 1082)],
-    "ios-brooog/03.png": [(235, 98, 440, 145), (228, 270, 360, 325), (80, 983, 526, 1108)],
-    "ios-brooog/04.png": [(915, 180, 1100, 230), (106, 872, 598, 1020)],
-    # Android, IKEv2 app (the older iPhone screenshots + one Android screen)
-    "android-brooog/photo_1_2026-12-23_06-45-32.jpg": [(55, 40, 350, 160), (520, 95, 920, 172), (220, 325, 362, 382),
-                                                       (582, 596, 834, 642), (92, 922, 495, 1068)],
-    "android-brooog/photo_2_2026-12-23_06-45-32.jpg": [(55, 35, 350, 155), (550, 75, 910, 142), (245, 310, 370, 362), (120, 952, 515, 1065)],
-    "android-brooog/photo_3_2026-12-23_06-45-32.jpg": [(50, 35, 335, 150), (225, 310, 350, 362), (98, 952, 492, 1065)],
-    "android-brooog/photo_2_2026-12-23_06-45-32 part 2.png": [(45, 20, 370, 145), (620, 78, 842, 152)],
-}
+# methods that ship NO default pictures: the Android IKEv2 app (its only screenshots showed the app maker's branding)
+NO_DEFAULTS = {"android-brooog"}
 ICONS = {"ikev2": re.compile(r"^ikev2\.(png|jpe?g|webp)$", re.I), "strongswan": re.compile(r"^strongswan\.(png|jpe?g|webp)$", re.I)}
 
 
@@ -47,15 +34,6 @@ def flat_rgb(im):
         bg.paste(im, mask=im.split()[-1])
         return bg
     return im.convert("RGB")
-
-
-def blur(im, boxes):
-    for box in boxes:
-        region = im.crop(box)
-        small = region.resize((max(1, region.width // 12), max(1, region.height // 12)), Image.BILINEAR)
-        region = small.resize(region.size, Image.BILINEAR).filter(ImageFilter.GaussianBlur(radius=10))
-        im.paste(region, box)
-    return im
 
 
 # One overview picture per method and language (all steps in one grid), shown at the top of the method card instead of
@@ -110,7 +88,8 @@ def guide(src):
         if not match:
             continue
         method, asset = match
-        files = [] if method in OVERVIEWS else image_files(folder)  # a method with an overview gets no step pictures
+        # a method with an overview gets no step pictures; NO_DEFAULTS methods get none at all
+        files = [] if (method in OVERVIEWS or method in NO_DEFAULTS) else image_files(folder)
         target = out_root / asset
         target.mkdir(parents=True, exist_ok=True)
         for old in target.glob("*.webp"):
@@ -124,7 +103,6 @@ def guide(src):
                 continue
             counts[step] = counts.get(step, 0) + 1
             im = flat_rgb(Image.open(f))
-            im = blur(im, BLUR.get("%s/%s" % (method, f.name), []))
             if im.width > MAX_WIDTH:
                 im = im.resize((MAX_WIDTH, round(im.height * MAX_WIDTH / im.width)), Image.LANCZOS)
             name = "%s-%d.webp" % (step, counts[step])
