@@ -145,15 +145,14 @@ Menu names differ a little between phone brands; the card says so once.
   Username: `user07`
   Password: `482913`
 
-  🤖 Android certificate: https://panel.example.com:8090/ca
-  📖 Setup guide: https://panel.example.com:8090/g?lang=en
+  📲 Setup: https://panel.example.com:8090/i/Xk3p9QaZ2m?lang=en
   ```
 - **«Copy (plain)»**: the same text without backticks, for other apps.
-- **«Copy with hidden links»** (experimental): puts HTML and plain text on the clipboard together. The values are `<code>` and the links are words with a hidden URL («🤖 Android certificate · 📖 Setup guide · ℹ️ Account status»). Some Telegram apps keep this formatting on paste and some don't.
+- **«Copy with hidden links»** (experimental): puts HTML and plain text on the clipboard together. The values are `<code>` and the links are words with a hidden URL («📲 Setup»). Some Telegram apps keep this formatting on paste and some don't.
 
-**Message language** is separate from the panel's: the card has its own EN / فا switch above the preview, and all three buttons copy the chosen language. It starts at Settings → Message → «Default message language» (Persian by default; English, Persian or «Same as the panel»). Your last choice is remembered per admin in the browser. The links carry the language (`/g?lang=fa`, `/s/<token>/?lang=fa`), so the guide and the status page open in the message's language (they still have their own switch). In Persian the labels are Persian, but the values stay Western digits and left to right. No invisible direction marks are added: Telegram would copy them along with a tapped value.
+**Message language** is separate from the panel's: the card has its own EN / فا switch above the preview, and all three buttons copy the chosen language. It starts at Settings → Message → «Default message language» (Persian by default; English, Persian or «Same as the panel»). Your last choice is remembered per admin in the browser. The links carry the language (`/i/<token>?lang=fa`, `/g?lang=fa`, `/s/<token>/?lang=fa`), so the pages open in the message's language (they still have their own switch). In Persian the labels are Persian, but the values stay Western digits and left to right. No invisible direction marks are added: Telegram would copy them along with a tapped value.
 
-Link lines are set in Settings → Message: Android certificate (on), Setup guide (on), iPhone one-tap profile (off) and status page (off). The Android line only appears with CERT=own-ca; a user with an Android file gets `🤖 Android file: …/s/<token>/user07.p12 – file password: …` instead.
+The `📲 Setup` line is always there. Extra lines can be added in Settings → Message, all **off** by default since v2.2 (the setup page has everything; an update switches the two that used to be on, Android certificate and Setup guide, off): Android certificate, Setup guide (`/g`), iPhone one-tap profile and status page. The Android line only appears with CERT=own-ca; a user with an Android file gets `🤖 Android file: …/s/<token>/user07.p12 – file password: …` instead.
 
 For a Telegram bot: `GET /api/users/<id>/message/?lang=en|fa&format=telegram|plain|html` returns `{text, structure}`. Without `format` it returns all three renderings plus the structure (admin session required).
 
@@ -163,7 +162,8 @@ For a Telegram bot: `GET /api/users/<id>/message/?lang=en|fa&format=telegram|pla
 |---|---|
 | `/ca` | the server CA `ca.pem` (`application/x-x509-ca-cert`, download), only with CERT=own-ca |
 | `/ca.mobileconfig`, `/ca.cer` | the CA for Apple devices / Windows |
-| `/g` | the public setup guide (below) |
+| `/g` | the setup page without account data (below) |
+| `/apk/strongswan.apk` | the strongSwan APK uploaded in Settings (404 until then) |
 
 New status links have a 10-character token (base62 from `secrets`, about 59 bits, together with the per-address rate limit). Links made before v2.1 (43 characters) keep working. «Shorten link» (user menu, user page, and a bulk action for selected users) issues a short token. **The old link stops working**, so send the customer the new one.
 
@@ -171,12 +171,28 @@ New status links have a 10-character token (base62 from `secrets`, about 59 bits
 
 | Link | What it is |
 |---|---|
+| `/i/<token>` | the setup page of this account (the `📲 Setup` link) |
 | `/s/<token>/` | the status page |
 | `/s/<token>/NAME.p12` | the current Android certificate file |
 | `/s/<token>/NAME.mobileconfig` | iPhone / iPad / Mac profile made on the fly: the CA (own-ca only) + an IKEv2 VPN (AES-256-GCM, SHA2-256, DH group 19, 1440 min, MOBIKE on, redirect off), with the password inside unless Settings → Message says otherwise. Installing it again replaces it (stable identifiers). Open it in **Safari**, then Settings → Profile Downloaded → Install, and turn the VPN on. |
 | `/s/<token>/NAME.sswan` | strongSwan app profile for Android: `ikev2-eap` with the CA, or `ikev2-cert` with the `.p12` inside |
 
-**Setup guide `/g`.** One public page for everyone (no user data): tabs for iPhone/iPad, Android and Windows, its own EN / فا switch (English by default, `?lang=` from the message wins), and the tab picked from `?d=` or the visitor's device. Each tab shows its pictures as a carousel: swipe on phones, arrows and dots on a computer, tap for full screen, with an optional caption. The iPhone tab has two sub-tabs, «With the Brooog VPN app» and «Built-in VPN (no app)», once the app sub-tab has pictures. A tab without pictures shows the text guide. Pictures are managed in Settings → «Setup guide»: upload PNG/JPG/WebP (at most 3 MB each, checked to be real images), drag to reorder (or use the arrows), captions in English and Persian, delete. They are re-encoded without metadata, shrunk to at most 1280 px wide, saved as JPEG in `PANEL_DATA_DIR/guide/` and served with a one-year cache. The customer status page has a «Setup guide (with pictures)» button that opens the matching tab.
+**Setup page `/i/<token>`.** One link per customer (the status token, short or long) that opens the right setup for the visitor's device: public, rate limited, `noindex`, mobile first, the same look as the status page, with its own EN / فا switch (it opens in the message language; `?lang=` wins). The device comes from the User-Agent: an iPhone or iPad shows the iPhone methods; iPadOS that says "Macintosh" is recognised in the browser (`navigator.maxTouchPoints`); Android shows the Android methods; anything else shows tabs iPhone / Android / Computer (Windows text). A «Not your device?» link always opens the tabs, and `?d=ios|android|windows` picks one. On a phone the page has the account status line (traffic left, days left), the **recommended** method as a full card with «⭐ Recommended», and the other method folded under it as «Other way». Nothing else.
+
+| Platform | Method | Steps |
+|---|---|---|
+| iPhone | **IKEv2 app** (default) | App Store button → install the server certificate once (`/ca.mobileconfig`, only with CERT=own-ca) → «Add VPN Connection» → Server / «Password (EAP)» / Username / Password, each with a copy button → connect. Note: ignore the app's "Need a server" banner. |
+| iPhone | **Profile (one file)** | open in Safari (copy-link button) → «Install profile» (`/s/<token>/NAME.mobileconfig`) → Settings → Profile Downloaded → Install → Settings → VPN, turn on «brand». |
+| Android | **strongSwan app** (default) | «Direct download» (the uploaded APK, with version, SHA-256 and the GPL source line) or Google Play → «Import account» (`/s/<token>/NAME.sswan`). A certificate login gets the `.p12` inside the profile plus a "second window to install a certificate" step with the file password; a password login gets "type the password while importing". → connect. |
+| Android | **IKEv2 app** | Google Play button → server certificate file (`/ca`, own CA only; the import flow in that app still has to be checked on a phone) → Server / «Password (EAP)» / Username / Password → connect. |
+
+Methods a login can't use are left out (a certificate-only customer gets only strongSwan; the iPhone tab then says the account is for Android). Customers never see the app maker's name: the client app is always «IKEv2 app» (internal keys keep `brooog`).
+
+Settings → **«Setup page»**: the recommended method per platform, and the **brand name** (default "VPN") the VPN gets on the phone, as "{brand}" or "{brand} – {username}" (iPhone profile, strongSwan profile). Settings → **«Android app file»**: upload the official strongSwan APK (checked to be a zip with `AndroidManifest.xml`, at most 40 MB). Its SHA-256 and version (from the file name, or typed) are shown and stored; it is served at `/apk/strongswan.apk` as `application/vnd.android.package-archive`. Without an APK only the Google Play button is shown. The web server runs threaded gunicorn workers, so a slow 40 MB download does not tie up or time out a worker.
+
+Settings → **«Setup guide»**: pictures per method **and per step**, so each picture appears next to its step (a step without one shows only text); Windows has its pictures above the steps. Upload PNG/JPG/WebP (at most 3 MB each, checked to be real images), reorder within a step (drag or arrows), captions in English and Persian, delete. They are re-encoded without metadata, shrunk to at most 1280 px wide, saved as JPEG in `PANEL_DATA_DIR/guide/` and served with a one-year cache. Pictures of the v2.1 guide are listed as «Pictures of the previous guide» until you move each to a step or delete it.
+
+**`/g`** is the same page without account data, to share publicly: no values (they show «from your message»), no per-user files (those steps say to use the 📲 Setup link), only the public CA files. The delivery card shows the setup link with its QR code and «Download QR (PNG)»; the status page has a «Set up this VPN on your device» button.
 
 The customer page has a big «Install on iPhone» button (with a note to use Safari and a copy-link button) and a «strongSwan app (one file)» button under the Android guide; the admin card has «Download iPhone profile».
 
@@ -194,7 +210,7 @@ The customer's own page (`/s/<token>/`) needs no login, has no link to the admin
 ## Settings
 
 - **Panel access:** current address, port and protocol. Choose a new port and address; **it shows the address you must open before you apply, and asks to confirm**. The worker edits `/etc/ikevpanel.env` (port, allowed hosts, CSRF origins), updates the firewall and restarts `ikevpanel-web`. Reserved ports (80, 443, 3000, SSH and the VPN's) and ports another program is using are refused, in the form and again in the worker.
-- **Admin account**, **New users** (username pattern, passwords, defaults: 30 days and 1 device for a new install; an update changes them only if they were still empty), **Message** (the link lines, default message language, password inside the iPhone profile), **Setup guide** (pictures of `/g`), **Brute-force protection**, **Display** (language, theme, time zone, Jalali dates in Persian, customer link base address).
+- **Admin account**, **New users** (username pattern, passwords, defaults: 30 days and 1 device for a new install; an update changes them only if they were still empty), **Message** (extra link lines, default message language, password inside the iPhone profile), **Setup page** (recommended methods, brand name), **Android app file** (strongSwan APK), **Setup guide** (pictures per step), **Brute-force protection**, **Display** (language, theme, time zone, Jalali dates in Persian, customer link base address).
 
 ## Three sign-in methods on the server
 

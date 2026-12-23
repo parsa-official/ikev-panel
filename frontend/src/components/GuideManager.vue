@@ -1,33 +1,52 @@
 <template>
   <a-card size="small" :title="t('guide.title')" class="guide-card" data-test="guide-manager">
     <p class="muted small">{{ t('guide.help') }} <a :href="guideUrl" target="_blank" rel="noopener" class="ltr">{{ guideUrl }}</a></p>
-    <a-radio-group v-model:value="device" button-style="solid" class="gdev" data-test="guide-device">
-      <a-radio-button v-for="o in deviceOptions" :key="o.value" :value="o.value">{{ o.label }}</a-radio-button>
+    <a-radio-group v-model:value="method" button-style="solid" class="gdev" data-test="guide-method">
+      <a-radio-button v-for="m in methods" :key="m.key" :value="m.key">{{ methodLabel(m.key) }}</a-radio-button>
     </a-radio-group>
-    <div class="row wrap mt-s">
-      <a-button type="primary" :loading="uploading > 0" @click="fileInput.click()"><UploadOutlined /> {{ t('guide.add') }}</a-button>
-      <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple class="file-input" data-test="guide-file" @change="onFiles" />
-      <span class="muted small">{{ t('guide.limits', { n: num(maxMb) }) }}</span>
-    </div>
+    <p class="muted small mt-s">{{ t('guide.limits', { n: num(maxMb) }) }}</p>
     <a-progress v-if="uploading" :percent="Math.round((100 * uploaded) / uploading)" size="small" class="mt-s" />
+    <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple class="file-input" data-test="guide-file" @change="onFiles" />
 
-    <div v-if="!list.length" class="empty">{{ t('guide.none') }}</div>
-    <ol v-else class="glist">
-      <li v-for="(img, i) in list" :key="img.id" class="gitem" :class="{ over: overIndex === i }" draggable="true"
-        @dragstart="dragFrom = i" @dragover.prevent="overIndex = i" @dragleave="overIndex = null" @drop.prevent="drop(i)" @dragend="overIndex = null">
-        <span class="handle" :aria-label="t('guide.drag')" :title="t('guide.drag')"><HolderOutlined /></span>
-        <a :href="img.url" target="_blank" rel="noopener" class="thumb"><img :src="img.url" :alt="img.caption_en || ''" loading="lazy" /></a>
-        <div class="caps">
-          <a-input v-model:value="img.caption_en" :placeholder="t('guide.caption_en')" size="small" :maxlength="200" dir="ltr" @change="dirty[img.id] = true" @blur="saveCaption(img)" />
-          <a-input v-model:value="img.caption_fa" :placeholder="t('guide.caption_fa')" size="small" :maxlength="200" dir="rtl" @change="dirty[img.id] = true" @blur="saveCaption(img)" />
+    <ol class="gsteps">
+      <li v-for="(st, n) in currentSteps" :key="st.key" class="gstep" :data-test="`guide-step-${st.key || 'main'}`">
+        <div class="gstep-head">
+          <span class="gstep-n">{{ num(n + 1) }}</span>
+          <b class="grow">{{ stepLabel(method, st) }}</b>
+          <a-button size="small" :loading="uploading > 0 && target.step === st.key" @click="pick(st.key)"><UploadOutlined /> {{ t('guide.add') }}</a-button>
         </div>
-        <div class="ops">
-          <a-button size="small" type="text" :disabled="i === 0" :aria-label="t('guide.up')" @click="move(i, -1)"><ArrowUpOutlined /></a-button>
-          <a-button size="small" type="text" :disabled="i === list.length - 1" :aria-label="t('guide.down')" @click="move(i, 1)"><ArrowDownOutlined /></a-button>
-          <a-button size="small" type="text" danger :aria-label="t('common.delete')" @click="remove(img)"><DeleteOutlined /></a-button>
-        </div>
+        <ol v-if="images(method, st.key).length" class="glist">
+          <li v-for="(img, i) in images(method, st.key)" :key="img.id" class="gitem" :class="{ over: over === img.id }" draggable="true"
+            @dragstart="drag = { step: st.key, i }" @dragover.prevent="over = img.id" @dragleave="over = null" @drop.prevent="drop(st.key, i)" @dragend="over = null">
+            <span class="handle" :aria-label="t('guide.drag')" :title="t('guide.drag')"><HolderOutlined /></span>
+            <a :href="img.url" target="_blank" rel="noopener" class="thumb"><img :src="img.url" :alt="img.caption_en || ''" loading="lazy" /></a>
+            <div class="caps">
+              <a-input v-model:value="img.caption_en" :placeholder="t('guide.caption_en')" size="small" :maxlength="200" dir="ltr" @change="dirty[img.id] = true" @blur="saveCaption(img)" />
+              <a-input v-model:value="img.caption_fa" :placeholder="t('guide.caption_fa')" size="small" :maxlength="200" dir="rtl" @change="dirty[img.id] = true" @blur="saveCaption(img)" />
+            </div>
+            <div class="ops">
+              <a-button size="small" type="text" :disabled="i === 0" :aria-label="t('guide.up')" @click="move(st.key, i, -1)"><ArrowUpOutlined /></a-button>
+              <a-button size="small" type="text" :disabled="i === images(method, st.key).length - 1" :aria-label="t('guide.down')" @click="move(st.key, i, 1)"><ArrowDownOutlined /></a-button>
+              <a-button size="small" type="text" danger :aria-label="t('common.delete')" @click="remove(img)"><DeleteOutlined /></a-button>
+            </div>
+          </li>
+        </ol>
+        <p v-else class="muted small none">{{ t('guide.none_step') }}</p>
       </li>
     </ol>
+
+    <div v-if="oldImages.length" class="old" data-test="guide-old">
+      <div class="section-title">{{ t('guide.old_title') }}</div>
+      <p class="muted small">{{ t('guide.old_help') }}</p>
+      <ol class="glist">
+        <li v-for="img in oldImages" :key="img.id" class="gitem old-item">
+          <span></span>
+          <a :href="img.url" target="_blank" rel="noopener" class="thumb"><img :src="img.url" :alt="img.caption_en || ''" loading="lazy" /></a>
+          <a-select :placeholder="t('guide.move_to')" :options="slotOptions" size="small" class="move" @change="(v) => moveTo(img, v)" />
+          <div class="ops"><a-button size="small" type="text" danger :aria-label="t('common.delete')" @click="remove(img)"><DeleteOutlined /></a-button></div>
+        </li>
+      </ol>
+    </div>
   </a-card>
 </template>
 
@@ -39,32 +58,52 @@ import { api, upload } from '@/api'
 import { useFeedback } from '@/composables'
 import { num } from '@/utils/format'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { message, fail, confirm } = useFeedback()
-const images = ref([])
-const device = ref('iphone_app')
+const all = ref([])
+const methods = ref([])
+const oldDevices = ref([])
+const method = ref('ios-brooog')
 const guideUrl = ref('/g')
 const maxMb = ref(3)
 const uploading = ref(0)
 const uploaded = ref(0)
-const dragFrom = ref(null)
-const overIndex = ref(null)
+const target = reactive({ device: '', step: '' })
+const drag = ref(null)
+const over = ref(null)
 const dirty = reactive({})
 const fileInput = ref(null)
 
-const deviceOptions = computed(() => [
-  { value: 'iphone_app', label: t('guide.iphone_app') }, { value: 'iphone_builtin', label: t('guide.iphone_builtin') },
-  { value: 'android', label: 'Android' }, { value: 'windows', label: 'Windows' },
-])
-const list = computed(() => images.value.filter((i) => i.device === device.value).sort((a, b) => a.position - b.position || a.id - b.id))
+// the labels come from the admin app's own language files (the API sends English fallbacks)
+const k = (key) => key.replace('-', '_')
+const methodLabel = (key) => (te(`guide.m.${k(key)}`) ? t(`guide.m.${k(key)}`) : methods.value.find((m) => m.key === key)?.label || key)
+const stepLabel = (m, st) => (te(`guide.s.${k(m)}.${st.key || 'main'}`) ? t(`guide.s.${k(m)}.${st.key || 'main'}`) : st.label)
+const currentSteps = computed(() => methods.value.find((m) => m.key === method.value)?.steps || [])
+const oldKeys = computed(() => new Set(oldDevices.value.map((d) => d.key)))
+const oldImages = computed(() => all.value.filter((i) => oldKeys.value.has(i.device)))
+const slotOptions = computed(() => methods.value.flatMap((m) => m.steps.map((st, n) => ({
+  value: `${m.key}|${st.key}`, label: `${methodLabel(m.key)} · ${num(n + 1)}. ${stepLabel(m.key, st)}`,
+}))))
+
+function images(device, step) {
+  return all.value.filter((i) => i.device === device && (i.step || '') === step).sort((a, b) => a.position - b.position || a.id - b.id)
+}
 
 async function load() {
   try {
     const d = await api.get('guide/')
-    images.value = d.images
+    all.value = d.images
+    methods.value = d.methods
+    oldDevices.value = d.old_devices
     guideUrl.value = d.guide_url
     maxMb.value = d.max_mb
   } catch (e) { fail(e) }
+}
+
+function pick(step) {
+  target.device = method.value
+  target.step = step
+  fileInput.value.click()
 }
 
 async function onFiles(e) {
@@ -78,11 +117,11 @@ async function onFiles(e) {
   uploaded.value = 0
   for (const f of ok) {
     const form = new FormData()
-    form.append('device', device.value)
+    form.append('device', target.device)
+    form.append('step', target.step)
     form.append('file', f)
     try {
-      const img = await upload('guide/', form)
-      images.value.push(img)
+      all.value.push(await upload('guide/', form))
     } catch (err) {
       message.error(`${f.name}: ${err.message}`)
     }
@@ -98,32 +137,41 @@ async function saveCaption(img) {
   try { await api.patch(`guide/${img.id}/`, { caption_en: img.caption_en, caption_fa: img.caption_fa }) } catch (e) { fail(e) }
 }
 
-async function saveOrder(ordered) {
+async function saveOrder(step, ordered) {
   ordered.forEach((img, i) => { img.position = i + 1 })
   try {
-    await api.post('guide/reorder/', { device: device.value, ids: ordered.map((i) => i.id) })
+    await api.post('guide/reorder/', { device: method.value, step, ids: ordered.map((i) => i.id) })
   } catch (e) { fail(e); await load() }
 }
-function move(i, step) {
-  const ordered = [...list.value]
+function move(step, i, by) {
+  const ordered = [...images(method.value, step)]
   const [img] = ordered.splice(i, 1)
-  ordered.splice(i + step, 0, img)
-  saveOrder(ordered)
+  ordered.splice(i + by, 0, img)
+  saveOrder(step, ordered)
 }
-function drop(i) {
-  overIndex.value = null
-  if (dragFrom.value === null || dragFrom.value === i) return
-  const ordered = [...list.value]
-  const [img] = ordered.splice(dragFrom.value, 1)
+function drop(step, i) {
+  over.value = null
+  const from = drag.value
+  drag.value = null
+  if (!from || from.step !== step || from.i === i) return  // pictures move within their own step
+  const ordered = [...images(method.value, step)]
+  const [img] = ordered.splice(from.i, 1)
   ordered.splice(i, 0, img)
-  dragFrom.value = null
-  saveOrder(ordered)
+  saveOrder(step, ordered)
+}
+async function moveTo(img, value) {
+  const [device, step] = value.split('|')
+  try {
+    const res = await api.patch(`guide/${img.id}/`, { device, step })
+    Object.assign(img, res)
+    message.success(res.message)
+  } catch (e) { fail(e) }
 }
 async function remove(img) {
   if (!(await confirm({ title: t('guide.delete_q'), okType: 'danger', okText: t('common.delete') }))) return
   try {
     message.success((await api.del(`guide/${img.id}/`)).message)
-    images.value = images.value.filter((i) => i.id !== img.id)
+    all.value = all.value.filter((i) => i.id !== img.id)
   } catch (e) { fail(e) }
 }
 onMounted(load)
@@ -131,14 +179,20 @@ onMounted(load)
 
 <style scoped>
 .guide-card { grid-column: 1 / -1; }
-.gdev { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.gdev { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; }
 .gdev :deep(.ant-radio-button-wrapper) { border-radius: 8px !important; border-inline-start-width: 1px !important; }
 .gdev :deep(.ant-radio-button-wrapper::before) { display: none; }
 .gdev :deep(.ant-radio-button-wrapper) { height: auto; min-height: 32px; line-height: 1.3; padding: 6px 4px; text-align: center; white-space: normal;
   display: flex; align-items: center; justify-content: center; min-width: 0; }
-@media (max-width: 600px) { .gdev { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .gdev { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .file-input { display: none; }
-.glist { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gsteps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.gstep { border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.gstep-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gstep-head .grow { flex: 1; min-width: 0; }
+.gstep-n { width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+.none { margin: 6px 0 0; }
+.glist { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .gitem { display: grid; grid-template-columns: 20px 96px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
 .gitem.over { border-color: var(--brand); border-style: dashed; }
@@ -146,6 +200,8 @@ onMounted(load)
 .thumb img { width: 96px; height: 64px; object-fit: cover; border-radius: 6px; display: block; background: #fff; }
 .caps { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ops { display: flex; flex-direction: column; }
+.move { width: 100%; min-width: 0; }
+.old { margin-top: 8px; }
 @media (max-width: 520px) {
   .gitem { grid-template-columns: 16px 64px minmax(0, 1fr); }
   .thumb img { width: 64px; height: 48px; }

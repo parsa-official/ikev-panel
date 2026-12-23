@@ -531,6 +531,29 @@ class MessageForm(forms.ModelForm):
         fields = ["message_android", "message_guide", "message_iphone", "message_status", "message_language", "profile_password"]
 
 
+class SetupPageForm(forms.ModelForm):
+    """Settings → «Setup page»: the method shown first per platform, and the VPN's name on the device."""
+    setup_ios = forms.ChoiceField(label=gettext_lazy("iPhone: recommended method"),
+                                  choices=[("brooog", gettext_lazy("IKEv2 app")), ("profile", gettext_lazy("Profile (one file)"))])
+    setup_android = forms.ChoiceField(label=gettext_lazy("Android: recommended method"),
+                                      choices=[("strongswan", gettext_lazy("strongSwan app")), ("brooog", gettext_lazy("IKEv2 app"))])
+    brand_name = forms.CharField(label=gettext_lazy("Brand name"), max_length=40,
+                                 help_text=gettext_lazy("The name of the VPN on the customer's phone (iPhone profile, strongSwan)."))
+    brand_with_username = forms.BooleanField(label=gettext_lazy("Add the username to the name"), required=False)
+
+    class Meta:
+        model = PanelSettings
+        fields = ["setup_ios", "setup_android", "brand_name", "brand_with_username"]
+
+    def clean_brand_name(self):
+        name = " ".join(self.cleaned_data["brand_name"].split())
+        if not name:
+            raise forms.ValidationError(gettext_lazy("Type a name."))
+        if any(ch in name for ch in "<>\"\\"):
+            raise forms.ValidationError(gettext_lazy("The name must not contain < > \" or \\."))
+        return name
+
+
 class DisplayForm(forms.ModelForm):
     time_zone = forms.CharField(label=gettext_lazy("Time zone"), max_length=64, widget=forms.TextInput(attrs={"dir": "ltr", "list": "tzlist"}))
     jalali = forms.BooleanField(label=gettext_lazy("Jalali dates (in Persian)"), required=False,

@@ -384,13 +384,25 @@ class PanelSettings(models.Model):
     ike_limit_rate = models.PositiveSmallIntegerField(default=12)  # new connections per minute from one address
     ike_limit_burst = models.PositiveSmallIntegerField(default=24)
     # the short "copy message": which optional lines it has (Server / Username / Password are always there)
-    message_android = models.BooleanField(default=True)  # Android: ca.pem link, or the .p12 link + file password
+    # Since v2.2 the message has one "📲 Setup" link (/i/<token>) and these extra lines are off unless the admin wants them.
+    message_android = models.BooleanField(default=False)  # Android: ca.pem link, or the .p12 link + file password
     message_iphone = models.BooleanField(default=False)  # one-tap iPhone profile link
     message_status = models.BooleanField(default=False)  # the customer's status page link
-    message_guide = models.BooleanField(default=True)  # the public setup guide /g
+    message_guide = models.BooleanField(default=False)  # the public setup guide /g
     message_language = models.CharField(max_length=5, choices=[("fa", "فارسی"), ("en", "English"), ("panel", _("Same as the panel"))],
                                         default="fa")  # the language the delivery card's message starts in
     profile_password = models.BooleanField(default=True)  # put the password inside the iPhone profile
+    # the setup page (/i/<token>): which method is shown first per platform, and the name the VPN gets on the device
+    setup_ios = models.CharField(max_length=12, choices=[("brooog", _("IKEv2 app")), ("profile", _("Profile (one file)"))], default="brooog")
+    setup_android = models.CharField(max_length=12, choices=[("strongswan", _("strongSwan app")), ("brooog", _("IKEv2 app"))],
+                                     default="strongswan")
+    brand_name = models.CharField(max_length=40, default="VPN")
+    brand_with_username = models.BooleanField(default=True)  # "{brand} – {username}" instead of only "{brand}"
+    # the strongSwan APK the admin uploaded (the file is PANEL_DATA_DIR/apk/strongswan.apk, written by the web app)
+    apk_sha256 = models.CharField(max_length=64, blank=True)
+    apk_version = models.CharField(max_length=40, blank=True)
+    apk_size = models.PositiveBigIntegerField(default=0)
+    apk_uploaded_at = models.DateTimeField(null=True, blank=True)
 
     @classmethod
     def get(cls):
@@ -416,6 +428,11 @@ class PanelSettings(models.Model):
     @property
     def gb_chips(self):
         return self._numbers(self.gb_presets, int)
+
+    def display_name(self, username=""):
+        """The name the VPN gets on the phone (iPhone profile, strongSwan profile)."""
+        brand = (self.brand_name or "").strip() or "VPN"
+        return "%s – %s" % (brand, username) if (self.brand_with_username and username) else brand
 
 
 class PanelRequest(models.Model):
@@ -446,16 +463,22 @@ class AdminProfile(models.Model):
 
 
 class GuideImage(models.Model):
-    """A picture of the public setup guide (/g). The file is re-encoded and resized by the web app and lives in
-    PANEL_DATA_DIR/guide/; the name is random, so it can be cached forever."""
+    """A picture of the setup page (/i/<token>, /g), shown next to one step of one method. The file is re-encoded and
+    resized by the web app and lives in PANEL_DATA_DIR/guide/; the name is random, so it can be cached forever."""
 
-    class Device(models.TextChoices):
-        IPHONE_APP = "iphone_app", _("iPhone / iPad: with the Brooog VPN app")
-        IPHONE_BUILTIN = "iphone_builtin", _("iPhone / iPad: built-in VPN (no app)")
-        ANDROID = "android", _("Android")
+    class Device(models.TextChoices):  # the "device" is the setup METHOD since v2.2 (the field name stays)
+        IOS_APP = "ios-brooog", _("iPhone: IKEv2 app")
+        IOS_PROFILE = "ios-profile", _("iPhone: profile (one file)")
+        ANDROID_STRONGSWAN = "android-strongswan", _("Android: strongSwan app")
+        ANDROID_APP = "android-brooog", _("Android: IKEv2 app")
         WINDOWS = "windows", _("Windows")
+        # pictures of the v2.1 guide: shown nowhere until the admin moves them to a step
+        IPHONE_APP = "iphone_app", _("Old guide: iPhone, app")
+        IPHONE_BUILTIN = "iphone_builtin", _("Old guide: iPhone, built-in VPN")
+        ANDROID = "android", _("Old guide: Android")
 
     device = models.CharField(max_length=20, choices=Device.choices, db_index=True)
+    step = models.CharField(max_length=20, blank=True, default="")  # key of the step (vpn/setup.py); "" for Windows / old pictures
     position = models.PositiveIntegerField(default=0)
     file = models.CharField(max_length=64, unique=True)  # e.g. 3f9a...e1.jpg inside PANEL_DATA_DIR/guide
     width = models.PositiveIntegerField(default=0)
@@ -465,4 +488,4 @@ class GuideImage(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["device", "position", "id"]
+        ordering = ["device", "step", "position", "id"]

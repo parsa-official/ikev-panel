@@ -28,6 +28,7 @@ urlpatterns = [
     path("guide/", guide.GuideImagesView.as_view(), name="api_guide"),
     path("guide/reorder/", guide.GuideReorderView.as_view(), name="api_guide_reorder"),
     path("guide/<int:pk>/", guide.GuideImageView.as_view(), name="api_guide_image"),
+    path("apk/", guide.ApkView.as_view(), name="api_apk"),
     path("settings/", views.SettingsView.as_view(), name="api_settings"),
     path("settings/<str:section>/", views.SettingsView.as_view(), name="api_settings_section"),
     # files (plain Django views: session login, attachment responses)
@@ -35,5 +36,6 @@ urlpatterns = [
     path("files/batches/<str:batch>/android-files.zip", legacy_views.bulk_zip, name="api_bulk_zip"),
     path("files/users/<int:pk>/<str:filename>", legacy_views.cert_download, name="api_cert_download"),
     path("files/profiles/<int:pk>/<str:filename>", legacy_views.user_profile, name="api_user_profile"),
+    path("files/setup-qr/<int:pk>.png", legacy_views.setup_qr_png, name="api_setup_qr_png"),
     path("files/client/<str:filename>", legacy_views.client_download, name="api_client_download"),
 ]

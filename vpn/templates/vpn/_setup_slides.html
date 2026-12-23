@@ -1,0 +1,19 @@
+{% load i18n vpn_ui %}{% if slides %}
+<div class="gcar" data-carousel>
+  <div class="gtrack" tabindex="0" aria-label="{% trans 'Pictures, swipe or use the arrows' %}">
+    {% for s in slides %}
+      <figure class="gslide">
+        <button type="button" class="gimg" data-full="{{ s.src }}" aria-label="{% trans 'Open full screen' %}">
+          <img src="{{ s.src }}" width="{{ s.w }}" height="{{ s.h }}" alt="{{ s.caption|default:'' }}" loading="lazy" decoding="async">
+        </button>
+        {% if s.caption or slides|length > 1 %}<figcaption>{% if slides|length > 1 %}<span class="gnum">{{ forloop.counter|num }} / {{ slides|length|num }}</span>{% endif %}{% if s.caption %} {{ s.caption }}{% endif %}</figcaption>{% endif %}
+      </figure>
+    {% endfor %}
+  </div>
+  {% if slides|length > 1 %}
+    <button type="button" class="garrow prev" data-step="-1" aria-label="{% trans 'Previous picture' %}">‹</button>
+    <button type="button" class="garrow next" data-step="1" aria-label="{% trans 'Next picture' %}">›</button>
+    <div class="gdots">{% for s in slides %}<button type="button" data-dot="{{ forloop.counter0 }}" aria-label="{% blocktrans with n=forloop.counter %}Picture {{ n }}{% endblocktrans %}"></button>{% endfor %}</div>
+  {% endif %}
+</div>
+{% endif %}

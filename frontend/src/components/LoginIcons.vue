@@ -1,13 +1,14 @@
 <template>
   <span class="logins">
     <a-tooltip v-if="user.has_eap" :title="t('login.eap')"><span class="li eap" :aria-label="t('login.eap')"><LockOutlined /></span></a-tooltip>
-    <a-tooltip v-if="user.has_cert" :title="t('login.cert')"><span class="li cert" :class="{ pending: user.cert_pending }" :aria-label="t('login.cert')"><AndroidOutlined /></span></a-tooltip>
+    <a-tooltip v-if="user.has_cert" :title="t('login.cert')"><span class="li cert" :class="{ pending: user.cert_pending }" :aria-label="t('login.cert')"><PlatformIcon name="android" /></span></a-tooltip>
     <a-tooltip v-if="!user.in_sync && user.status === 'active'" :title="t('users.syncing')"><span class="li sync"><SyncOutlined spin /></span></a-tooltip>
   </span>
 </template>
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { AndroidOutlined, LockOutlined, SyncOutlined } from '@ant-design/icons-vue'
+import { LockOutlined, SyncOutlined } from '@ant-design/icons-vue'
+import PlatformIcon from '@/components/PlatformIcon.vue'
 defineProps({ user: { type: Object, required: true } })
 const { t } = useI18n()
 </script>

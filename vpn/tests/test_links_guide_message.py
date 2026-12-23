@@ -114,11 +114,11 @@ class PublicRouteTests(Users):
         self.assertEqual(self.client.get("/ca").status_code, 404)
 
     def test_guide_page(self):
-        r = self.client.get("/g")
+        r = self.client.get("/g?lang=en")
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r["X-Robots-Tag"], "noindex, nofollow, noarchive")
         html = r.content.decode()
-        for needle in ("iPhone / iPad", "Android", "Windows", "Add VPN Configuration", 'href="/ca"', 'href="/ca.mobileconfig"', 'href="/ca.cer"'):
+        for needle in ("iPhone / iPad", "Android", "Windows", "Add VPN Connection", 'href="/ca"', 'href="/ca.mobileconfig"', 'href="/ca.cer"'):
             self.assertIn(needle, html)
         for secret in ("123456", "654321", self.ali.token, self.bob.p12_password or "nope-nope"):
             self.assertNotIn(secret, html)
@@ -128,8 +128,7 @@ class PublicRouteTests(Users):
         r = self.client.get("/g?lang=fa&d=android")
         self.assertContains(r, 'lang="fa"')
         self.assertContains(r, 'dir="rtl"')
-        self.assertContains(r, 'id="g-android" role="tabpanel"')
-        self.assertRegex(r.content.decode(), r'class="card panel gpane on" id="g-android"')
+        self.assertRegex(r.content.decode(), r'class="su-pane on" id="su-android"')
         self.assertContains(r, 'name="next" value="/g?d=android"')  # the page's own switch drops ?lang
         self.assertContains(self.client.get("/g?lang=en"), 'lang="en"')
         r = self.client.post(reverse("customer_language"), {"language": "fa", "next": "/g?d=windows"})
@@ -139,17 +138,17 @@ class PublicRouteTests(Users):
 
     def test_guide_tab_from_device(self):
         r = self.client.get("/g", HTTP_USER_AGENT="Mozilla/5.0 (Linux; Android 13; SM-A515F)")
-        self.assertRegex(r.content.decode(), r'class="card panel gpane on" id="g-android"')
+        self.assertRegex(r.content.decode(), r'class="su-pane on" id="su-android"')
         r = self.client.get("/g", HTTP_USER_AGENT="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)")
-        self.assertRegex(r.content.decode(), r'class="card panel gpane on" id="g-iphone"')
+        self.assertRegex(r.content.decode(), r'class="su-pane on" id="su-ios"')
 
     def test_status_page_language_and_guide_button(self):
         r = self.client.get(reverse("customer", args=[self.bob.token]) + "?lang=fa")
         self.assertContains(r, 'lang="fa"')
-        self.assertContains(r, 'href="/g?lang=fa&amp;d=android"')  # certificate-only: the Android tab
+        self.assertContains(r, 'href="/i/%s?lang=fa&amp;d=android"' % self.bob.token)  # certificate-only: the Android tab
         r = self.client.get(reverse("customer", args=[self.ali.token]), HTTP_USER_AGENT="iPhone")
-        self.assertContains(r, 'href="/g?lang=en&amp;d=iphone"')
-        self.assertContains(r, "Setup guide (with pictures)")
+        self.assertContains(r, 'href="/i/%s?lang=en&amp;d=iphone"' % self.ali.token)
+        self.assertContains(r, "Set up this VPN on your device")
 
     def test_rate_limit(self):
         for _ in range(LIMIT_ALL[0]):
@@ -160,10 +159,10 @@ class PublicRouteTests(Users):
 
 # ---------------------------------------------------------------- guide pictures
 class GuideImageTests(Users):
-    def upload(self, data, device="android", name="shot.png", **extra):
+    def upload(self, data, device="android-strongswan", name="shot.png", step="install", **extra):
         f = io.BytesIO(data)
         f.name = name
-        return self.client.post(reverse("api_guide"), {"device": device, "file": f, **extra})
+        return self.client.post(reverse("api_guide"), {"device": device, "step": step, "file": f, **extra})
 
     def test_upload_resizes_reencodes_and_serves(self):
         r = self.upload(png(2560, 1600), caption_en="Open Settings", caption_fa="تنظیمات را باز کنید")
@@ -209,10 +208,11 @@ class GuideImageTests(Users):
 
     def test_order_captions_delete_and_login(self):
         ids = [self.upload(png(100 + i, 50)).json()["id"] for i in range(3)]
-        r = self.client.post(reverse("api_guide_reorder"), json.dumps({"device": "android", "ids": ids[::-1]}), content_type="application/json")
+        body = {"device": "android-strongswan", "step": "install"}
+        r = self.client.post(reverse("api_guide_reorder"), json.dumps(dict(body, ids=ids[::-1])), content_type="application/json")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(list(GuideImage.objects.filter(device="android").values_list("id", flat=True)), ids[::-1])
-        r = self.client.post(reverse("api_guide_reorder"), json.dumps({"device": "android", "ids": ids[:2]}), content_type="application/json")
+        self.assertEqual(list(GuideImage.objects.filter(device="android-strongswan").values_list("id", flat=True)), ids[::-1])
+        r = self.client.post(reverse("api_guide_reorder"), json.dumps(dict(body, ids=ids[:2])), content_type="application/json")
         self.assertEqual(r.status_code, 409)
         r = self.client.patch(reverse("api_guide_image", args=[ids[0]]), json.dumps({"caption_fa": "یک"}), content_type="application/json")
         self.assertEqual(GuideImage.objects.get(pk=ids[0]).caption_fa, "یک")
@@ -225,25 +225,25 @@ class GuideImageTests(Users):
         self.assertEqual(self.upload(png(10, 10)).status_code, 401)
         self.assertEqual(self.client.get(reverse("api_guide")).status_code, 401)
 
-    def test_iphone_sub_tabs_only_with_app_pictures(self):
+    def test_pictures_show_on_their_own_step(self):
         self.client.logout()
-        self.assertNotIn("data-gsub", self.client.get("/g").content.decode())
+        self.assertNotIn("data-carousel", self.client.get("/g?d=iphone").content.decode())
         self.client.login(username="admin", password="x" * 12)
-        self.upload(png(300, 600), device="iphone_app")
+        self.upload(png(300, 600), device="ios-brooog", step="add")
         self.client.logout()
         html = self.client.get("/g?d=iphone").content.decode()
-        self.assertIn('data-gsub="iphone-app"', html)
-        self.assertIn('data-gsub="iphone-builtin"', html)
-        self.assertIn("Add VPN Configuration", html)  # the built-in sub-tab has no pictures: its text guide
+        step = re.search(r'data-step-key="add">(.*?)</li>', html, re.S).group(1)
+        self.assertIn("data-carousel", step)
+        self.assertEqual(html.count("data-carousel"), 1)  # the other steps: text only
 
 
 # ---------------------------------------------------------------- the message
 class MessageTests(Users):
     LABELS = {
         "en": {"title": "Account", "server": "Server", "username": "Username", "password": "Password", "android": "Android certificate",
-               "guide": "Setup guide", "iphone": "iPhone (open in Safari)", "status": "Account status", "p12": "Android file"},
+               "guide": "Setup guide", "iphone": "iPhone (open in Safari)", "status": "Account status", "p12": "Android file", "setup": "Setup"},
         "fa": {"title": "اکانت", "server": "سرور", "username": "نام کاربری", "password": "رمز", "android": "گواهی اندروید",
-               "guide": "راهنمای نصب", "iphone": "آیفون (در Safari باز کنید)", "status": "وضعیت اکانت", "p12": "فایل اندروید"},
+               "guide": "راهنمای نصب", "iphone": "آیفون (در Safari باز کنید)", "status": "وضعیت اکانت", "p12": "فایل اندروید", "setup": "راه‌اندازی"},
     }
 
     def render(self, user, lang, fmt):
@@ -252,10 +252,10 @@ class MessageTests(Users):
     def test_default_telegram_layout(self):
         self.assertEqual(self.render(self.ali, "en", "telegram"), "\n".join([
             "🔐 Account – ali", "", "Server: `%s`" % self.server, "Username: `ali`", "Password: `123456`", "",
-            "🤖 Android certificate: http://testserver/ca", "📖 Setup guide: http://testserver/g?lang=en"]))
+            "📲 Setup: http://testserver/i/%s?lang=en" % self.ali.token]))
         self.assertEqual(self.render(self.ali, "fa", "telegram"), "\n".join([
             "🔐 اکانت – ali", "", "سرور: `%s`" % self.server, "نام کاربری: `ali`", "رمز: `123456`", "",
-            "🤖 گواهی اندروید: http://testserver/ca", "📖 راهنمای نصب: http://testserver/g?lang=fa"]))
+            "📲 راه‌اندازی: http://testserver/i/%s?lang=fa" % self.ali.token]))
 
     def test_plain_is_telegram_without_backticks(self):
         for lang in ("en", "fa"):
@@ -273,8 +273,8 @@ class MessageTests(Users):
         html = self.render(self.ali, "en", "html")
         self.assertIn("<code>ali</code>", html)
         self.assertIn("<code>123456</code>", html)
-        self.assertIn('<a href="http://testserver/ca">🤖 Android certificate</a> · <a href="http://testserver/g?lang=en">📖 Setup guide</a>'
-                      ' · <a href="http://testserver/s/%s/?lang=en">ℹ️ Account status</a>' % self.ali.token, html)
+        self.assertIn('<a href="http://testserver/i/%s?lang=en">📲 Setup</a>'
+                      ' · <a href="http://testserver/s/%s/?lang=en">ℹ️ Account status</a>' % (self.ali.token, self.ali.token), html)
         self.assertNotIn("`", html)
         self.assertTrue(self.render(self.ali, "fa", "html").startswith('<div dir="rtl">'))
         VPNUser.objects.filter(pk=self.ali.pk).update(password="<b>&1")
@@ -291,6 +291,8 @@ class MessageTests(Users):
                                 tag = (android, guide, iphone, status, lang, fmt)
                                 text = self.render(self.ali, lang, fmt)
                                 self.assertIn("🔐 %s – ali" % L["title"], text, tag)
+                                self.assertIn("📲 " + L["setup"], text, tag)
+                                self.assertIn("/i/%s?lang=%s" % (self.ali.token, lang), text, tag)
                                 for key in ("server", "username", "password"):
                                     self.assertIn(L[key], text, tag)
                                 self.assertEqual(("🤖 " + L["android"]) in text, android, tag)
@@ -304,10 +306,11 @@ class MessageTests(Users):
                                 if iphone:
                                     self.assertIn("/s/%s/ali.mobileconfig" % self.ali.token, text, tag)
                                 if fmt != "html":
-                                    links = int(android) + int(guide) + int(iphone) + int(status)
-                                    self.assertEqual(len(text.splitlines()), 5 + (links + 1 if links else 0), tag)
+                                    links = 1 + int(android) + int(guide) + int(iphone) + int(status)  # the setup link is always there
+                                    self.assertEqual(len(text.splitlines()), 5 + links + 1, tag)
 
     def test_certificate_users(self):
+        set_conf(message_android=True)
         for lang in ("en", "fa"):
             text = self.render(self.cyrus, lang, "telegram")
             url = "http://testserver/s/%s/cyrus.p12" % self.cyrus.token
@@ -316,11 +319,14 @@ class MessageTests(Users):
             self.assertNotIn("/ca\n", text + "\n")
         bob = self.render(self.bob, "en", "telegram")
         self.assertNotIn("Password:", bob)  # certificate only
-        set_conf(message_android=False)
-        self.assertIn("Android file", self.render(self.bob, "en", "telegram"))  # it is all a certificate-only user has
+        set_conf(message_android=False)  # the default since v2.2: the setup page has the file
+        self.assertNotIn("Android file", self.render(self.bob, "en", "telegram"))
+        self.assertIn("📲 Setup: http://testserver/i/%s?lang=en" % self.bob.token, self.render(self.bob, "en", "telegram"))
         self.assertNotIn("Android file", self.render(self.cyrus, "en", "telegram"))
 
     def test_android_line_only_with_own_ca(self):
+        set_conf(message_android=True)
+        self.assertIn("🤖", self.render(self.ali, "en", "telegram"))
         ServerInfo.objects.update(cert_type="letsencrypt")
         self.assertNotIn("🤖", self.render(self.ali, "en", "telegram"))
 
@@ -348,7 +354,7 @@ class MessageTests(Users):
         all3 = self.client.get(url, {"lang": "en"}).json()
         self.assertEqual(set(all3) >= {"telegram", "plain", "html", "structure", "language"}, True)
         self.assertEqual(all3["structure"]["fields"][0], {"key": "server", "label": "Server", "value": self.server})
-        self.assertEqual([link["key"] for link in all3["structure"]["links"]], ["android", "guide"])
+        self.assertEqual([link["key"] for link in all3["structure"]["links"]], ["setup"])
         for fmt in ("telegram", "plain", "html"):
             r = self.client.get(url, {"lang": "fa", "format": fmt}).json()
             self.assertEqual((r["language"], r["format"]), ("fa", fmt))
@@ -381,7 +387,7 @@ class MessageTests(Users):
                              content_type="application/json")
         self.assertEqual(r.status_code, 200, r.content)
         ps = PanelSettings.get()
-        self.assertEqual((ps.message_guide, ps.message_language, ps.message_android), (False, "panel", True))
+        self.assertEqual((ps.message_guide, ps.message_language, ps.message_android), (False, "panel", False))
         r = self.client.post(reverse("api_settings_section", args=["message"]), json.dumps({"message_language": "de"}), content_type="application/json")
         self.assertIn("message_language", r.json()["errors"])
 

@@ -120,8 +120,8 @@ mkdir -p "$APP" "$DATA" "$SBIN" "$BIN" "$SYSD"
 chown ikevpanel:ikevpanel "$DATA"
 chmod 2770 "$DATA"   # setgid: files the root worker creates here keep group ikevpanel
 # shared counters of the web workers (login lockout, customer-link rate limit); only the web user writes here
-# pictures of the public setup guide (/g), uploaded in Settings: also written by the web user only
-for dir in "$DATA/cache" "$DATA/guide"; do
+# pictures of the setup page (/i/<token>, /g) and the strongSwan APK, uploaded in Settings: also written by the web user only
+for dir in "$DATA/cache" "$DATA/guide" "$DATA/apk"; do
     mkdir -p "$dir"
     chown ikevpanel:ikevpanel "$dir"
     chmod 2770 "$dir"

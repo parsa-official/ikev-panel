@@ -1,0 +1,13 @@
+{% load i18n vpn_ui %}
+<ol class="su-steps">
+  {% for st in m.steps %}
+    <li class="su-step" data-step-key="{{ st.key }}">
+      <span class="su-n" aria-hidden="true">{{ st.n|num }}</span>
+      <div class="su-body">
+        {% include "vpn/_setup_parts.html" with parts=st.parts %}
+        {% include "vpn/_setup_slides.html" with slides=st.slides %}
+      </div>
+    </li>
+  {% endfor %}
+</ol>
+{% include "vpn/_setup_parts.html" with parts=m.after %}

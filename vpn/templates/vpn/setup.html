@@ -1,0 +1,56 @@
+{% extends "vpn/public_base.html" %}
+{% load static i18n vpn_ui %}
+{% block title %}{% if u %}{% blocktrans trimmed with name=u.username %}VPN setup for {{ name }}{% endblocktrans %}{% else %}{% trans "VPN setup guide" %}{% endif %}{% endblock %}
+{% block lang_next %}{{ lang_next }}{% endblock %}
+{% block content %}
+<section class="hero su-hero">
+  {% if u %}
+    <h1>{% blocktrans trimmed with name=u.username %}Set up <span class="ltr">{{ name }}</span>{% endblocktrans %}</h1>
+    <p class="su-status" data-test="status-line">
+      <span>📊 {% trans "Traffic left" %}: <b class="num">{% if u.traffic_limit %}{{ u.remaining_bytes|size }}{% else %}{% trans "Unlimited" %}{% endif %}</b></span>
+      <span>⏳ {% if u.waiting_first_use %}{% blocktrans trimmed with n=u.first_use_days|num %}{{ n }} days from your first connection{% endblocktrans %}{% elif u.expires_at %}{% if u.days_left %}{% blocktrans trimmed count counter=u.days_left with n=u.days_left|num %}{{ n }} day left{% plural %}{{ n }} days left{% endblocktrans %}{% else %}{% trans "Expired" %}{% endif %}{% else %}{% trans "No expiry" %}{% endif %}</span>
+    </p>
+  {% else %}
+    <h1>{% trans "VPN setup guide" %}</h1>
+    <p class="small">{% trans "Your server, username and password are in the message you received." %}</p>
+  {% endif %}
+</section>
+
+{% if u and u.status != "active" %}
+  <div class="banner bad">{% blocktrans trimmed with status=u.get_status_display %}Your connection is not active right now ({{ status }}). Contact support to renew it.{% endblocktrans %}</div>
+{% endif %}
+
+<div class="gtabs su-tabs" role="tablist" data-tabs {% if shown %}hidden{% endif %}>
+  {% for key, title, icon in tabs %}<button type="button" role="tab" class="{% if key == shown or not shown and key == 'windows' %}on{% endif %}" aria-selected="{% if key == shown or not shown and key == 'windows' %}true{% else %}false{% endif %}" data-ptab="{{ key }}">{% platform_icon icon %} {{ title }}</button>{% endfor %}
+</div>
+
+<div class="su" data-shown="{{ shown }}" data-forced="{% if forced %}1{% endif %}">
+{% with p=platforms.ios %}{% include "vpn/_setup_platform.html" with p=p key="ios" %}{% endwith %}
+{% with p=platforms.android %}{% include "vpn/_setup_platform.html" with p=p key="android" %}{% endwith %}
+
+<section class="su-pane {% if not shown %}on{% endif %}" id="su-windows" data-pane="windows" role="tabpanel">
+  {% with w=platforms.windows %}
+  {% if not w.usable %}
+    <div class="banner info">{% trans "This account works on Android only. Open this page on your Android phone." %}</div>
+  {% else %}
+  <div class="card panel su-card">
+    <h2 class="su-title">{% platform_icon "windows" %} {% trans "Windows (built-in VPN)" %}</h2>
+    {% include "vpn/_setup_slides.html" with slides=w.slides %}
+    {% include "vpn/_setup_parts.html" with parts=w.values %}
+    {% if w.files %}<div class="su-buttons">{% for f in w.files %}<a class="btn" href="{{ f.url }}" download>{% icon "download" %} <span class="ltr">{{ f.name }}</span></a>{% endfor %}</div>{% endif %}
+    <ol class="su-steps plain">{% for item in w.items %}<li class="su-step"><span class="su-n" aria-hidden="true">{{ forloop.counter|num }}</span><div class="su-body"><p class="su-text">{{ item|isolate_latin }}</p></div></li>{% endfor %}</ol>
+  </div>
+  {% endif %}
+  {% endwith %}
+</section>
+</div>
+
+<p class="center su-switch" data-switch {% if not shown %}hidden{% endif %}><button type="button" class="linkish" data-show-tabs>{% trans "Not your device?" %}</button></p>
+<p class="small center">{{ brand_note }}</p>
+
+<dialog class="gfull" id="gfull" aria-label="{% trans 'Picture' %}">
+  <button type="button" class="icon-btn gclose" data-close aria-label="{% trans 'Close' %}">✕</button>
+  <img alt="">
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{% static 'vpn/setup.js' %}"></script>{% endblock %}

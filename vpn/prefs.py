@@ -44,11 +44,19 @@ CUSTOMER_COOKIE = "cust_lang"  # the public customer pages: a different visitor 
 SUPPORTED_LANGUAGES = ("en", "fa")
 DEFAULT_LANGUAGE = "en"
 CUSTOMER_PREFIX = "/s/"
-GUIDE_PATH = "/g"  # the public setup guide (same visitor and cookie as the customer pages)
+GUIDE_PATH = "/g"  # the public setup page (same visitor and cookie as the customer pages)
+SETUP_PREFIX = "/i/"  # the setup page of one account
 
 
 def is_public_path(path):
-    return path.startswith(CUSTOMER_PREFIX) or path in (GUIDE_PATH, GUIDE_PATH + "/") or path.startswith(GUIDE_PATH + "/")
+    return (path.startswith(CUSTOMER_PREFIX) or path.startswith(SETUP_PREFIX) or path in (GUIDE_PATH, GUIDE_PATH + "/")
+            or path.startswith(GUIDE_PATH + "/"))
+
+
+def _setup_default_language():
+    """The setup pages (/i/, /g) open in the language of the message when the visitor has not chosen one."""
+    lang = panel_settings().message_language
+    return lang if lang in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
 
 
 def pick_language(request):
@@ -60,7 +68,12 @@ def pick_language(request):
         if wanted in SUPPORTED_LANGUAGES:
             return wanted
         lang = request.COOKIES.get(CUSTOMER_COOKIE)
-        return lang if lang in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
+        if lang in SUPPORTED_LANGUAGES:
+            return lang
+        path = request.path_info
+        if path.startswith(SETUP_PREFIX) or path in (GUIDE_PATH, GUIDE_PATH + "/"):
+            return _setup_default_language()
+        return DEFAULT_LANGUAGE
     user = getattr(request, "user", None)
     if user is not None and user.is_authenticated:
         from .models import AdminProfile

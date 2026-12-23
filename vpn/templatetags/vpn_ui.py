@@ -1,6 +1,8 @@
 """Template helpers. Everything that shows a number, size, date or "x ago" follows the active language:
 English = Western digits and Gregorian dates; Persian = Persian digits and (when the admin leaves it on) Jalali dates."""
 import json
+import re
+from pathlib import Path
 from datetime import datetime, timezone as dt_tz
 
 from django import template
@@ -129,6 +131,50 @@ def pct(value):
 def icon(name, cls=""):
     """Inline SVG icon from the sprite in base.html."""
     return mark_safe('<svg class="i %s" aria-hidden="true"><use href="#i-%s"/></svg>' % (cls, name))
+
+
+_PLATFORM_FILES = {"apple": "apple", "iphone": "apple", "ios": "apple", "android": "android", "windows": "windows",
+                   "telegram": "telegram", "googleplay": "googleplay"}
+_platform_cache = {}
+
+
+@register.simple_tag
+def platform_icon(name):
+    """Inline SVG logo of a platform (apple / android / windows / telegram / googleplay; "iphone" and "ios" = apple). It takes the text colour.
+    Unknown name -> nothing."""
+    key = _PLATFORM_FILES.get(name)
+    if not key:
+        return ""
+    if key not in _platform_cache:
+        path = Path(__file__).resolve().parent.parent / "static" / "vpn" / "platform" / (key + ".svg")
+        try:
+            _platform_cache[key] = mark_safe(path.read_text("utf-8").strip())
+        except OSError:
+            _platform_cache[key] = ""
+    return _platform_cache[key]
+
+
+_LATIN_RUN = re.compile(r"«[^»]*»|\"[^\"]*\"|'[^']*'|[A-Za-z][A-Za-z0-9 ()._&+/:-]*[A-Za-z0-9)]|[A-Za-z]")
+
+
+@register.filter
+def isolate_latin(text):
+    """Persian pages: wrap English menu names («Profile Downloaded», Settings, Add VPN Connection...) in <bdi>, so a
+    run of English words, its quotes and punctuation are not scrambled inside a right-to-left sentence."""
+    from django.utils.html import escape
+    from django.utils.translation import get_language_bidi
+
+    if not get_language_bidi():
+        return text
+    out, last = [], 0
+    for m in _LATIN_RUN.finditer(str(text)):
+        if not re.search(r"[A-Za-z]", m.group(0)):
+            continue
+        out.append(escape(str(text)[last:m.start()]))
+        out.append("<bdi>%s</bdi>" % escape(m.group(0)))
+        last = m.end()
+    out.append(escape(str(text)[last:]))
+    return mark_safe("".join(out))
 
 
 _ESCAPES = {ord(">"): "\\u003E", ord("<"): "\\u003C", ord("&"): "\\u0026"}

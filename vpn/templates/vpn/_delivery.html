@@ -4,12 +4,12 @@
   {% if u.status != "active" and not d.public %}<div class="banner warn small-banner">{% blocktrans trimmed with status=u.get_status_display %}This user is not active right now ({{ status }}); the details below do not work until it is active again.{% endblocktrans %}</div>{% endif %}
   {% if d.tabs|length > 1 %}
   <div class="dtabs" role="tablist">
-    {% for t in d.tabs %}<button type="button" class="{% if forloop.first %}on{% endif %}" data-pane="pane-{{ t.key }}">{{ t.icon }} {{ t.short }}</button>{% endfor %}
+    {% for t in d.tabs %}<button type="button" class="{% if forloop.first %}on{% endif %}" data-pane="pane-{{ t.key }}">{% platform_icon t.key %} {{ t.short }}</button>{% endfor %}
   </div>
   {% endif %}
   {% for t in d.tabs %}
   <div class="dpane {% if forloop.first or d.tabs|length == 1 %}on{% endif %}" id="pane-{{ t.key }}">
-    {% if d.tabs|length == 1 %}<h3 class="pane-title">{{ t.icon }} {{ t.title }}</h3>{% endif %}
+    {% if d.tabs|length == 1 %}<h3 class="pane-title">{% platform_icon t.key %} {{ t.title }}</h3>{% endif %}
     {% if t.changed and not d.public %}<div class="note-changed">⚠ {% trans "The Android file changed: the old certificate was revoked and this one is new. Send it again and have the customer install it." %}</div>{% endif %}
     {% if t.pending %}<p class="small">⏳ {{ t.pending_text }}</p>{% endif %}
     {% if t.profile %}

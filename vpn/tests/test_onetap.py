@@ -49,7 +49,7 @@ class CardTests(OneTapBase):
         self.assertContains(r, 'id="msg-preview"')
         self.assertContains(r, "Download iPhone profile")
         self.assertContains(r, reverse("api_user_profile", args=[self.ali.pk, "ali.mobileconfig"]))
-        self.assertContains(r, "Android certificate")
+        self.assertContains(r, "📲 Setup: http://testserver/i/%s?lang=en" % self.ali.token)
 
 
 class DownloadTests(OneTapBase):

@@ -221,6 +221,8 @@ for (const w of [320, 375, 390]) {
         await expect(card).toBeVisible()
         await page.waitForTimeout(400)
         expect(await page.evaluate(OVERFLOW_JS, '.ant-drawer-content'), `card ${w}px ${lang} ${theme}`).toEqual([])
+        await expect(card.locator('[data-test=setup-box] [data-test=qr-png]')).toBeVisible()
+        await expect(card.locator('[data-test=setup-link]')).toHaveValue(/\/i\/[A-Za-z0-9]{10}\?lang=/)
         const preview = card.locator('[data-test=message-preview]')
         // the message language is independent of the panel's
         await card.locator('[data-test=message-lang] label:has(input[value=fa])').click()
@@ -233,7 +235,7 @@ for (const w of [320, 375, 390]) {
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(name)
         const tg = await page.evaluate(() => navigator.clipboard.readText())
         expect(tg).toContain(`Username: \`${name}\``)
-        expect(tg).toContain('/g?lang=en')
+        expect(tg).toMatch(/\n📲 Setup: http:\/\/[^/]+\/i\/[A-Za-z0-9]{10}\?lang=en$/)
         await card.locator('[data-test=copy-plain]').click()
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).not.toContain('`')
         const plain = await page.evaluate(() => navigator.clipboard.readText())
@@ -247,7 +249,7 @@ for (const w of [320, 375, 390]) {
         await expect.poll(readHtml, { timeout: 5000 }).toContain('<code>')
         const html = await readHtml()
         expect(html).toContain(`<code>${name}</code>`)
-        expect(html).toContain('>📖 Setup guide</a>')
+        expect(html).toContain('>📲 Setup</a>')
         await expect(card.locator('.html-preview code').first()).toBeVisible()
         if (w === 390) await page.screenshot({ path: `${SHOTS}/message-${w}-${lang}-${theme}.png`, fullPage: false })
         await page.keyboard.press('Escape')
@@ -258,27 +260,124 @@ for (const w of [320, 375, 390]) {
 }
 
 
-test('setup guide: upload a picture, it shows on /g', async ({ page }) => {
+test('setup guide: a picture on a step shows next to that step on /g', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await login(page)
   await page.goto('/settings')
   const box = page.locator('[data-test=guide-manager]')
-  await box.locator('[data-test=guide-device] label:has(input[value=android])').click()
+  await box.locator('[data-test=guide-method] label:has(input[value=android-strongswan])').click()
+  const step = box.locator('[data-test=guide-step-import]')
   // a 2x2 red PNG, made here (no file from the disk)
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64')
-  await box.locator('[data-test=guide-file]').setInputFiles({ name: 'step.png', mimeType: 'image/png', buffer: png })
-  await expect(box.locator('.gitem')).toHaveCount(1)
-  await box.locator('.gitem input[dir=ltr]').fill('Open the app')
-  await box.locator('.gitem input[dir=ltr]').blur()
+  const chooser = page.waitForEvent('filechooser')
+  await step.getByRole('button').first().click()
+  await (await chooser).setFiles({ name: 'step.png', mimeType: 'image/png', buffer: png })
+  await expect(step.locator('.gitem')).toHaveCount(1)
+  await step.locator('.gitem input[dir=ltr]').fill('Tap Import')
+  await step.locator('.gitem input[dir=ltr]').blur()
   await page.waitForTimeout(500)
+  await page.screenshot({ path: `${SHOTS}/settings-guide-1280-en.png`, fullPage: true })
   await page.goto('/g?d=android&lang=en')
-  await expect(page.locator('#g-android [data-carousel] img')).toHaveCount(1)
-  await expect(page.locator('#g-android figcaption')).toContainText('Open the app')
-  await page.screenshot({ path: `${SHOTS}/guide-1280-en.png`, fullPage: true })
+  const shown = page.locator('#su-android [data-step-key=import] [data-carousel] img')
+  await expect(shown).toHaveCount(1)
+  await expect(page.locator('#su-android [data-step-key=import] figcaption')).toContainText('Tap Import')
+  await expect(page.locator('#su-android [data-step-key=install] img')).toHaveCount(0)
   // clean up so the other runs start the same
   await page.goto('/settings')
-  await page.locator('[data-test=guide-manager] [data-test=guide-device] label:has(input[value=android])').click()
+  await page.locator('[data-test=guide-manager] [data-test=guide-method] label:has(input[value=android-strongswan])').click()
   await page.locator('[data-test=guide-manager] .gitem .ant-btn-dangerous').click()
   await page.locator('.ant-modal-confirm-btns .ant-btn-dangerous').click()
   await expect(page.locator('[data-test=guide-manager] .gitem')).toHaveCount(0)
+})
+
+const UA = {
+  ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
+  android: 'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
+}
+const PLAY_IKEV2 = 'https://play.google.com/store/apps/details?id=com.brooog.vpn'
+
+async function makeUser(page, username, loginType) {
+  return page.evaluate(async ([n, ty]) => {
+    const token = document.cookie.match(/csrftoken=([^;]+)/)[1]
+    const r = await fetch('/api/users/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+      body: JSON.stringify({ username: n, login_type: ty, password: '' }) })
+    return r.json()
+  }, [username, loginType])
+}
+
+test('setup page /i/<token> at 390 px as iPhone and Android, EN + FA', async ({ browser, page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await login(page)
+  const d = await makeUser(page, `su${RUN}`, 'both')
+  // the worker issues the certificate within a few seconds; then strongSwan gets the certificate profile
+  await expect.poll(async () => (await (await page.request.get(`/api/users/${d.user.id}/delivery/`)).json()).pending, { timeout: 30000 }).toBe(false)
+  const card = await (await page.request.get(`/api/users/${d.user.id}/delivery/`)).json()
+  const path = new URL(card.setup_link).pathname
+  expect(path).toMatch(/^\/i\/[A-Za-z0-9]{10}$/)
+  const qr = await page.request.get(card.setup_qr_png)
+  expect(qr.headers()['content-type']).toBe('image/png')
+
+  for (const [platform, ua] of Object.entries(UA)) {
+    const ctx = await browser.newContext({ userAgent: ua, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      deviceScaleFactor: 2, permissions: ['clipboard-read', 'clipboard-write'] })
+    const p = await ctx.newPage()
+    for (const lang of ['en', 'fa']) {
+      for (const theme of ['light', 'dark']) {
+        await p.goto(`${path}?lang=${lang}`)
+        await p.evaluate((th) => { document.documentElement.dataset.theme = th }, theme)
+        const tag = `${platform} ${lang} ${theme}`
+        const pane = p.locator(`#su-${platform}`)
+        await expect(pane, tag).toBeVisible()
+        await expect(p.locator('[data-tabs]'), tag).toBeHidden()
+        await expect(p.locator('#su-windows'), tag).toBeHidden()
+        await expect(p.locator('[data-test=status-line]'), tag).toBeVisible()
+        await expect(pane.locator('.su-main .su-badge'), tag).toContainText(lang === 'fa' ? 'پیشنهادی' : 'Recommended')
+        const main = platform === 'ios' ? (lang === 'fa' ? 'اپ IKEv2' : 'IKEv2 app') : (lang === 'fa' ? 'اپ strongSwan' : 'strongSwan app')
+        await expect(pane.locator('.su-main .su-title'), tag).toContainText(main)
+        await expect(pane.locator('details.su-other'), tag).toHaveCount(1)
+        await expect(pane.locator('details.su-other'), tag).not.toHaveAttribute('open', '')
+        expect((await p.content()).replaceAll(PLAY_IKEV2, ''), tag).not.toMatch(/brooog/i)
+        if (platform === 'android') await expect(pane.locator('.su-main [data-step-key=cert] .su-val'), tag).toHaveCount(1)  // the file password
+        await noSidewaysScroll(p, `setup ${tag}`)
+        expect(await p.evaluate(OVERFLOW_JS, '.cust'), `setup ${tag}`).toEqual([])
+        await p.screenshot({ path: `${SHOTS}/setup-390-${platform}-${lang}-${theme}.png`, fullPage: true })
+        if (theme === 'dark') continue
+        // a value's copy button copies exactly the value
+        const first = pane.locator('.su-main .su-val').first()
+        const value = (await first.locator('.fv').innerText()).trim()
+        await first.locator('button').click()
+        await expect.poll(() => p.evaluate(() => navigator.clipboard.readText()), { message: tag }).toBe(value)
+        // the other way opens, and «Not your device?» shows the tabs
+        await pane.locator('details.su-other summary').click()
+        await expect(pane.locator('details.su-other'), tag).toHaveAttribute('open', '')
+        await noSidewaysScroll(p, `setup other way ${tag}`)
+        await p.screenshot({ path: `${SHOTS}/setup-390-${platform}-${lang}-other.png`, fullPage: true })
+        await p.locator('[data-show-tabs]').click()
+        await expect(p.locator('[data-tabs]'), tag).toBeVisible()
+        await p.locator('[data-ptab=windows]').click()
+        await expect(p.locator('#su-windows'), tag).toBeVisible()
+        await expect(pane, tag).toBeHidden()
+      }
+    }
+    await ctx.close()
+  }
+
+  // iPadOS asks for the desktop page ("Macintosh") but has a touch screen: the iPhone methods, no tabs
+  const ipad = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15' })
+  await ipad.addInitScript(() => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 }))
+  const ip = await ipad.newPage()
+  await ip.goto(`${path}?lang=en`)
+  await expect(ip.locator('#su-ios')).toBeVisible()
+  await expect(ip.locator('[data-tabs]')).toBeHidden()
+  await ipad.close()
+
+  // a computer: tabs, Windows open
+  const pc = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const pp = await pc.newPage()
+  await pp.goto(`${path}?lang=fa`)
+  await expect(pp.locator('[data-tabs]')).toBeVisible()
+  await expect(pp.locator('#su-windows')).toBeVisible()
+  await pp.screenshot({ path: `${SHOTS}/setup-1280-desktop-fa.png`, fullPage: true })
+  await pc.close()
 })

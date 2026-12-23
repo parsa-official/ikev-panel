@@ -309,6 +309,10 @@ check "the API refuses data without a login" test "$(http_code "https://127.0.0.
 check "the previous pages still work at /legacy/" test "$(http_code "https://127.0.0.1:$PORT/legacy/login/")" = 200
 check "the public setup guide is served at /g" bash -c "curl -ks -m 5 https://127.0.0.1:$PORT/g | grep -q 'gtabs'"
 check "the guide picture folder belongs to the web user" test "$(stat -c %U "$R/var/lib/ikevpanel/guide" 2>/dev/null)" = "$(stat -c %U "$R/var/lib/ikevpanel")"
+check "the APK folder belongs to the web user" test "$(stat -c %U "$R/var/lib/ikevpanel/apk" 2>/dev/null)" = "$(stat -c %U "$R/var/lib/ikevpanel")"
+check "no APK uploaded yet: /apk/strongswan.apk is 404" test "$(http_code "https://127.0.0.1:$PORT/apk/strongswan.apk")" = 404
+check "an unknown setup link is 404" test "$(http_code "https://127.0.0.1:$PORT/i/AAAAAAAAAA")" = 404
+check "the web server uses threaded workers (long APK downloads)" bash -c "tr '\0' ' ' < /proc/$(cat "$STATE/web.pid")/cmdline | grep -q -- 'gthread'"
 check "the service worker is served from the admin root" test "$(http_code "https://127.0.0.1:$PORT/sw.js")" = 200
 check "it now runs through run-web.sh (still has --certfile)" bash -c "tr '\0' ' ' < /proc/$(cat "$STATE/web.pid")/cmdline | grep -q -- --certfile"
 check "it is a fresh process" test "$(cat "$STATE/web.pid")" != "$OLD_PID"

@@ -10,7 +10,9 @@ set -eu
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 BIND="${PANEL_BIND:-127.0.0.1:8000}"
 
-set -- panel.wsgi:application --bind "$BIND" --workers 2 --timeout 60 --access-logfile -
+# gthread: a slow phone downloading the 40 MB strongSwan APK (or an admin uploading it) keeps one thread busy, not a
+# whole worker, and the worker keeps answering gunicorn's heartbeat, so --timeout does not kill a long transfer.
+set -- panel.wsgi:application --bind "$BIND" --workers 2 --worker-class gthread --threads 8 --timeout 60 --access-logfile -
 
 if [ -n "${PANEL_TLS_CERT:-}" ] || [ -n "${PANEL_TLS_KEY:-}" ]; then
     if [ -z "${PANEL_TLS_CERT:-}" ] || [ -z "${PANEL_TLS_KEY:-}" ]; then

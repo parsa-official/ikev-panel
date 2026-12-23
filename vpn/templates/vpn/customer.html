@@ -19,7 +19,7 @@
 {% if u.status != "active" %}
   <div class="banner bad">{% blocktrans trimmed with status=u.get_status_display %}Your connection is not active right now ({{ status }}). Contact support to renew it.{% endblocktrans %}</div>
 {% else %}
-  <a class="btn primary block guide-btn mb" href="{{ guide_link }}">📖 {% trans "Setup guide (with pictures)" %}</a>
+  <a class="btn primary block guide-btn mb" href="{{ guide_link }}" data-test="setup-link">📲 {% trans "Set up this VPN on your device" %}</a>
   <section class="card panel mb">
     <h2>{% trans "Connection details" %}</h2>
     {% include "vpn/_delivery.html" with u=u d=d %}

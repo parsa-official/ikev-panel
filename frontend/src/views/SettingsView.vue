@@ -75,6 +75,34 @@
         </a-form>
       </a-card>
 
+      <a-card size="small" :title="t('settings.setup')" data-test="setup-settings">
+        <p class="muted small">{{ t('settings.setup_help') }}</p>
+        <a-form layout="vertical" @submit.prevent="save('setup', setupConf)">
+          <a-form-item :label="t('settings.setup_ios')" v-bind="st('setup', 'setup_ios')">
+            <a-radio-group v-model:value="setupConf.setup_ios" class="opt-grid" data-test="setup-ios">
+              <a-radio-button value="brooog">{{ t('setup.ikev2_app') }}</a-radio-button><a-radio-button value="profile">{{ t('setup.profile') }}</a-radio-button>
+            </a-radio-group>
+          </a-form-item>
+          <a-form-item :label="t('settings.setup_android')" v-bind="st('setup', 'setup_android')">
+            <a-radio-group v-model:value="setupConf.setup_android" class="opt-grid" data-test="setup-android">
+              <a-radio-button value="strongswan">{{ t('setup.strongswan') }}</a-radio-button><a-radio-button value="brooog">{{ t('setup.ikev2_app') }}</a-radio-button>
+            </a-radio-group>
+          </a-form-item>
+          <a-form-item :label="t('settings.brand_name')" :extra="t('settings.brand_help')" v-bind="st('setup', 'brand_name')">
+            <a-input v-model:value="setupConf.brand_name" :maxlength="40" data-test="brand-name" />
+          </a-form-item>
+          <a-form-item :label="t('settings.brand_format')">
+            <a-radio-group v-model:value="setupConf.brand_with_username" class="opt-grid">
+              <a-radio-button :value="false"><span class="ltr">{{ brandPreview(false) }}</span></a-radio-button>
+              <a-radio-button :value="true"><span class="ltr">{{ brandPreview(true) }}</span></a-radio-button>
+            </a-radio-group>
+          </a-form-item>
+          <a-button type="primary" html-type="submit" :loading="busy === 'setup'" data-test="save-setup">{{ t('common.save') }}</a-button>
+        </a-form>
+      </a-card>
+
+      <ApkManager />
+
       <a-card size="small" :title="t('settings.bruteforce')">
         <p class="muted small">{{ t('settings.bruteforce_help') }}</p>
         <div class="row mb">
@@ -135,6 +163,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ApkManager from '@/components/ApkManager.vue'
 import GuideManager from '@/components/GuideManager.vue'
 import { api } from '@/api'
 import { useFeedback } from '@/composables'
@@ -152,6 +181,7 @@ const access = reactive({ port: null, address: '' })
 const account = reactive({ username: '', current_password: '', new_password: '', new_password2: '' })
 const defaults = reactive({})
 const msg = reactive({})
+const setupConf = reactive({})
 const rate = reactive({})
 const display = reactive({})
 
@@ -162,6 +192,10 @@ const newUrl = computed(() => {
   return `${d.value.access.scheme}://${host}:${access.port || d.value.access.port}${PANEL.basePath}`
 })
 
+function brandPreview(withUser) {
+  const brand = (setupConf.brand_name || '').trim() || 'VPN'
+  return withUser ? `${brand} – user01` : brand
+}
 function pick(src, keys) { return Object.fromEntries(keys.map((k) => [k, src[k]])) }
 async function load() {
   try {
@@ -173,6 +207,7 @@ async function load() {
     Object.assign(defaults, pick(v, ['default_login', 'default_days', 'default_gb', 'default_devices', 'days_presets', 'gb_presets',
       'username_prefix', 'username_digits', 'first_use_default', 'numeric_passwords', 'password_length']))
     Object.assign(msg, pick(v, ['message_android', 'message_guide', 'message_iphone', 'message_status', 'message_language', 'profile_password']))
+    Object.assign(setupConf, pick(v, ['setup_ios', 'setup_android', 'brand_name', 'brand_with_username']))
     Object.assign(rate, pick(v, ['ike_limit_enabled', 'ike_limit_rate', 'ike_limit_burst']))
     Object.assign(display, pick(v, ['time_zone', 'jalali', 'public_url']))
   } catch (e) { fail(e) }

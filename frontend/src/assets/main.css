@@ -70,5 +70,10 @@ html[lang='fa'] body { font-family: var(--font-fa); }
 .login-types .ant-radio-button-wrapper { height: auto; min-height: 32px; line-height: 1.3; padding: 6px 4px; text-align: center;
   white-space: normal; overflow-wrap: anywhere; display: flex; align-items: center; justify-content: center; min-width: 0; }
 .login-types .ant-radio-button-wrapper > span:last-child { min-width: 0; }
+/* two equal options (Settings → Setup page) */
+.opt-grid.ant-radio-group { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+.opt-grid .ant-radio-button-wrapper { height: auto; min-height: 32px; line-height: 1.3; padding: 6px 8px; text-align: center;
+  white-space: normal; display: flex; align-items: center; justify-content: center; min-width: 0; }
+.opt-grid .ant-radio-button-wrapper > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .ant-form-item-explain, .ant-form-item-extra { overflow-wrap: anywhere; }
 .ant-radio-group-solid .ant-radio-button-wrapper, .ant-btn { max-width: 100%; }

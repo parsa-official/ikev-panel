@@ -1,0 +1,24 @@
+{% load i18n vpn_ui %}{% for p in parts %}
+  {% if p.t == "text" %}<p class="su-text">{{ p.text|isolate_latin }}</p>
+  {% elif p.t == "note" %}<p class="su-note">{{ p.text|isolate_latin }}</p>
+  {% elif p.t == "tip" %}<p class="su-tip">💡 {{ p.text|isolate_latin }}</p>
+  {% elif p.t == "value" %}
+    <div class="frow su-val">
+      <span class="fl">{{ p.label }}</span>
+      {% if p.value is None %}<span class="fv su-ph">{% trans "from your message" %}</span>
+      {% else %}<span class="fv ltr" dir="ltr">{{ p.value }}</span><button class="icon-btn" type="button" data-copy-text="{{ p.value }}" aria-label="{% blocktrans trimmed with label=p.label %}Copy {{ label }}{% endblocktrans %}" title="{% trans 'Copy' %}">{% icon "copy" %}</button>{% endif %}
+    </div>
+  {% elif p.t == "buttons" %}
+    <div class="su-buttons">{% for b in p.buttons %}
+      {% if b.style == "store-apple" or b.style == "store-google" %}<a class="store" href="{{ b.url }}" target="_blank" rel="noopener">{% if b.style == "store-apple" %}{% platform_icon "apple" %}{% else %}{% platform_icon "googleplay" %}{% endif %}<span><small>{{ b.small }}</small><b>{{ b.label }}</b></span></a>
+      {% elif b.copy_page %}<button type="button" class="btn" data-copy-page>{% icon "link" %} {{ b.label }}</button>
+      {% else %}<a class="btn {% if b.style == 'primary' %}primary{% endif %}" href="{{ b.url }}"{% if b.download %} download{% endif %}>{% icon "download" %} {{ b.label }}</a>{% endif %}
+    {% endfor %}</div>
+  {% elif p.t == "apk" %}
+    <div class="su-apk small">
+      {% if p.version %}<div>{% trans "Version" %}: <span class="ltr">{{ p.version }}</span></div>{% endif %}
+      <div>SHA-256: <code class="ltr su-sha" dir="ltr">{{ p.sha256 }}</code></div>
+      <div>{% trans "strongSwan is open source (GPL). Source:" %} <a href="{{ p.source }}" target="_blank" rel="noopener" class="ltr">{{ p.source }}</a></div>
+    </div>
+  {% endif %}
+{% endfor %}

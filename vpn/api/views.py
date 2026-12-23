@@ -25,7 +25,7 @@ from rest_framework.views import APIView, exception_handler as drf_exception_han
 
 from .. import lockout, naming, prefs, services
 from ..forms import (
-    TIMEZONES, AccessForm, AdminAccountForm, BulkCreateForm, DefaultsForm, DisplayForm, MessageForm, RateLimitForm, UserCreateForm,
+    TIMEZONES, AccessForm, AdminAccountForm, BulkCreateForm, DefaultsForm, DisplayForm, MessageForm, RateLimitForm, SetupPageForm, UserCreateForm,
     UserEditForm, default_login_for,
 )
 from ..models import AdminProfile, PanelRequest, PanelSettings, PSKState, ServerInfo, UnmanagedLogin, VPNUser
@@ -417,9 +417,10 @@ def current_access(request):
 
 
 class SettingsView(APIView):
-    FORMS = {"defaults": DefaultsForm, "message": MessageForm, "ratelimit": RateLimitForm, "display": DisplayForm}
+    FORMS = {"defaults": DefaultsForm, "message": MessageForm, "ratelimit": RateLimitForm, "display": DisplayForm, "setup": SetupPageForm}
     MESSAGES = {
         "defaults": gettext_lazy("New-user defaults saved."), "message": gettext_lazy("Message settings saved."),
+        "setup": gettext_lazy("Setup page settings saved."),
         "ratelimit": gettext_lazy("Rate-limit settings saved. The worker applies them within a minute."),
         "display": gettext_lazy("Display settings saved."),
     }

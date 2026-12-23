@@ -13,7 +13,7 @@
     <div v-if="view === 'html'" class="msg-preview html-preview" :dir="current.structure.dir" data-test="message-preview" v-html="current.html"></div>
     <pre v-else class="msg-preview" :dir="current.structure.dir" data-test="message-preview">{{ current[view] }}</pre>
     <div class="mb-buttons">
-      <a-button type="primary" data-test="copy-telegram" @click="copyTelegram"><SendOutlined /> {{ t('message.copy_telegram') }}</a-button>
+      <a-button type="primary" data-test="copy-telegram" @click="copyTelegram"><PlatformIcon name="telegram" /> {{ t('message.copy_telegram') }}</a-button>
       <a-button data-test="copy-plain" @click="copyPlain"><CopyOutlined /> {{ t('message.copy_plain') }}</a-button>
       <a-tooltip :title="t('message.html_tip')">
         <a-button data-test="copy-html" @click="copyHtml"><LinkOutlined /> {{ t('message.copy_html') }} <a-tag class="exp" color="orange">{{ t('message.experimental') }}</a-tag></a-button>
@@ -25,7 +25,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CopyOutlined, LinkOutlined, SendOutlined } from '@ant-design/icons-vue'
+import { CopyOutlined, LinkOutlined } from '@ant-design/icons-vue'
+import PlatformIcon from '@/components/PlatformIcon.vue'
 import { useFeedback } from '@/composables'
 import { useSession } from '@/stores/session'
 import { copyRich } from '@/utils/format'

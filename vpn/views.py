@@ -412,6 +412,21 @@ def cert_download(request, pk, filename):
 
 
 @login_required
+def setup_qr_png(request, pk):
+    """The QR code of a user's setup link (/i/<token>) as a PNG to download and send."""
+    from . import message
+
+    user = get_object_or_404(VPNUser, pk=pk)
+    url = message.setup_url(request, user, message.default_language(request))
+    buf = io.BytesIO()
+    segno.make(url, error="m").save(buf, kind="png", scale=10, border=4)
+    response = HttpResponse(buf.getvalue(), content_type="image/png")
+    response["Content-Disposition"] = 'attachment; filename="setup-%s.png"' % (user.username if SAFE_USERNAME.match(user.username) else user.pk)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@login_required
 def user_profile(request, pk, filename):
     """The admin's copy of a user's one-tap file (NAME.mobileconfig / NAME.sswan)."""
     from .views_public import profile_response

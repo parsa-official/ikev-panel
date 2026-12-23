@@ -1,0 +1,20 @@
+{% load i18n vpn_ui %}
+<section class="su-pane {% if key == shown %}on{% endif %}" id="su-{{ key }}" data-pane="{{ key }}" role="tabpanel">
+  {% if not p.methods %}
+    <div class="banner info">{% if key == "ios" %}{% trans "This account works on Android only. Open this page on your Android phone." %}{% else %}{% trans "This account cannot be set up on Android yet. Ask support." %}{% endif %}</div>
+  {% endif %}
+  {% for m in p.methods %}
+    {% if forloop.first %}
+      <article class="card panel su-card su-main">
+        <div class="su-head">{% if m.recommended %}<span class="su-badge">⭐ {% trans "Recommended" %}</span>{% endif %}
+          <h2 class="su-title">{% platform_icon key %} {{ m.title }}</h2></div>
+        {% include "vpn/_setup_method.html" with m=m %}
+      </article>
+    {% else %}
+      <details class="card panel su-card su-other">
+        <summary><span class="su-other-k">{% trans "Other way" %}:</span> <b>{{ m.title }}</b></summary>
+        {% include "vpn/_setup_method.html" with m=m %}
+      </details>
+    {% endif %}
+  {% endfor %}
+</section>

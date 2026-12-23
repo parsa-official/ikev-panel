@@ -63,6 +63,27 @@ export async function upload(path, form) {
   return data
 }
 
+// the same with upload progress (big files: the strongSwan APK); onProgress gets 0..1
+export function uploadWithProgress(path, form, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', apiBase + path)
+    xhr.withCredentials = true
+    xhr.setRequestHeader('X-CSRFToken', csrfToken())
+    xhr.setRequestHeader('Accept', 'application/json')
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total) }
+    xhr.onerror = () => reject(new ApiError(0, { detail: 'network' }))
+    xhr.onload = () => {
+      let data = null
+      try { data = JSON.parse(xhr.responseText) } catch { data = null }
+      if (xhr.status === 401) onUnauthorized()
+      if (xhr.status < 200 || xhr.status >= 300) reject(new ApiError(xhr.status, data))
+      else resolve(data)
+    }
+    xhr.send(form)
+  })
+}
+
 export const api = {
   get: (path, query, opts) => request('GET', path, null, { ...opts, query }),
   post: (path, body, opts) => request('POST', path, body, opts),

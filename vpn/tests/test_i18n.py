@@ -235,8 +235,7 @@ class CustomerPageLanguageTests(Base):
         self.assertTrue(fa.startswith("🔐 اکانت – user01\n\nسرور: "))
         self.assertIn("نام کاربری: `user01`", fa)
         self.assertNotEqual(en, fa)
-        self.assertIn("/s/%s/" % u.token, fa)
-        self.assertIn("🤖 فایل اندروید", fa)
+        self.assertIn("📲 راه‌اندازی: http://testserver/i/%s?lang=fa" % u.token, fa)
         self.assertIn("123456", fa)
 
     def test_manifest_follows_the_language(self):

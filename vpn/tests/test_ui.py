@@ -201,7 +201,8 @@ class HtmxFlowTests(Base):
         self.cycle()
         d = self.client.get(reverse("user_delivery", args=[self.get("ali").pk]), **HTMX).context["d"]
         text = d["full_text"]
-        for needle in ("ali", "Abcdefgh1234", self.get("ali").p12_password, "vpn.example.test", "/s/%s/ali.p12" % u.token):
+        # since v2.2 the .p12 and its password are on the setup page (/i/<token>), not in the message
+        for needle in ("ali", "Abcdefgh1234", "vpn.example.test", "/i/%s?lang=" % u.token):
             self.assertIn(needle, text)
         self.assertTrue(text.startswith("🔐 Account – ali"))
 

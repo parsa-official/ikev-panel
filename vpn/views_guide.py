@@ -1,5 +1,7 @@
 """Public pages and files that belong to no account (no token, no secret): the server's CA under short paths
-(/ca, /ca.mobileconfig, /ca.cer) and the setup guide with pictures (/g). Rate limited and noindex like the customer pages."""
+(/ca, /ca.mobileconfig, /ca.cer), the setup page without account data (/g), its pictures and the strongSwan APK
+(/apk/strongswan.apk). Rate limited and noindex like the customer pages. The setup page of one account (/i/<token>) is
+in views_public and uses render_setup() from here."""
 from __future__ import annotations
 
 import re
@@ -7,12 +9,10 @@ import re
 from django.conf import settings
 from django.http import FileResponse, Http404
 from django.shortcuts import render
-from django.urls import reverse
 from django.utils.translation import get_language, gettext as _
 from django.views.decorators.cache import never_cache
 
-from . import delivery
-from .models import GuideImage, ServerInfo
+from .models import ServerInfo
 from .views import send_file
 from .views_public import _blocked, _private, _throttled, _too_many
 
@@ -22,7 +22,6 @@ CA_ROUTES = {  # short public path -> (file the worker copied, content type, dow
     "ca.cer": ("ca.cer", "application/pkix-cert", "ca.cer"),
 }
 CA_URL_NAMES = {"ca": "public_ca", "ca.mobileconfig": "public_ca_mobileconfig", "ca.cer": "public_ca_cer"}
-DEVICES = ("iphone", "android", "windows")
 IMAGE_NAME = re.compile(r"\A[0-9a-f]{24}\.jpg\Z")
 
 
@@ -44,7 +43,7 @@ def public_ca(request, name):
 
 
 def device_from_agent(request):
-    """The guide tab that probably fits the visitor's device ("" = unknown)."""
+    """The setup tab that probably fits the visitor's device ("" = unknown): iphone / android / windows."""
     agent = request.META.get("HTTP_USER_AGENT", "")
     if re.search(r"iPhone|iPad|iPod|Macintosh", agent):
         return "iphone"
@@ -55,48 +54,49 @@ def device_from_agent(request):
     return ""
 
 
-def guide_slides(device_key, lang):
-    rows = GuideImage.objects.filter(device=device_key).order_by("position", "id")
-    return [{"src": reverse("guide_image", args=[r.file]), "w": r.width, "h": r.height,
-             "caption": (r.caption_fa if lang == "fa" else r.caption_en) or (r.caption_en or r.caption_fa)} for r in rows]
+OLD_DEVICE_PARAM = {"iphone": "ios", "ios": "ios", "android": "android", "windows": "windows"}
+
+
+def render_setup(request, user=None):
+    """/i/<token> (user given) and /g (no account data): the same page."""
+    from . import setup
+
+    lang = get_language() or "en"
+    data = setup.build(request, user, lang)
+    forced = OLD_DEVICE_PARAM.get(request.GET.get("d", ""), "")
+    shown = forced or data["detected"]
+    path = request.path
+    response = render(request, "vpn/setup.html", dict(data, **{
+        "u": user, "shown": shown, "forced": bool(forced), "lang_next": path + ("?d=%s" % forced if forced else ""),
+        "tabs": [("ios", _("iPhone / iPad"), "apple"), ("android", _("Android"), "android"), ("windows", _("Computer"), "windows")],
+        "brand_note": _("Menu names differ a little between phone brands (Samsung, Xiaomi, Huawei...): look for the same words."),
+    }))
+    return _private(response)
 
 
 @never_cache
 def guide_page(request):
     if _limited(request):
         return _too_many()
-    info = ServerInfo.get()
-    server = info.address
-    have = delivery.existing_client_files() if info.own_ca else set()
-    lang = get_language() or "en"
-    ca_links = {name: reverse(CA_URL_NAMES[name]) for name in CA_ROUTES if CA_ROUTES[name][0] in have}
-    wanted = request.GET.get("d", "")
-    active = wanted if wanted in DEVICES else (device_from_agent(request) or "iphone")
-    app_slides = guide_slides(GuideImage.Device.IPHONE_APP, lang)
-    tabs = [
-        {"key": "iphone", "title": _("iPhone / iPad"), "icon": "📱", "subtabs": [
-            {"key": "app", "title": _("With the Brooog VPN app"), "slides": app_slides, "text": []},
-            {"key": "builtin", "title": _("Built-in VPN (no app)"), "slides": guide_slides(GuideImage.Device.IPHONE_BUILTIN, lang),
-             "text": delivery._apple_steps(server, "ca.mobileconfig" if "ca.mobileconfig" in ca_links else "")},
-        ] if app_slides else [
-            {"key": "builtin", "title": "", "slides": guide_slides(GuideImage.Device.IPHONE_BUILTIN, lang),
-             "text": delivery._apple_steps(server, "ca.mobileconfig" if "ca.mobileconfig" in ca_links else "")},
-        ], "files": [("ca.mobileconfig", ca_links["ca.mobileconfig"])] if "ca.mobileconfig" in ca_links else []},
-        {"key": "android", "title": _("Android"), "icon": "🤖", "subtabs": [
-            {"key": "main", "title": "", "slides": guide_slides(GuideImage.Device.ANDROID, lang),
-             "text": delivery._android_eap_steps(server, "ca.pem" if "ca" in ca_links else "")
-             + [{"title": _("With an Android file (.p12)"), "items": delivery._android_p12_steps(server, "NAME.p12")[0]["items"]}]},
-        ], "files": [("ca.pem", ca_links["ca"])] if "ca" in ca_links else []},
-        {"key": "windows", "title": _("Windows"), "icon": "💻", "subtabs": [
-            {"key": "main", "title": "", "slides": guide_slides(GuideImage.Device.WINDOWS, lang),
-             "text": delivery._windows_steps(server, "ca.cer" if "ca.cer" in ca_links else "", False)},
-        ], "files": [("ca.cer", ca_links["ca.cer"])] if "ca.cer" in ca_links else []},
-    ]
-    response = render(request, "vpn/guide.html", {
-        "tabs": tabs, "active": active, "server": server,
-        "lang_next": reverse("guide") + ("?d=%s" % active),
-        "brand_note": _("Menu names differ a little between phone brands (Samsung, Xiaomi, Huawei...): look for the same words."),
-    })
+    return render_setup(request)
+
+
+@never_cache
+def public_apk(request):
+    """The strongSwan APK the admin uploaded (Settings → Android app file)."""
+    from . import apk
+
+    if _limited(request):
+        return _too_many()
+    found = apk.info()
+    if found is None:
+        raise Http404
+    try:
+        handle = open(apk.path(), "rb")
+    except OSError:
+        raise Http404
+    name = "strongswan-%s.apk" % found["version"] if found["version"] else "strongswan.apk"
+    response = FileResponse(handle, content_type=apk.CONTENT_TYPE, as_attachment=True, filename=name)
     return _private(response)
 
 

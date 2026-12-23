@@ -1,12 +1,22 @@
 """The message the admin sends a customer, built ONCE as a structure and rendered three ways:
 
+    🔐 Account – {username}
+
+    Server: `{server}`
+    Username: `{username}`
+    Password: `{password}`
+
+    📲 Setup: https://host/i/<token>?lang=xx
+
+
 - "telegram": plain text where only the values (server, username, password) are wrapped in single backticks, so
   Telegram shows each as a separate tap-to-copy monospace value after sending;
 - "plain": the same text without backticks, for other apps;
 - "html": <code> values and the links as words with a hidden URL (for clipboards that keep HTML on paste).
 
-The language is chosen per message (not the panel's language) and is carried in the links (?lang=), so the guide and
-the status page open in the language of the message. Used by the delivery card and the API
+The "📲 Setup" link opens the setup page of this account for the customer's device. The old Android / guide / iPhone /
+status lines can still be added in Settings → Message (off by default). The language is chosen per message (not the
+panel's language) and is carried in the links (?lang=), so the pages open in the language of the message. Used by the delivery card and the API
 (GET /api/users/<id>/message/), which a Telegram bot can reuse.
 """
 from __future__ import annotations
@@ -46,6 +56,11 @@ def guide_url(request, lang, device=""):
     return url + "&d=" + device if device else url
 
 
+def setup_url(request, user, lang):
+    """The setup page of this account, in the message's language: https://host/i/<token>?lang=fa"""
+    return _base(request) + reverse("setup", args=[user.token]) + "?lang=" + lang
+
+
 def status_url(request, user, lang):
     return _base(request) + reverse("customer", args=[user.token]) + "?lang=" + lang
 
@@ -63,9 +78,10 @@ def build(user, request, lang, conf=None):
                   {"key": "username", "label": _("Username"), "value": user.username}]
         if user.has_eap:
             fields.append({"key": "password", "label": _("Password"), "value": user.password})
-        links = []
+        # one link that opens the right setup for the customer's device; the other lines are optional (Settings → Message)
+        links = [{"key": "setup", "icon": "📲", "label": _("Setup"), "url": setup_url(request, user, lang)}]
         p12_ready = user.has_cert and user.files_ready and user.cert_provisioned
-        if conf.message_android or (user.has_cert and not user.has_eap):  # a certificate-only user has nothing else to use
+        if conf.message_android:
             if p12_ready:
                 links.append({"key": "p12", "icon": "🤖", "label": _("Android file"), "url": public_url(request, user, "%s.p12" % user.username),
                               "extra_label": _("file password"), "extra_value": user.p12_password})

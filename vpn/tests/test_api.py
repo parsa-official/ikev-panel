@@ -243,7 +243,8 @@ class UserApiTests(ApiBase):
         self.assertEqual([t["key"] for t in d["tabs"]], ["apple", "android", "windows"])
         self.assertTrue([t for t in d["tabs"] if t["key"] == "android"][0]["changed"])
         self.assertFalse(self.get("bob").android_file_changed)  # opening the card counts as sent
-        self.assertIn("/s/%s/bob.p12" % u.token, d["message"])
+        self.assertIn("📲 راه‌اندازی: http://testserver/i/%s?lang=fa" % u.token, d["message"])  # the setup page has the .p12
+        self.assertEqual(d["setup_link"], "http://testserver/i/%s?lang=fa" % u.token)
         self.assertEqual(d["tabs"][0]["profile"]["name"], "bob.mobileconfig")
         fa = self.api("get", "api_user_message", {"lang": "fa", "format": "plain"}, args=[u.pk]).json()["text"]
         self.assertIn("سرور", fa)
@@ -318,7 +319,7 @@ class LivePskSettingsTests(ApiBase):
         self.assertEqual(r.status_code, 200, r.content)
         ps = PanelSettings.get()
         self.assertTrue(ps.message_iphone)
-        self.assertTrue(ps.message_android)  # untouched by a partial save
+        self.assertFalse(ps.message_android)  # untouched by a partial save (off by default since v2.2)
         r = self.api("post", "api_settings_section", {"ike_limit_rate": 0}, args=["ratelimit"])
         self.assertEqual(r.status_code, 400)
         self.assertIn("ike_limit_rate", r.json()["errors"])

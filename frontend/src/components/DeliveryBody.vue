@@ -9,7 +9,8 @@
     <a-alert v-if="changedTab" type="warning" show-icon class="mb" :message="t('delivery.android_changed')" />
 
     <a-tabs v-model:active-key="tab" size="small" class="dtabs">
-      <a-tab-pane v-for="tb in d.tabs" :key="tb.key" :tab="tb.icon + ' ' + tb.short">
+      <a-tab-pane v-for="tb in d.tabs" :key="tb.key">
+        <template #tab><PlatformIcon :name="tb.key" /> {{ tb.short }}</template>
         <p v-if="tb.pending" class="muted">⏳ {{ tb.pending_text }}</p>
         <template v-else>
           <div v-if="tb.profile" class="onetap">
@@ -40,11 +41,19 @@
 
     <MessageBox v-if="d.messages" :key="d.user.id" :messages="d.messages" :default-language="d.message_language" :setting="d.message_language_setting" />
 
-    <div class="link-box">
-      <div class="qr" v-html="d.qr"></div>
+    <div class="link-box" data-test="setup-box">
+      <div class="qr-col">
+        <div class="qr" v-html="d.setup_qr"></div>
+        <a-button size="small" :href="d.setup_qr_png" data-test="qr-png"><DownloadOutlined /> {{ t('delivery.qr_png') }}</a-button>
+      </div>
       <div class="grow">
-        <div class="section-title">{{ t('delivery.status_link') }}</div>
-        <a-input :value="d.link" readonly class="ltr" @focus="$event.target.select()">
+        <div class="section-title">📲 {{ t('delivery.setup_link') }}</div>
+        <a-input :value="d.setup_link" readonly class="ltr" data-test="setup-link" @focus="$event.target.select()">
+          <template #suffix><a-button size="small" type="text" :aria-label="t('delivery.copy_link')" @click="copy(d.setup_link, t('delivery.setup_link'))"><CopyOutlined /></a-button></template>
+        </a-input>
+        <p class="muted small mt-s">{{ t('delivery.setup_help') }}</p>
+        <div class="section-title sm">{{ t('delivery.status_link') }}</div>
+        <a-input :value="d.link" readonly size="small" class="ltr" @focus="$event.target.select()">
           <template #suffix><a-button size="small" type="text" :aria-label="t('delivery.copy_link')" @click="copy(d.link, t('delivery.link'))"><CopyOutlined /></a-button></template>
         </a-input>
         <p class="muted small mt-s">{{ t('delivery.link_warning') }}</p>
@@ -57,6 +66,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CopyOutlined, DownloadOutlined, LinkOutlined } from '@ant-design/icons-vue'
+import PlatformIcon from '@/components/PlatformIcon.vue'
 import CopyField from '@/components/CopyField.vue'
 import LoginIcons from '@/components/LoginIcons.vue'
 import MessageBox from '@/components/MessageBox.vue'
@@ -83,7 +93,9 @@ const changedTab = computed(() => props.d.tabs.some((x) => x.changed))
 .guide h4 { margin: 4px 0; font-size: 13px; }
 .guide ol { margin: 0 0 8px; padding-inline-start: 20px; font-size: 13px; line-height: 1.65; }
 .link-box { display: flex; gap: 16px; align-items: flex-start; margin-top: 16px; }
-.qr { flex: none; background: #fff; border-radius: 10px; padding: 4px; border: 1px solid var(--line); }
+.qr-col { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.qr { background: #fff; border-radius: 10px; padding: 4px; border: 1px solid var(--line); }
+.section-title.sm { font-size: 13px; margin-top: 12px; }
 .qr :deep(svg) { width: 132px; height: 132px; display: block; }
 @media (max-width: 520px) { .link-box { flex-direction: column; align-items: center; } .link-box .grow { width: 100%; } }
 </style>

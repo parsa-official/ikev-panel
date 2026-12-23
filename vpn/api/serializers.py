@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import segno
+from django.urls import reverse
 from rest_framework import serializers
 
 from .. import delivery, prefs, services
@@ -105,6 +106,10 @@ def delivery_payload(user, request):
         "message_language": default_lang,
         "message_language_setting": prefs.panel_settings().message_language,
         "link": d["link"],
+        # the setup page (/i/<token>) in the message's default language: what the QR code opens
+        "setup_link": message.setup_url(request, user, default_lang),
+        "setup_qr": qr_svg(message.setup_url(request, user, default_lang)),
+        "setup_qr_png": reverse("api_setup_qr_png", args=[user.pk]),
         "qr": qr_svg(d["link"]),
         "pending": d["pending"],
         "brand_note": d["brand_note"],
@@ -131,6 +136,8 @@ def panel_settings_payload(ps=None):
         "jalali": ps.jalali, "time_zone": ps.time_zone, "public_url": ps.public_url,
         "message_android": ps.message_android, "message_iphone": ps.message_iphone, "message_status": ps.message_status,
         "message_guide": ps.message_guide, "message_language": ps.message_language, "profile_password": ps.profile_password,
+        "setup_ios": ps.setup_ios, "setup_android": ps.setup_android, "brand_name": ps.brand_name,
+        "brand_with_username": ps.brand_with_username,
         "ike_limit_enabled": ps.ike_limit_enabled, "ike_limit_rate": ps.ike_limit_rate, "ike_limit_burst": ps.ike_limit_burst,
     }
 

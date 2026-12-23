@@ -94,8 +94,20 @@ def customer_page(request, token):
     from .views_guide import device_from_agent
 
     device = device_from_agent(request) or ("android" if user.has_cert and not user.has_eap else "")
-    guide = reverse("guide") + "?lang=" + (get_language() or "en") + ("&d=" + device if device else "")
+    guide = reverse("setup", args=[user.token]) + "?lang=" + (get_language() or "en") + ("&d=" + device if device else "")
     return _private(render(request, "vpn/customer.html", {"u": user, "d": delivery.build(user, request, public=True), "guide_link": guide}))
+
+
+@never_cache
+def setup_page(request, token):
+    """/i/<token>: the setup page of one account (the "📲 Setup" link of the message)."""
+    from .views_guide import render_setup
+
+    try:
+        user = _find(request, token)
+    except _TooMany:
+        return _too_many()
+    return render_setup(request, user)
 
 
 @never_cache

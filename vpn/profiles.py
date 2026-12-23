@@ -57,6 +57,13 @@ def _ident(server, username, part):
     return "ikevpanel.%s.%s.%s" % (safe_server, safe_user, part)
 
 
+def display_name(user):
+    """The name the VPN gets on the device: Settings → Setup page → brand name ("{brand}" or "{brand} – {username}")."""
+    from . import prefs
+
+    return prefs.panel_settings().display_name(user.username)
+
+
 def mobileconfig(user, include_password=True):
     """The .mobileconfig bytes for a username + password (eap) login."""
     if not user.has_eap:
@@ -65,7 +72,7 @@ def mobileconfig(user, include_password=True):
     server = info.address
     if not server:
         raise ProfileUnavailable("server address unknown")
-    name = "VPN – %s" % user.username
+    name = display_name(user)
     payloads = []
     if info.own_ca:
         der = ca_der()
@@ -76,7 +83,7 @@ def mobileconfig(user, include_password=True):
             "PayloadVersion": 1,
             "PayloadIdentifier": _ident(server, user.username, "ca"),
             "PayloadUUID": _uid(server, user.username, "ca"),
-            "PayloadDisplayName": "VPN CA (%s)" % server,
+            "PayloadDisplayName": "%s CA (%s)" % (_brand(), server),
             "PayloadContent": der,
         })
     ikev2 = {
@@ -117,6 +124,12 @@ def mobileconfig(user, include_password=True):
     return plistlib.dumps(profile, fmt=plistlib.FMT_XML, sort_keys=True)
 
 
+def _brand():
+    from . import prefs
+
+    return prefs.panel_settings().display_name()
+
+
 def _p12_bytes(user):
     from .views import SAFE_USERNAME
 
@@ -129,6 +142,14 @@ def _p12_bytes(user):
         return None
 
 
+def sswan_kind(user):
+    """What the strongSwan profile of this user carries: "cert" (the .p12 inside), "eap" (username, password typed on
+    import) or None (nothing yet). Same choice as sswan() below."""
+    if user.has_cert and _p12_bytes(user) is not None:
+        return "cert"
+    return "eap" if user.has_eap else None
+
+
 def sswan(user):
     """The strongSwan app profile (JSON). Certificate users get their .p12 inside; others get eap + the CA."""
     info = ServerInfo.get()
@@ -137,7 +158,7 @@ def sswan(user):
         raise ProfileUnavailable("server address unknown")
     profile = {
         "uuid": _uid(server, user.username, "sswan").lower(),
-        "name": "VPN – %s" % user.username,
+        "name": display_name(user),
         "remote": {"addr": server, "id": server},
     }
     p12 = _p12_bytes(user) if user.has_cert else None

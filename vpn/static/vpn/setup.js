@@ -1,29 +1,42 @@
-// Public setup guide (/g): device tabs, sub-tabs, picture carousels (swipe, arrows, dots), full-screen view.
+// Setup page (/i/<token> and /g): the device the page is for (from the User-Agent, plus iPadOS that says "Macintosh"),
+// the «Not your device?» switch, platform tabs, "copy this page's link", picture carousels and the full-screen view.
 (function () {
   'use strict';
-  function openTab(key) {
-    document.querySelectorAll('[data-gtab]').forEach(function (b) {
-      var on = b.getAttribute('data-gtab') === key;
+  var root = document.querySelector('.su');
+  var tabs = document.querySelector('[data-tabs]');
+  var sw = document.querySelector('[data-switch]');
+
+  function show(key) {
+    document.querySelectorAll('[data-ptab]').forEach(function (b) {
+      var on = b.getAttribute('data-ptab') === key;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    document.querySelectorAll('.gpane').forEach(function (p) { p.classList.toggle('on', p.id === 'g-' + key); });
-    try { history.replaceState(null, '', location.pathname + '?d=' + key); } catch (err) { /* old browsers */ }
-    document.querySelectorAll('#g-' + key + ' [data-carousel]').forEach(update);
+    document.querySelectorAll('.su-pane').forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-pane') === key); });
+    document.querySelectorAll('#su-' + key + ' [data-carousel]').forEach(update);
   }
-  function openSub(value) {  // value = "<tab>-<sub>"
-    var pane = document.getElementById('gs-' + value);
-    if (!pane) return;
-    var box = pane.closest('.gpane');
-    box.querySelectorAll('[data-gsub]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-gsub') === value); });
-    box.querySelectorAll('.gsubpane').forEach(function (p) { p.classList.toggle('on', p === pane); });
-    pane.querySelectorAll('[data-carousel]').forEach(update);
+  function showTabs() {
+    if (tabs) tabs.hidden = false;
+    if (sw) sw.hidden = true;
   }
+
+  // iPadOS asks for desktop pages and says "Macintosh"; a Mac has no touch screen
+  if (root && !root.getAttribute('data-shown') && /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) {
+    root.setAttribute('data-shown', 'ios');
+    if (tabs) tabs.hidden = true;
+    if (sw) sw.hidden = false;
+    show('ios');
+  }
+
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-gtab]');
-    if (t) { openTab(t.getAttribute('data-gtab')); return; }
-    var s = e.target.closest('[data-gsub]');
-    if (s) openSub(s.getAttribute('data-gsub'));
+    var t = e.target.closest('[data-ptab]');
+    if (t) { show(t.getAttribute('data-ptab')); return; }
+    if (e.target.closest('[data-show-tabs]')) { showTabs(); return; }
+  });
+  // "Copy link" copies this page's address (panel.js copies anything with data-copy-text)
+  document.querySelectorAll('[data-copy-page]').forEach(function (b) { b.setAttribute('data-copy-text', location.href); });
+  document.querySelectorAll('details.su-other').forEach(function (d) {
+    d.addEventListener('toggle', function () { d.querySelectorAll('[data-carousel]').forEach(update); });
   });
 
   // carousels: native horizontal scroll with snapping (swipe), plus arrows and dots
@@ -43,8 +56,7 @@
     var list = slides(car);
     i = Math.max(0, Math.min(list.length - 1, i));
     var track = car.querySelector('.gtrack');
-    var sl = list[i];
-    track.scrollBy({ left: sl.getBoundingClientRect().left - track.getBoundingClientRect().left, behavior: 'smooth' });
+    track.scrollBy({ left: list[i].getBoundingClientRect().left - track.getBoundingClientRect().left, behavior: 'smooth' });
   }
   function update(car) {
     var i = current(car), n = slides(car).length;
@@ -59,11 +71,7 @@
     track.addEventListener('scroll', function () { clearTimeout(timer); timer = setTimeout(function () { update(car); }, 60); }, { passive: true });
     car.addEventListener('click', function (e) {
       var step = e.target.closest('[data-step]');
-      if (step) {
-        // "next" moves in the reading direction (to the left in Persian)
-        go(car, current(car) + Number(step.getAttribute('data-step')));
-        return;
-      }
+      if (step) { go(car, current(car) + Number(step.getAttribute('data-step'))); return; }
       var dot = e.target.closest('[data-dot]');
       if (dot) go(car, Number(dot.getAttribute('data-dot')));
     });
