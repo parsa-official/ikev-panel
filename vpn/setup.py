@@ -52,6 +52,8 @@ SLOTS = {
 
 
 # the method's icon on the setup page and in Settings ("profile" = a neutral settings mark: no app behind it)
+# the method's name in the URL hash of the setup page (#strongswan, #ikev2, #profile): a shared link opens it
+METHOD_SLUGS = {"ios-brooog": "ikev2", "ios-profile": "profile", "android-strongswan": "strongswan", "android-brooog": "ikev2"}
 METHOD_ICONS = {"ios-brooog": "ikev2", "ios-profile": "profile", "android-strongswan": "strongswan", "android-brooog": "ikev2"}
 
 # Pictures shipped with the panel (vpn/static/vpn/guide/, made by deploy/tools/build_guide_defaults.py):
@@ -308,7 +310,7 @@ def _method(c, key, lang, recommended):
     steps = []
     for n, (step_key, parts) in enumerate(built["steps"], 1):
         steps.append({"key": step_key, "n": n, "parts": parts, "slides": c.slides(key, step_key, lang)})
-    return {"key": key, "title": method_titles()[key], "icon": METHOD_ICONS[key], "recommended": recommended, "steps": steps,
+    return {"key": key, "slug": METHOD_SLUGS[key], "title": method_titles()[key], "icon": METHOD_ICONS[key], "recommended": recommended, "steps": steps,
             "after": built["after"], "overview": c.overview(key, lang)}
 
 

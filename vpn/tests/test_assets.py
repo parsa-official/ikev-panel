@@ -3,6 +3,7 @@ guide pictures shipped with the panel (default vs uploaded) and the app icons. F
 import hashlib
 import io
 import json
+import re
 import zipfile
 from io import StringIO
 from pathlib import Path
@@ -182,13 +183,12 @@ class IconTests(Users):
     def test_method_cards_have_icons(self):
         html = self.page(self.ali, IPHONE)
         ios = pane(html, "ios")
-        head = ios[ios.index("su-head"):ios.index("</h2>")]
-        self.assertIn("ikev2-192.webp", head)  # the IKEv2 app, with only the «IKEv2 app» label
-        self.assertIn("IKEv2 app", head)
-        summary = ios[ios.index("<summary"):ios.index("</summary>")]
-        self.assertIn('<span class="app-ico"', summary)
-        self.assertIn("<svg", summary)  # the profile method: a neutral settings mark, no app icon
-        self.assertNotIn("/static/vpn/apps/", summary)
+        bars = re.findall(r'<summary class="su-bar">(.*?)</summary>', ios, re.S)
+        self.assertIn("ikev2-192.webp", bars[0])  # the IKEv2 app, with only the «IKEv2 app» label
+        self.assertIn("IKEv2 app", bars[0])
+        self.assertIn('<span class="app-ico"', bars[1])
+        self.assertIn("<svg", bars[1])  # the profile method: a neutral settings mark, no app icon
+        self.assertNotIn("/static/vpn/apps/", bars[1])
         android = pane(self.page(None, ANDROID), "android")
         self.assertIn("strongswan-192.webp", android[:android.index("</h2>")])
         for size in (96, 192):

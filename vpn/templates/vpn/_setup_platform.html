@@ -3,21 +3,20 @@
   {% if not p.methods %}
     <div class="banner info">{% if key == "ios" %}{% trans "This account works on Android only. Open this page on your Android phone." %}{% else %}{% trans "This account cannot be set up on Android yet. Ask support." %}{% endif %}</div>
   {% endif %}
+  {% comment %}Every method is a closed accordion bar (the recommended one first); only one is open at a time and the open
+    one is kept in the URL hash (#strongswan, #ikev2, #profile), so a shared link opens it. setup.js does the rest.{% endcomment %}
   {% for m in p.methods %}
-    {% if forloop.first %}
-      <article class="card panel su-card su-main">
-        <div class="su-head">
-          <h2 class="su-title">{% app_icon m.icon 44 %}<span>{{ m.title }}</span></h2>
-          {% if m.recommended %}<span class="su-badge">⭐ {% trans "Recommended" %}</span>{% endif %}</div>
+    <details class="card panel su-card su-acc {% if forloop.first %}su-main{% else %}su-other{% endif %}" data-acc="{{ m.slug }}">
+      <summary class="su-bar">
+        {% app_icon m.icon 40 %}
+        <h2 class="su-title">{{ m.title }}</h2>
+        {% if m.recommended %}<span class="su-badge">⭐ {% trans "Recommended" %}</span>{% endif %}
+        <svg class="su-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <div class="su-acc-body">
         {% include "vpn/_setup_overview.html" with o=m.overview %}
         {% include "vpn/_setup_method.html" with m=m %}
-      </article>
-    {% else %}
-      <details class="card panel su-card su-other">
-        <summary><span class="su-other-k">{% trans "Other way" %}:</span> {% app_icon m.icon 28 %}<b>{{ m.title }}</b></summary>
-        {% include "vpn/_setup_overview.html" with o=m.overview %}
-        {% include "vpn/_setup_method.html" with m=m %}
-      </details>
-    {% endif %}
+      </div>
+    </details>
   {% endfor %}
 </section>

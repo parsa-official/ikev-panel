@@ -515,13 +515,21 @@ body.public { padding-bottom: var(--s6); }
 .su-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s3); }
 .su-title { font-size: 1.1rem; margin: 0; display: flex; align-items: center; gap: var(--s2); }
 .su-badge { background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .82rem; padding: 3px 10px; border-radius: 99px; }
+/* methods: accordion bars, closed by default, one open at a time (setup.js) */
+.su-acc { padding: 0; overflow: hidden; }
 .su-main { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.su-other > summary { cursor: pointer; list-style: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 28px; }
-.su-other > summary::-webkit-details-marker { display: none; }
-.su-other > summary::after { content: "▾"; margin-inline-start: auto; color: var(--muted); transition: transform .15s; }
-.su-other[open] > summary::after { transform: rotate(180deg); }
-.su-other[open] > summary { margin-bottom: var(--s3); }
-.su-other-k { color: var(--muted); }
+.su-bar { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 12px; min-height: 72px;
+  padding: 14px var(--s4); user-select: none; -webkit-tap-highlight-color: transparent; }
+.su-bar::-webkit-details-marker { display: none; }
+.su-bar:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.su-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: inherit; }
+.panel .su-bar .su-title { flex: 1; min-width: 0; font-size: 1.05rem; margin: 0; }  /* centred with the icon (not .panel h2's margin) */
+.su-bar .su-badge { flex: none; }
+.su-chev { width: 22px; height: 22px; flex: none; color: var(--muted); transition: transform .25s ease; }
+.su-acc[open] > .su-bar .su-chev { transform: rotate(180deg); }
+.su-acc[open] > .su-bar { border-bottom: 1px solid var(--line); }
+.su-acc-body { padding: var(--s4); }
+@media (prefers-reduced-motion: reduce) { .su-chev { transition: none; } }
 .su-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s4); }
 .su-step { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: var(--s3); align-items: start; }
 .su-n { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center;
@@ -533,7 +541,7 @@ body.public { padding-bottom: var(--s6); }
 .su-sub li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 [dir="rtl"] .su-sub { list-style: persian; }
 .su-note, .su-tip { margin: var(--s2) 0 0; font-size: .88rem; color: var(--muted); line-height: 1.6; }
-.su-card > .su-note, .su-card > .su-tip { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px dashed var(--line); }
+.su-acc-body > .su-note, .su-acc-body > .su-tip, .su-card > .su-note, .su-card > .su-tip { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px dashed var(--line); }
 .su-val { margin: 0 0 var(--s2); padding: 4px 4px 4px var(--s3); padding-inline: var(--s3) 4px; background: var(--card-2); border: 1px solid var(--line);
   border-radius: var(--radius-sm); border-bottom: 1px solid var(--line); }
 .su-val:last-child { border-bottom: 1px solid var(--line); }
@@ -549,7 +557,7 @@ body.public { padding-bottom: var(--s6); }
 :root[data-theme="dark"] .app-ico { box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .app-ico { box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); } }
 .su-title .app-ico { margin-inline-end: 2px; }
-.su-other > summary .app-ico { margin-inline-start: 2px; }
+
 /* step 1: icon + store badge + direct download (side by side, stacked on narrow phones) */
 /* step 1: [app icon] [store badge] [APK badge]. Badges keep their natural width and the icon's height; on a narrow
    phone the second badge wraps under the first (never under the icon), and nothing stretches */

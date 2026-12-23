@@ -353,8 +353,20 @@ test('setup page /i/<token> at 390 px as iPhone and Android, EN + FA', async ({ 
         await expect(pane.locator('.su-main .su-badge'), tag).toContainText(lang === 'fa' ? 'پیشنهادی' : 'Recommended')
         const main = platform === 'ios' ? (lang === 'fa' ? 'اپ IKEv2' : 'IKEv2 app') : (lang === 'fa' ? 'اپ strongSwan' : 'strongSwan app')
         await expect(pane.locator('.su-main .su-title'), tag).toContainText(main)
-        await expect(pane.locator('details.su-other'), tag).toHaveCount(1)
-        await expect(pane.locator('details.su-other'), tag).not.toHaveAttribute('open', '')
+        // both methods are closed accordion bars; the recommended one first
+        await expect(pane.locator('details.su-acc'), tag).toHaveCount(2)
+        await expect(pane.locator('details.su-acc[open]'), tag).toHaveCount(0)
+        await expect(pane.locator('details.su-acc').first(), tag).toHaveClass(/su-main/)
+        await expect(pane.locator('.su-main [data-step-key]').first(), tag).toBeHidden()
+        const bar = await pane.locator('.su-main > summary').boundingBox()
+        expect(bar.height, `${tag} big tap target`).toBeGreaterThanOrEqual(64)
+        await pane.screenshot({ path: `${SHOTS}/setup-390-${platform}-bars-${lang}-${theme}.png` })
+        // tap the recommended bar: it opens (and its name goes into the URL hash)
+        await pane.locator('.su-main > summary').click()
+        await expect(pane.locator('.su-main'), tag).toHaveAttribute('open', '')
+        await expect(pane.locator('.su-main [data-step-key=install]'), tag).toBeVisible()
+        expect(new URL(p.url()).hash, tag).toBe(platform === 'ios' ? '#ikev2' : '#strongswan')
+        await p.waitForTimeout(350)  // the slide animation
         expect((await p.content()).replaceAll(PLAY_IKEV2, ''), tag).not.toMatch(/brooog/i)
         if (platform === 'android') await expect(pane.locator('.su-main [data-step-key=cert] .su-val'), tag).toHaveCount(0)  // passwordless copy: nothing to type
         // step 1: the app icon, the store badge and (Android) the direct download, all icons loaded
@@ -426,9 +438,23 @@ test('setup page /i/<token> at 390 px as iPhone and Android, EN + FA', async ({ 
             expect(box.x - (await car.boundingBox()).x, `${tag} next on the left`).toBeLessThan(60)
           }
         }
-        // the other way opens, and «Not your device?» shows the tabs
+        // the other method opens and the first one closes: one open at a time
         await pane.locator('details.su-other summary').click()
         await expect(pane.locator('details.su-other'), tag).toHaveAttribute('open', '')
+        await expect(pane.locator('.su-main'), tag).not.toHaveAttribute('open', '')
+        await expect(pane.locator('details.su-acc[open]'), tag).toHaveCount(1)
+        expect(new URL(p.url()).hash, tag).toBe(platform === 'ios' ? '#profile' : '#ikev2')
+        await p.waitForTimeout(350)
+        await pane.locator('details.su-other').screenshot({ path: `${SHOTS}/setup-390-${platform}-other-open-${lang}-${theme}.png` })
+        // a shared link with the hash opens that method
+        await p.goto(`${path}?lang=${lang}#${platform === 'ios' ? 'profile' : 'ikev2'}`)
+        await expect(pane.locator('details.su-other'), tag).toHaveAttribute('open', '')
+        await expect(pane.locator('.su-main'), tag).not.toHaveAttribute('open', '')
+        // tapping the open bar closes it
+        await pane.locator('details.su-other summary').click()
+        await expect(pane.locator('details.su-acc[open]'), tag).toHaveCount(0)
+        expect(new URL(p.url()).hash, tag).toBe('')
+        // «Not your device?» shows the tabs
         await noSidewaysScroll(p, `setup other way ${tag}`)
         await p.screenshot({ path: `${SHOTS}/setup-390-${platform}-${lang}-other.png`, fullPage: true })
         await p.locator('[data-show-tabs]').click()
@@ -603,7 +629,7 @@ test('setup page: the iPhone IKEv2 overview picture, Persian only', async ({ bro
   for (const lang of ['fa', 'en']) {
     const ctx = await browser.newContext({ userAgent: UA.ios, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
     const p = await ctx.newPage()
-    await p.goto(`${path}?lang=${lang}`)
+    await p.goto(`${path}?lang=${lang}#ikev2`)  // the hash opens the IKEv2-app bar
     const card = p.locator('#su-ios .su-main')
     const ov = card.locator('[data-test=overview]')
     if (lang === 'fa') {

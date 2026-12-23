@@ -167,16 +167,26 @@ class RecommendedMethodTests(Users):
         html = self.page(self.ali, IPHONE)
         pane = html[html.index('id="su-ios"'):html.index('id="su-android"')]
         self.assertLess(pane.index("Profile (one file)"), pane.index("IKEv2 app"))
-        self.assertIn("⭐ Recommended", pane[:pane.index("<details")])
-        self.assertIn("Other way", pane)
+        first = pane[:pane.index("</summary>")]  # the first bar is the recommended one
+        self.assertIn("⭐ Recommended", first)
+        self.assertIn("Profile (one file)", first)
+        self.assertEqual(pane.count("⭐ Recommended"), 1)
 
-    def test_main_card_on_top_other_way_folded(self):
+    def test_both_methods_are_closed_accordion_bars(self):
         html = self.page(self.ali, ANDROID)
         pane = html[html.index('id="su-android"'):html.index('id="su-windows"')]
-        self.assertEqual(pane.count("su-main"), 1)
-        self.assertEqual(pane.count("<details"), 1)
-        self.assertLess(pane.index("su-main"), pane.index("<details"))
-        self.assertNotIn("<details open", pane)
+        self.assertEqual(pane.count('<details class="card panel su-card su-acc'), 2)  # both methods, collapsed
+        self.assertNotIn(" open", pane[:pane.index('<div class="su-acc-body">')])
+        self.assertNotRegex(pane, r"<details[^>]*\bopen\b")
+        self.assertLess(pane.index("su-main"), pane.index("su-other"))  # the recommended bar first
+        self.assertLess(pane.index('data-acc="strongswan"'), pane.index('data-acc="ikev2"'))  # the hash names
+        ios = html[html.index('id="su-ios"'):html.index('id="su-android"')]
+        self.assertIn('data-acc="ikev2"', ios)
+        self.assertIn('data-acc="profile"', ios)
+        for bar in re.findall(r"<summary class=\"su-bar\">(.*?)</summary>", pane, re.S):
+            self.assertIn('class="app-ico"', bar)
+            self.assertIn('class="su-chev"', bar)
+        self.assertNotIn("brooog", pane.replace(setup.PLAY_IKEV2_URL, "").lower())
 
     def test_unusable_recommended_method_falls_back(self):
         set_conf(setup_android="brooog")  # the IKEv2 app needs a username + password login
@@ -270,7 +280,7 @@ class StepTests(Users):
         self.assertIn("اگه توی تلگرام بازه، لینک رو کپی کن و توی <bdi dir=\"ltr\">Safari</bdi> باز کن.", html)
         self.assertIn('<span class="fv ltr" dir="ltr">123456</span>', html)
         self.assertIn("⭐ پیشنهادی", html)
-        self.assertIn("راه دیگه", html)
+        self.assertIn("⭐ پیشنهادی", html[:html.index("</summary>", html.index('id="su-ios"'))])
 
 
 class PublicGuideTests(Users):

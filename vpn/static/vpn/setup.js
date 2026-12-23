@@ -35,9 +35,51 @@
   });
   // "Copy link" copies this page's address (panel.js copies anything with data-copy-text)
   document.querySelectorAll('[data-copy-page]').forEach(function (b) { b.setAttribute('data-copy-text', location.href); });
-  document.querySelectorAll('details.su-other').forEach(function (d) {
-    d.addEventListener('toggle', function () { d.querySelectorAll('[data-carousel]').forEach(update); });
+
+  // the methods: accordion bars, one open at a time per device, the open one in the URL hash (#strongswan, #ikev2,
+  // #profile). Opening and closing slide (the height is animated by hand: a closed <details> has no height to animate).
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function body(d) { return d.querySelector('.su-acc-body'); }
+  function setHash(slug) {
+    var url = location.pathname + location.search + (slug ? '#' + slug : '');
+    try { history.replaceState(null, '', url); } catch (e) { /* file:// or old browser */ }
+  }
+  function slide(d, open) {
+    var b = body(d);
+    d._closing = !open;
+    if (d._anim) d._anim.cancel();
+    if (still || !b.animate) { d.open = open; return; }
+    var from, to;
+    if (open) { d.open = true; from = 0; to = b.scrollHeight; } else { from = b.offsetHeight; to = 0; }
+    b.style.overflow = 'hidden';
+    d._anim = b.animate([{ height: from + 'px', opacity: open ? 0.3 : 1 }, { height: to + 'px', opacity: open ? 1 : 0.3 }],
+      { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    d._anim.onfinish = function () { d._anim = null; d._closing = false; b.style.overflow = ''; if (!open) d.open = false; };
+  }
+  function openAcc(d, animate) {
+    d.parentNode.querySelectorAll(':scope > details.su-acc[open]').forEach(function (o) { if (o !== d) slide(o, false); });
+    if (animate) slide(d, true); else d.open = true;
+    d.querySelectorAll('[data-carousel]').forEach(update);
+  }
+  document.querySelectorAll('details.su-acc').forEach(function (d) {
+    d.querySelector('summary').addEventListener('click', function (e) {
+      e.preventDefault();  // the open/close is animated here, not toggled at once by the browser
+      if (d.open && !d._closing) {   // open (or opening): close it
+        slide(d, false);
+        if (location.hash === '#' + d.getAttribute('data-acc')) setHash('');
+      } else {
+        openAcc(d, true);
+        setHash(d.getAttribute('data-acc'));
+      }
+    });
   });
+  function fromHash() {   // a shared link (#strongswan, #ikev2, #profile) opens that method on each device's page
+    var slug = location.hash.replace(/^#/, '');
+    if (!/^[a-z0-9-]+$/.test(slug)) return;
+    document.querySelectorAll('details.su-acc[data-acc="' + slug + '"]').forEach(function (d) { openAcc(d, false); });
+  }
+  fromHash();
+  window.addEventListener('hashchange', fromHash);
 
   // carousels: native horizontal scroll with snapping (swipe), plus arrows and dots
   function slides(car) { return car.querySelectorAll('.gslide'); }
