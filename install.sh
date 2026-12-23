@@ -20,7 +20,7 @@ ENVF=/etc/ikevpanel.env
 BROOOG_CONF=/etc/brooog-ikev2.conf
 RESERVED=" 22 53 80 443 500 3000 4500 "
 
-YES=0; ADDRESS=""; PORT=""; VERSION=""; UPDATE=0
+YES=0; ADDRESS=""; PORT=""; PANEL_TAG=""; UPDATE=0
 c_b=$'\033[1m'; c_0=$'\033[0m'
 say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 ok()   { printf '\033[1;32m✓ %s\033[0m\n' "$*"; }
@@ -32,7 +32,7 @@ while [ $# -gt 0 ]; do
         --yes|-y) YES=1; shift ;;
         --address) ADDRESS="${2:?--address needs a value}"; shift 2 ;;
         --port) PORT="${2:?--port needs a value}"; shift 2 ;;
-        --version) VERSION="${2:?--version needs a value}"; shift 2 ;;
+        --version) PANEL_TAG="${2:?--version needs a value}"; shift 2 ;;
         --update) UPDATE=1; YES=1; shift ;;
         -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $1 (see --help)" ;;
@@ -42,15 +42,21 @@ done
 # ------------------------------------------------------------------ 1. root and the system
 [ "$(id -u)" -eq 0 ] || die "run as root: sudo bash <(curl -Ls https://raw.githubusercontent.com/$REPO/main/install.sh)"
 [ -r /etc/os-release ] || die "cannot tell which Linux this is (/etc/os-release missing)"
+# read in subshells: sourcing os-release here would overwrite this script's variables (it defines VERSION, ID, NAME...)
 # shellcheck source=/dev/null
-. /etc/os-release
-major="${VERSION_ID%%.*}"
-case "${ID:-}" in
-    ubuntu) [ "${major:-0}" -ge 22 ] || die "Ubuntu 22.04 or newer is needed (this is ${PRETTY_NAME:-Ubuntu $VERSION_ID})" ;;
-    debian) [ "${major:-0}" -ge 12 ] || die "Debian 12 or newer is needed (this is ${PRETTY_NAME:-Debian $VERSION_ID})" ;;
-    *) die "only Ubuntu 22.04+ and Debian 12+ are supported (this is ${PRETTY_NAME:-${ID:-unknown}})" ;;
+OS_ID="$(. /etc/os-release; echo "${ID:-}")"
+# shellcheck source=/dev/null
+OS_VERSION_ID="$(. /etc/os-release; echo "${VERSION_ID:-}")"
+# shellcheck source=/dev/null
+OS_NAME="$(. /etc/os-release; echo "${PRETTY_NAME:-${ID:-unknown} ${VERSION_ID:-}}")"
+major="${OS_VERSION_ID%%.*}"
+case "$major" in ''|*[!0-9]*) major=0 ;; esac
+case "$OS_ID" in
+    ubuntu) [ "$major" -ge 22 ] || die "Ubuntu 22.04 or newer is needed (this is $OS_NAME)" ;;
+    debian) [ "$major" -ge 12 ] || die "Debian 12 or newer is needed (this is $OS_NAME)" ;;
+    *) die "only Ubuntu 22.04+ and Debian 12+ are supported (this is $OS_NAME)" ;;
 esac
-ok "${PRETTY_NAME:-$ID $VERSION_ID}"
+ok "$OS_NAME"
 
 FRESH=1
 [ -f "$ENVF" ] && FRESH=0
@@ -70,7 +76,7 @@ ask() {   # ask "Question" DEFAULT -> the answer (DEFAULT with --yes or an empty
 
 server_ip() {   # this server's public IPv4: brooog's HOST if it is an IP, else ask the internet, else the main route
     local ip=""
-    ip="$(curl -4 -fsS -m 5 https://api.ipify.org 2>/dev/null || true)"
+    ip="$(curl -4 -fsS -m 5 "https://api.ipify.org" 2>/dev/null || true)"
     [ -n "$ip" ] || ip="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1)"
     echo "$ip"
 }
@@ -129,21 +135,25 @@ fi
 say "Downloading ikev-panel"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-if [ -z "$VERSION" ]; then
-    VERSION="$(curl -fsSL -m 15 "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
-        | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1 || true)"
+if [ -z "$PANEL_TAG" ]; then
+    # the latest release: GitHub redirects .../releases/latest to .../releases/tag/<tag> (no release: to .../releases)
+    LATEST_URL="$(curl -fsSIL -m 15 -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" 2>/dev/null || true)"
+    case "$LATEST_URL" in
+        */releases/tag/?*) PANEL_TAG="${LATEST_URL##*/releases/tag/}" ;;
+    esac
 fi
-if [ -n "$VERSION" ]; then
-    URL="https://codeload.github.com/$REPO/tar.gz/refs/tags/$VERSION"
-else
-    URL="https://codeload.github.com/$REPO/tar.gz/refs/heads/main"
-    VERSION=main
-fi
+case "$PANEL_TAG" in
+    ''|main)
+        URL="https://codeload.github.com/$REPO/tar.gz/refs/heads/main"
+        PANEL_TAG=main ;;
+    *[!A-Za-z0-9._-]*) die "not a release tag: $PANEL_TAG" ;;
+    *) URL="https://codeload.github.com/$REPO/tar.gz/refs/tags/$PANEL_TAG" ;;
+esac
 curl -fsSL "$URL" -o "$WORK/src.tar.gz" || die "could not download $URL"
 mkdir -p "$WORK/src"
 tar -C "$WORK/src" --strip-components=1 -xzf "$WORK/src.tar.gz"
 [ -f "$WORK/src/deploy/install.sh" ] || die "the download has no deploy/install.sh"
-ok "ikev-panel $VERSION"
+ok "ikev-panel $PANEL_TAG"
 
 # brooog is there but certificate (Android file) logins are off: turn them on without restarting strongSwan
 if [ -f "$BROOOG_CONF" ] && ! python3 "$WORK/src/deploy/brooog-cert.py" --check >/dev/null 2>&1; then
